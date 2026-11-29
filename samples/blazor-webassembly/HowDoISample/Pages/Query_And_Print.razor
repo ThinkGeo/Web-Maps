@@ -1,0 +1,294 @@
+@page "/"
+@page "/query-and-print"
+@using ThinkGeo.Core
+@using ThinkGeo.Core.Styling
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<div class="map-container" style="display:flex">
+    <div style="flex:1;min-width:0;position:relative">
+        <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
+                 Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
+                 Center="@(new PointShape(-10780000, 3915000))" Zoom="13" OnClick="@OnMapClickAsync"
+                 IsRotationEnabled="false" IsTiltEnabled="false">
+            <OverlaysSetting>
+                <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
+                                                ApiKey="@GlobalSettings.ThinkGeoApiKey" />
+                @if (sources != null)
+                {
+                    <VectorTileOverlay Id="Frisco" FeatureSources="@sources" StyleJson="@DataStyle" />
+                    <VectorTileOverlay Id="Results" @ref="resultsOverlay" FeatureSources="@results" StyleJson="@ResultStyle" />
+                }
+            </OverlaysSetting>
+            <MapToolsSetting>
+                <MapTools>
+                    <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true" />
+                </MapTools>
+            </MapToolsSetting>
+        </MapView>
+    </div>
+    <div style="width:270px;flex:0 0 270px;box-sizing:border-box;margin-left:10px;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;background:dimgray;color:whitesmoke;font:13px system-ui">
+        <div style="font-size:16px;font-weight:600">Query</div>
+        <div style="line-height:1.4">Parks, schools and trails of Frisco, downloaded into the browser and queried there: a click is answered without a trip to a server.</div>
+        <label><input type="radio" name="query" checked="@(query == Query.Park)" @onchange="@(() => query = Query.Park)" /> The park under the click</label>
+        <label><input type="radio" name="query" checked="@(query == Query.Schools)" @onchange="@(() => query = Query.Schools)" /> The three schools nearest the click</label>
+        <label><input type="radio" name="query" checked="@(query == Query.Trails)" @onchange="@(() => query = Query.Trails)" /> Trails within
+            <input type="number" min="50" max="5000" step="50" @bind="distance" style="width:64px" /> m of the click</label>
+        <div role="status" style="color:#e5e5e5">@status</div>
+        @foreach (var line in answer)
+        {
+            <div style="padding:4px 6px;background:rgba(255,255,255,.12);border-radius:3px">@line</div>
+        }
+
+        <div style="font-size:16px;font-weight:600;margin-top:10px;border-top:1px solid #aaa;padding-top:10px">Print</div>
+        <div style="line-height:1.4">The map as a vector PDF, drawn in the browser: lines and areas are paths and labels are text, sharp at any zoom.</div>
+        <label>Title
+            <input @bind="title" style="box-sizing:border-box;width:100%;font:13px system-ui;padding:3px 6px" />
+        </label>
+        <label>Paper
+            <select @bind="paper" style="width:100%">
+                @foreach (var (size, name) in Papers)
+                {
+                    <option value="@size">@name</option>
+                }
+            </select>
+        </label>
+        <button type="button" style="@ButtonStyle" @onclick="DownloadPdfAsync" disabled="@busy">Save as PDF</button>
+        <div style="color:#e5e5e5">@printStatus</div>
+    </div>
+</div>
+
+@code {
+    private enum Query { Park, Schools, Trails }
+
+    private const string ButtonStyle = "width:100%;border:2px solid #8a8a8a;background:#f6f6f4;color:#222;padding:4px 6px;cursor:pointer;font:13px system-ui";
+
+    // Landscape sheets.
+    private static readonly (PrinterPageSize Size, string Name)[] Papers =
+    {
+        (PrinterPageSize.AnsiA, "Letter, 11 x 8.5 in"), (PrinterPageSize.AnsiB, "Tabloid, 17 x 11 in"),
+        (PrinterPageSize.A4, "A4"), (PrinterPageSize.A3, "A3"),
+    };
+
+    // Margin, title band and scale band on the sheet, in inches.
+    private const double Margin = 0.5;
+    private const double TitleHeight = 0.5;
+    private const double ScaleHeight = 0.45;
+
+    private const string DataStyle = """
+    {
+      "layers": [
+        { "type": "fill", "source-layer": "Parks", "paint": { "fill-color": "rgba(46,139,87,0.3)", "fill-outline-color": "#2E8B57" } },
+        { "type": "line", "source-layer": "Trails", "paint": { "line-color": "#B8860B", "line-width": 1.5 } },
+        { "type": "circle", "source-layer": "Schools",
+          "paint": { "circle-radius": 5, "circle-color": "#3060C8", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 } },
+        { "type": "symbol", "source-layer": "Parks",
+          "layout": { "text-field": ["get", "NAME"], "text-font": ["Noto Sans Regular"], "text-size": 12 },
+          "paint": { "text-color": "#1E5631", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5 } }
+      ]
+    }
+    """;
+
+    private const string ResultStyle = """
+    {
+      "layers": [
+        { "type": "fill", "source-layer": "found", "filter": ["==", ["get", "kind"], "area"],
+          "paint": { "fill-color": "rgba(255,140,0,0.15)", "fill-outline-color": "#FF8C00" } },
+        { "type": "fill", "source-layer": "found", "filter": ["==", ["get", "kind"], "park"],
+          "paint": { "fill-color": "rgba(255,140,0,0.55)", "fill-outline-color": "#FF4500" } },
+        { "type": "line", "source-layer": "found", "filter": ["==", ["get", "kind"], "trail"],
+          "paint": { "line-color": "#FF4500", "line-width": 4 } },
+        { "type": "circle", "source-layer": "found", "filter": ["==", ["get", "kind"], "school"],
+          "paint": { "circle-radius": 9, "circle-color": "#FF4500", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 } },
+        { "type": "circle", "source-layer": "found", "filter": ["==", ["get", "kind"], "click"],
+          "paint": { "circle-radius": 4, "circle-color": "#000000" } }
+      ]
+    }
+    """;
+
+    private MapView map;
+    private VectorTileOverlay resultsOverlay;
+    private GeoCollection<FeatureSource> sources;
+    private readonly InMemoryFeatureSource found = new InMemoryFeatureSource();
+    private GeoCollection<FeatureSource> results;
+    private string folder;
+    private Query query = Query.Park;
+    private int distance = 300;
+    private string status = "Downloading the Frisco data…";
+    private List<string> answer = new List<string>();
+    private string title = "Frisco parks, schools and trails";
+    private PrinterPageSize paper = PrinterPageSize.AnsiA;
+    private string printStatus = "";
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        folder = Path.Combine(Path.GetTempPath(), "frisco");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            foreach (var file in new[] { "Parks.shp", "Parks.shx", "Parks.dbf", "Schools.shp", "Schools.shx", "Schools.dbf", "Hike_Bike.gpx" })
+            {
+                await File.WriteAllBytesAsync(Path.Combine(folder, file), await Http.GetByteArrayAsync("data/" + file));
+            }
+            // A shapefile is opened through its spatial index; build it here, in the browser.
+            ShapeFileFeatureSource.BuildIndexFile(Path.Combine(folder, "Parks.shp"));
+            ShapeFileFeatureSource.BuildIndexFile(Path.Combine(folder, "Schools.shp"));
+        }
+        catch (HttpRequestException e)
+        {
+            status = $"The Frisco data could not be downloaded (HTTP {(int?)e.StatusCode}).";
+            return;
+        }
+
+        sources = OpenSources(3857);
+        results = new GeoCollection<FeatureSource> { { "found", found } };
+        status = "Click the map.";
+    }
+
+    // The parks and schools are in Texas North Central feet (EPSG:2276), the trails in longitude
+    // and latitude (EPSG:4326). Each use gets sources of its own, reprojected to what it needs:
+    // the map and the page Spherical Mercator, the queries longitude and latitude, where lengths
+    // and distances are measured on the earth. A source given to an overlay belongs to the overlay.
+    private GeoCollection<FeatureSource> OpenSources(int epsg) => new GeoCollection<FeatureSource>
+    {
+        { "Parks", new ShapeFileFeatureSource(Path.Combine(folder, "Parks.shp")) { ProjectionConverter = new ProjectionConverter(2276, epsg) } },
+        { "Schools", new ShapeFileFeatureSource(Path.Combine(folder, "Schools.shp")) { ProjectionConverter = new ProjectionConverter(2276, epsg) } },
+        { "Trails", new GpxFeatureSource(Path.Combine(folder, "Hike_Bike.gpx")) { ProjectionConverter = epsg == 4326 ? null : new ProjectionConverter(4326, epsg) } },
+    };
+
+    private async Task OnMapClickAsync(ClickedMapViewEventArgs e)
+    {
+        if (resultsOverlay == null) return;
+        var click = (PointShape)ProjectionConverter.Convert(3857, 4326, new PointShape(e.WorldX, e.WorldY));
+        var queried = OpenSources(4326);
+        var hits = new List<(BaseShape Shape, string Kind)>();
+        answer = new List<string>();
+
+        switch (query)
+        {
+            case Query.Park:
+                foreach (var park in Find(queried["Parks"], source => source.SpatialQuery(click, QueryType.Contains, new[] { "NAME", "ACRES" })))
+                {
+                    hits.Add((park.GetShape(), "park"));
+                    answer.Add($"{park.ColumnValues["NAME"]}, {park.ColumnValues["ACRES"]} acres");
+                }
+                status = hits.Count == 0 ? "No park there." : "The park under the click:";
+                break;
+
+            case Query.Schools:
+                var schools = Find(queried["Schools"], source => source.GetFeaturesNearestTo(click, GeographyUnit.DecimalDegree, 3, new[] { "NAME", "TYPE" }))
+                    .Select(school => (School: school, Metres: click.GetDistanceTo(school.GetShape(), GeographyUnit.DecimalDegree, DistanceUnit.Meter)))
+                    .OrderBy(s => s.Metres);
+                foreach (var (school, metres) in schools)
+                {
+                    hits.Add((school.GetShape(), "school"));
+                    answer.Add($"{school.ColumnValues["NAME"]} ({school.ColumnValues["TYPE"]}), {metres:N0} m");
+                }
+                status = "The three nearest schools:";
+                break;
+
+            case Query.Trails:
+                hits.Add((click.Buffer(distance, GeographyUnit.DecimalDegree, DistanceUnit.Meter), "area"));
+                // A GPX file also hands back each track point as a point of its own; the trails are the lines.
+                var trails = Find(queried["Trails"], source => source.GetFeaturesWithinDistanceOf(click, GeographyUnit.DecimalDegree, DistanceUnit.Meter, distance, ReturningColumnsType.NoColumns))
+                    .Select(trail => trail.GetShape()).OfType<LineBaseShape>().ToList();
+                hits.AddRange(trails.Select(trail => ((BaseShape)trail, "trail")));
+                status = $"{trails.Count} trails come within {distance} m.";
+                break;
+        }
+
+        // The answer goes back into the map's projection and onto the results overlay.
+        found.InternalFeatures.Clear();
+        hits.Add((click, "click"));
+        var toMap = new ProjectionConverter(4326, 3857);
+        toMap.Open();
+        // Numbered here: the shapes keep the ids of the features they came from, which need not be unique.
+        foreach (var (shape, kind) in hits)
+        {
+            found.InternalFeatures.Add(new Feature(toMap.ConvertToExternalProjection(shape).GetWellKnownBinary(),
+                (found.InternalFeatures.Count + 1).ToString(), new Dictionary<string, string> { ["kind"] = kind }));
+        }
+        toMap.Close();
+        await resultsOverlay.RedrawAsync();
+    }
+
+    private static Collection<Feature> Find(FeatureSource source, Func<FeatureSource, Collection<Feature>> ask)
+    {
+        source.Open();
+        try { return ask(source); }
+        finally { source.Close(); }
+    }
+
+    // A printed page is flat and north up, so the map on screen cannot be turned or tilted.
+    // The browser draws the map on screen in WebGL, and a picture of it would be pixels. The page
+    // draws the same map a second time instead, in C#: the same vector tiles and style documents,
+    // through the canvas styles, onto a PDF.
+    private async Task DownloadPdfAsync()
+    {
+        busy = true;
+        printStatus = "Drawing the page…";
+        StateHasChanged();
+        try
+        {
+            using var stream = new MemoryStream();
+            await CreateDocument(await map.GetCurrentExtentAsync()).ExportPdfAsync(stream);
+            await JS.InvokeVoidAsync("howDoI.downloadFile", "frisco-map.pdf", "application/pdf", Convert.ToBase64String(stream.ToArray()));
+            printStatus = $"Saved frisco-map.pdf, {stream.Length / 1024} KB.";
+        }
+        catch (Exception e) { printStatus = "The PDF failed: " + e.Message; }
+        finally { busy = false; }
+    }
+
+    // One landscape sheet: the title, the map in a frame, and a scale line under it.
+    private PrinterLayoutDocument CreateDocument(RectangleShape extent)
+    {
+        var sheet = new PagePrinterLayoutAsyncLayer(paper, PrinterOrientation.Landscape);
+        var page = sheet.GetPosition(PrintingUnit.Inch);
+        var frameWidth = page.Width - (Margin * 2);
+        var frameHeight = page.Height - (Margin * 2) - TitleHeight - ScaleHeight;
+        var centerX = page.GetCenterPoint().X;
+        var top = page.UpperLeftPoint.Y - Margin;
+
+        var titleLayer = new LabelPrinterLayoutAsyncLayer(title, new GeoFont("Noto Sans", 16, DrawingFontStyles.Bold), GeoBrushes.Black);
+        titleLayer.SetPosition(frameWidth, TitleHeight, centerX, top - (TitleHeight / 2), PrintingUnit.Inch);
+
+        // The frame has a shape of its own, so the extent is widened to it the way the map widens
+        // one to the screen.
+        var mapLayer = new MapPrinterLayoutAsyncLayer(PrintableLayers(), MapUtil.GetDrawingExtent(extent, frameWidth, frameHeight), GeographyUnit.Meter);
+        mapLayer.SetPosition(frameWidth, frameHeight, centerX, top - TitleHeight - (frameHeight / 2), PrintingUnit.Inch);
+        mapLayer.BackgroundMask = new AreaStyle(new GeoPen(GeoColors.DimGray, 1));
+
+        var scale = new ScaleLinePrinterLayoutAsyncLayer(mapLayer);
+        scale.SetPosition(frameWidth / 2, ScaleHeight, centerX, page.LowerRightPoint.Y + Margin + (ScaleHeight / 2), PrintingUnit.Inch);
+
+        var layout = new PrinterLayoutPage(sheet);
+        layout.Layers.Add(mapLayer);
+        layout.Layers.Add(titleLayer);
+        layout.Layers.Add(scale);
+        var document = new PrinterLayoutDocument();
+        document.Pages.Add(layout);
+        return document;
+    }
+
+    // The map's layers, for the page: the published light style over ThinkGeo's vector tiles, the
+    // Frisco data with its style document, and the answer to the last click.
+    private IEnumerable<LayerBase> PrintableLayers()
+    {
+        var basemap = new MvtTilesAsyncLayer(ThinkGeoVectorStyles.Light);
+        // The published style's tile URL carries a {key} placeholder, filled in on the way out.
+        basemap.SendingHttpRequest += (_, e) =>
+        {
+            var uri = e.HttpRequestMessage?.RequestUri;
+            if (uri != null && uri.OriginalString.Contains("{key}"))
+                e.HttpRequestMessage.RequestUri = new Uri(uri.OriginalString.Replace("{key}", GlobalSettings.ThinkGeoApiKey));
+        };
+        var answerOnPage = new InMemoryFeatureSource(new[] { new FeatureSourceColumn("kind") }, found.InternalFeatures.Select(f => new Feature(f.GetWellKnownBinary(), f.Id, f.ColumnValues)));
+        return new LayerBase[]
+        {
+            basemap,
+            new MapStyleFeatureAsyncLayer(new MapStyle(DataStyle), OpenSources(3857)),
+            new MapStyleFeatureAsyncLayer(new MapStyle(ResultStyle), new GeoCollection<FeatureSource> { { "found", answerOnPage } }),
+        };
+    }
+}

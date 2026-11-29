@@ -1,4 +1,14 @@
 window.howDoI = {
+    // Saves bytes made in the app as a file: nothing is sent to a server.
+    downloadFile: (fileName, contentType, base64) => {
+        const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: contentType }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
     highlightSource: source => {
         const code = document.getElementById('razor-source');
         if (!code) return;

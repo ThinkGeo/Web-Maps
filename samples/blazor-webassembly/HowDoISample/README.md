@@ -1,17 +1,17 @@
 # ThinkGeo Web UI for Blazor WebAssembly Samples
 
-Eight focused samples running entirely in the browser as a standalone Blazor WebAssembly app.
+One sample of what Blazor WebAssembly adds: ThinkGeo's C# code working on data in the browser, with no server.
+Frisco parks and schools (shapefiles) and trails (GPX) are downloaded into the browser and read there. A click
+on the map is queried there: the park under it, the nearest schools, the trails within a distance, measured on
+the earth. The map can then be saved as a vector PDF made there too: the basemap's vector tiles and the data
+redrawn in C# through the same printer layouts a desktop app uses.
 
-The gallery covers Vector Map Providers, Render Points, Lines and Polygons, Heatmap,
-Advanced Labels, Markers & Popups, Cluster Points, Project Features, and Measure Distance and Area.
-Markers & Popups includes static and animated markers, removal, animation controls and rich detail popups.
-Advanced Labels includes seven lessons, including multi-column town labels. The basic styling lesson uses small
-in-memory datasets. The larger server gallery is in `../../blazor/HowDoISample`.
+For basemaps, styling, markers and popups, see the server gallery in `../../blazor/HowDoISample`: the map
+components and their code are the same in both.
 
 The app uses the server gallery's header, a flat list of sample names, sample descriptions and resizable Code
-panel. The index route opens Vector Map Providers. These 8 samples appear in the menu; `wwwroot/menus.json`
-and the sample Razor sources are embedded at build time so the gallery and Code panel need no server endpoints.
-The sidebar follows direct links and browser history, and collapses behind the navigation button on small screens.
+panel. The index route opens the sample. `wwwroot/menus.json` and the sample Razor sources are embedded
+at build time so the gallery and Code panel need no server endpoints. The sample data is in `wwwroot/data`.
 
 Map services still require internet access. Requests originate in the browser, so custom providers must allow
 cross-origin requests (CORS).

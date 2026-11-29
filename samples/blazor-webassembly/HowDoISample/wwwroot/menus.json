@@ -1,74 +1,11 @@
 [
   {
-    "id": "vector-map-providers",
-    "title": "Vector Map Providers",
-    "description": "The hosted vector maps, each a style: ThinkGeo Maps light and dark over the same tiles, OpenFreeMap and any other server by its style URL alone.",
-    "href": "vector-map-providers",
-    "source": "Vector_Map_Providers",
-    "preicon": "fal fa-bezier-curve",
-    "group": "Maps from a Service - Vector"
-  },
-  {
-    "id": "render-points-lines-and-polygons",
-    "title": "Render Points, Lines and Polygons",
-    "description": "Style your own points, lines and polygons in the browser using small in-memory datasets and an editable style document.",
-    "href": "render-points-lines-and-polygons",
-    "source": "Render_Points_Lines_And_Polygons",
-    "preicon": "fas fa-paint-brush",
-    "group": "Styling"
-  },
-  {
-    "id": "heatmap",
-    "title": "Heatmap",
-    "description": "Explore browser-rendered density from 180 simulated observations. Change weights, radius, intensity, opacity and color ramps.",
-    "href": "heatmap",
-    "source": "Heatmap",
-    "preicon": "fas fa-fire",
-    "group": "Styling"
-  },
-  {
-    "id": "advanced-labels",
-    "title": "Advanced Labels",
-    "description": "Seven editable label lessons, including several feature columns joined into a town label.",
-    "href": "advanced-labels",
-    "source": "Advanced_Labels",
-    "preicon": "fas fa-font",
-    "group": "Styling"
-  },
-  {
-    "id": "markers",
-    "title": "Markers & Popups",
-    "description": "Add static or animated markers, pause their animation, remove markers, and click a place for a picture, description and link.",
-    "href": "markers",
-    "source": "Markers",
-    "preicon": "fas fa-map-marker-alt",
-    "group": "Markers & Popups"
-  },
-  {
-    "id": "display-cluster-points",
-    "title": "Cluster Points",
-    "description": "Simulated sightings grouped in the browser. Zoom in to split numbered cluster circles into individual points, or zoom out to merge them.",
-    "href": "display-cluster-points",
-    "source": "Display_Cluster_Points",
-    "preicon": "fas fa-braille",
-    "group": "Markers & Popups"
-  },
-  {
-    "id": "project-features",
-    "title": "Project Features",
-    "description": "Reprojects features written in decimal degrees into the Spherical Mercator the map is in, and draws them in the browser.",
-    "href": "project-features",
-    "source": "Project_Features",
-    "preicon": "fas fa-globe-americas",
-    "group": "Projections"
-  },
-  {
-    "id": "measure",
-    "title": "Measure Distance and Area",
-    "description": "Demonstrates how to measure distances and areas on the map.",
-    "href": "measure-distance-area",
-    "source": "Measure_Distance_Area",
-    "preicon": "fas fa-ruler",
-    "group": "Map Tools & Adornments"
+    "id": "query-and-print",
+    "title": "Query and Print in the Browser",
+    "description": "Frisco parks, schools and trails downloaded into the browser: click the map to query them there, then save the map as a vector PDF made there too. No server is involved.",
+    "href": "query-and-print",
+    "source": "Query_And_Print",
+    "preicon": "fas fa-search-location",
+    "group": "Your Data"
   }
 ]

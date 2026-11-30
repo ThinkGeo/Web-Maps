@@ -4,10 +4,11 @@
 @using System.IO.Compression
 @using System.Text
 @using System.Text.Json
+@inject IJSRuntime JS
 @implements IDisposable
 
 <div class="map-container" style="display:flex">
-    <div style="flex:1;min-width:0;position:relative">
+    <div @ref="mapContainer" style="flex:1;min-width:0;position:relative">
         <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
                  Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
                  Center="@InitialCenter" Zoom="12" Bearing="0" Pitch="0"
@@ -73,6 +74,9 @@
       ""paint"": { ""circle-radius"": 4, ""circle-color"": ""#C0392B"", ""circle-stroke-color"": ""#FFFFFF"", ""circle-stroke-width"": 1.5 } }";
 
     private MapView map;
+    private ElementReference mapContainer;
+    private IJSObjectReference homeModule;
+    private DotNetObjectReference<Offline_Tiles> homeCallback;
     private MapStyle style;
     private RasterTileSource rasterSource;
     private RectangleShape bounds;
@@ -101,8 +105,37 @@
 
     private async Task MapReadyAsync()
     {
+        homeModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/offline-tiles-home.js");
+        if (disposed) return;
+        homeCallback = DotNetObjectReference.Create(this);
+        await homeModule.InvokeVoidAsync("bind", mapContainer, homeCallback);
         if (!disposed && bounds != null)
-            await map.ZoomToExtentAsync(bounds);
+            await ShowArchiveViewAsync();
+    }
+
+    [JSInvokable]
+    public async Task ResetArchiveViewAsync()
+    {
+        if (disposed || busy || bounds == null) return;
+        await map.SetBearingAsync(0);
+        await map.SetPitchAsync(0);
+        await ShowArchiveViewAsync();
+    }
+
+    private Task ShowArchiveViewAsync()
+    {
+        if (archive == Archives[1])
+        {
+            const int zoom = 14;
+            const double offsetPixels = 80;
+            // Blazor zoom levels start at 1. Moving the center west shifts the image right.
+            var metersPerPixel = 156543.03392804097 / Math.Pow(2, zoom - 1);
+            var center = bounds.GetCenterPoint();
+            center.X -= offsetPixels * metersPerPixel;
+            return map.ZoomToCenterAsync(zoom, center);
+        }
+
+        return map.ZoomToExtentAsync(bounds);
     }
 
     private static bool IsVector(string name) => name.StartsWith("Vector", StringComparison.Ordinal);
@@ -126,7 +159,7 @@
             ownStyle = useStyle;
             ok = true;
             await InvokeAsync(StateHasChanged);
-            if (bounds != null) await map.ZoomToExtentAsync(bounds);
+            if (bounds != null) await ShowArchiveViewAsync();
         }
         catch (Exception exception)
         {
@@ -203,7 +236,11 @@
         return layers.Append(" ] }").ToString();
     }
 
-    public void Dispose() => disposed = true;
+    public void Dispose()
+    {
+        disposed = true;
+        homeCallback?.Dispose();
+    }
 
     private sealed class FolderRasterTileSource : RasterTileSource
     {

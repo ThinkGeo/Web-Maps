@@ -1,7 +1,8 @@
 @page "/timezone"
 @rendermode InteractiveServer
 @using ThinkGeo.Core
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <style>
     #zone { left: -140px; }
@@ -80,6 +81,7 @@
     private readonly InMemoryFeatureSource zone = new InMemoryFeatureSource();
     private readonly InMemoryFeatureSource asked = new InMemoryFeatureSource();
     private TimeZoneCloudClient client;
+    private IJSObjectReference popupModule;
     private bool busy;
     private bool disposed;
     private bool querySucceeded;
@@ -96,15 +98,36 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-        await map.WhenReady;
-        await AskAsync(InitialSearchPoint);
+        if (disposed) return;
+        if (firstRender)
+        {
+            popupModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/timezone-popup.js");
+            await map.WhenReady;
+            if (disposed) return;
+        }
+
+        // A new query replaces the keyed popup, so bind its new DOM element after rendering.
+        if (popupModule != null)
+            await popupModule.InvokeVoidAsync("bind", "zone");
+
+        if (firstRender) await AskAsync(InitialSearchPoint);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         disposed = true;
         client?.Dispose();
+        if (popupModule != null)
+        {
+            try
+            {
+                await popupModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser circuit may already be disconnected during navigation.
+            }
+        }
     }
 
     private Task Clicked(ClickedMapViewEventArgs args) => busy || disposed ? Task.CompletedTask : AskAsync(new PointShape(args.WorldX, args.WorldY));

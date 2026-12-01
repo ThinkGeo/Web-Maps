@@ -27,9 +27,6 @@
     z-index: 10000;
 }
 
-/* Keep the measuring tools horizontal at the gallery's smaller breakpoints. */
-.draw-edit-tool-bar.icon-group { width: fit-content; }
-
 @media (max-width: 767px) {
     .navbar-text { min-width: 0; flex: 1; }
     .navbar-text h4 { white-space: normal; }

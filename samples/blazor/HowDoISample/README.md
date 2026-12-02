@@ -13,7 +13,7 @@ This sample makes use of the following NuGet packages:
 
 [ThinkGeo UI for Blazor](https://www.nuget.org/packages/ThinkGeo.UI.Blazor)
 
-The project references the 15.0 prerelease packages. The basemaps need a ThinkGeo Cloud key: the one in `Shared/GlobalSettings.cs` is a demo key limited to basemap tiles, so get a free key of your own at https://cloud.thinkgeo.com and put it there.
+The project references the 15.1.0 packages. The basemaps need a ThinkGeo Cloud key: the one in `Shared/GlobalSettings.cs` is a demo key limited to basemap tiles, so get a free key of your own at https://cloud.thinkgeo.com and put it there.
 
 On Linux, CAD (DWG) files and the GDAL formats need ThinkGeo.Cad.Dependency.Linux and ThinkGeo.Gdal.Dependency.Linux, which the project adds when it is built on Linux or published for Linux (`dotnet publish -r linux-x64`).
 

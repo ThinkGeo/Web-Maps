@@ -23,7 +23,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static readonly Lazy<VectorTileOverlay> Tiles = new Lazy<VectorTileOverlay>(() =>
         {
             var tileSource = new FeatureSourceVectorTileSource();
-            foreach (var (name, file) in Layers.Reverse())
+            foreach (var (name, file) in Layers)
             {
                 tileSource.FeatureSources.Add(name, Frisco(file));
             }

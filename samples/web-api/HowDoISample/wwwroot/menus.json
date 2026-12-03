@@ -168,108 +168,68 @@
     "group": "Your Data"
   },
   {
-    "id": "render-points-lines-and-polygons",
-    "title": "Points, Lines and Polygons",
-    "description": "Style and label points, lines and polygons by editing the style.json.",
-    "source": "Styling",
-    "preicon": "fas fa-draw-polygon",
-    "group": "Styling"
-  },
-  {
-    "id": "render-based-on-rules",
-    "title": "Style by Rules",
-    "description": "Value, class-break and filter styling with style expressions.",
-    "source": "Styling",
-    "preicon": "fas fa-project-diagram",
-    "group": "Styling"
-  },
-  {
-    "id": "us-demographic",
-    "title": "Choropleth Map",
-    "description": "US census data in classes, with a legend.",
-    "source": "Styling",
-    "preicon": "fas fa-fill-drip",
-    "group": "Styling"
-  },
-  {
-    "id": "advanced-labels",
-    "title": "Advanced Labels",
-    "description": "Labels along lines, priority, wrapping, icons and vertical text.",
-    "source": "Styling",
-    "preicon": "fas fa-font",
-    "group": "Styling"
-  },
-  {
-    "id": "hatch-styles",
-    "title": "Hatch Styles",
-    "description": "Every hatch pattern as a polygon fill.",
-    "source": "Styling",
-    "preicon": "fas fa-th",
-    "group": "Styling"
-  },
-  {
-    "id": "too-many-points",
-    "title": "Too Many Points",
-    "description": "Large point sets as a heatmap, clusters or dot density.",
-    "source": "Styling",
-    "preicon": "fas fa-palette",
-    "group": "Styling"
-  },
-  {
-    "id": "migrate-a-classic-layer",
-    "title": "Migrate a Classic Layer",
-    "description": "Classic FeatureLayers beside the style.json the translator writes for them.",
-    "source": "Styling",
-    "preicon": "fas fa-exchange-alt",
-    "group": "Styling"
+    "id": "classic-styles-on-the-server",
+    "title": "Classic Styles on the Server",
+    "description": "Area, line, point, value, class-break, hatch and label styles, drawn by the server into PNG tiles.",
+    "source": "ServerDrawnMaps/ClassicStylesOnTheServerController",
+    "preicon": "fas fa-paint-brush",
+    "group": "Server-Drawn Maps"
   },
   {
     "id": "isolines",
     "title": "Isolines",
-    "description": "Contour lines interpolated from scattered points.",
-    "source": "Dynamic",
+    "description": "Contour lines interpolated on the server from scattered readings.",
+    "source": "ServerDrawnMaps/IsolinesController",
     "preicon": "fas fa-water",
-    "group": "Styling"
+    "group": "Server-Drawn Maps"
   },
   {
-    "id": "dynamic-rendering",
-    "title": "Dynamic Rendering",
-    "description": "Population circles that change with a year slider.",
-    "source": "Dynamic",
-    "preicon": "fas fa-chart-line",
-    "group": "Styling"
+    "id": "migrate-a-classic-layer",
+    "title": "Migrate a Classic Layer",
+    "description": "Classic FeatureLayers drawn on the server beside the style.json the translator writes for them.",
+    "source": "ServerDrawnMaps/MigrateAClassicLayerController",
+    "preicon": "fas fa-exchange-alt",
+    "group": "Server-Drawn Maps"
   },
   {
-    "id": "shape-operations",
-    "title": "Shape Operations",
-    "description": "Buffer, union, intersect, simplify and more, run on the server.",
-    "source": "Shapes",
-    "preicon": "fas fa-shapes",
-    "group": "Shapes & Spatial Queries"
+    "id": "serve-features-as-geojson",
+    "title": "Serve Features as GeoJSON",
+    "description": "Features queried by the map extent, filtered, paged and simplified by zoom on the server.",
+    "source": "FeaturesAndAnalysis/ServeFeaturesAsGeoJsonController",
+    "preicon": "fas fa-file-code",
+    "group": "Features and Analysis"
   },
   {
-    "id": "shape-measurements",
-    "title": "Shape Measurements",
-    "description": "Area, length, centre and distance, measured on the server.",
-    "source": "Shapes",
-    "preicon": "fas fa-ruler",
-    "group": "Shapes & Spatial Queries"
+    "id": "identify-features",
+    "title": "Identify Features",
+    "description": "Click the map; the server finds the feature within a pixel tolerance and answers its record.",
+    "source": "FeaturesAndAnalysis/IdentifyFeaturesController",
+    "preicon": "fas fa-info-circle",
+    "group": "Features and Analysis"
   },
   {
-    "id": "find-features-by-spatial-relation",
+    "id": "spatial-queries",
     "title": "Spatial Queries",
-    "description": "Find features by spatial relation or by SQL.",
-    "source": "Shapes",
+    "description": "Features found by spatial relation with QueryTools, or by SQL from a fixed list.",
+    "source": "FeaturesAndAnalysis/SpatialQueriesController",
     "preicon": "fas fa-vector-square",
-    "group": "Shapes & Spatial Queries"
+    "group": "Features and Analysis"
+  },
+  {
+    "id": "geometry-analysis",
+    "title": "Geometry Analysis and Measurement",
+    "description": "Buffer, simplify, union, intersect and more on the server, and areas and lengths measured right against Web Mercator.",
+    "source": "FeaturesAndAnalysis/GeometryAnalysisController",
+    "preicon": "fas fa-ruler-combined",
+    "group": "Features and Analysis"
   },
   {
     "id": "validate-topology",
     "title": "Validate Topology",
-    "description": "25 topology rules, each with the shapes that break it.",
-    "source": "Shapes",
+    "description": "25 topology rules checked by TopologyValidator on the server, each with the shapes that break it.",
+    "source": "FeaturesAndAnalysis/ValidateTopologyController",
     "preicon": "fas fa-check-double",
-    "group": "Shapes & Spatial Queries"
+    "group": "Features and Analysis"
   },
   {
     "id": "project-features",
@@ -277,14 +237,6 @@
     "description": "Reproject shapes or a whole layer with a ProjectionConverter.",
     "source": "Projections",
     "preicon": "fas fa-globe-americas",
-    "group": "Projections"
-  },
-  {
-    "id": "measure-in-projection",
-    "title": "Measure in the Right Projection",
-    "description": "Drag Greenland south to see how Web Mercator distorts area.",
-    "source": "Projections",
-    "preicon": "fas fa-globe",
     "group": "Projections"
   },
   {
@@ -307,14 +259,6 @@
     "id": "adornments",
     "title": "Adornments",
     "description": "Legend, scale bar and compass drawn on the server.",
-    "source": "Tools",
-    "preicon": "fas fa-tools",
-    "group": "Map Tools & Adornments"
-  },
-  {
-    "id": "popups-and-markers",
-    "title": "Popups and Markers",
-    "description": "Markers, popups, and a click that reads the feature's record.",
     "source": "Tools",
     "preicon": "fas fa-tools",
     "group": "Map Tools & Adornments"

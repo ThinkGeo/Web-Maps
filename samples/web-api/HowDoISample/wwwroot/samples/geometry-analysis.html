@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Geometry Analysis and Measurement</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        .facts td { padding: 2px 8px 2px 0; }
+        .facts td:last-child { font: 13px Consolas, monospace; text-align: right; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Operate on the city limits</h2>
+            <div class="row">
+                <select id="operation">
+                    <option value="buffer">Buffer</option>
+                    <option value="simplify">Simplify</option>
+                    <option value="convex-hull">Convex hull</option>
+                    <option value="envelope">Envelope</option>
+                    <option value="union">Union of both pieces</option>
+                    <option value="intersection">Intersection with the blue area</option>
+                    <option value="difference">Difference from the blue area</option>
+                </select>
+                <label id="amount-box"><input type="number" id="amount" min="10" max="3000" step="50" value="500"> m</label>
+            </div>
+            <div class="status" id="operation-result"></div>
+            <h2 style="margin-top:10px">Measure it right</h2>
+            <div class="row">
+                <button class="btn" data-target="largest-park">Largest park</button>
+                <button class="btn" data-target="longest-trail">Longest trail</button>
+                <button class="btn" data-target="greenland">Greenland</button>
+                <button class="btn" data-target="congo">DR Congo</button>
+            </div>
+            <table class="facts" id="facts" hidden>
+                <caption style="text-align:left"><b id="title"></b> <span id="latitude"></span></caption>
+                <tr><td>Measured in Web Mercator</td><td id="naive"></td></tr>
+                <tr><td>Measured right</td><td id="right"></td></tr>
+                <tr><td>Web Mercator's stretch</td><td id="ratio"></td></tr>
+            </table>
+            <p>The server runs every operation in the data's own state plane feet, and measures with the SDK, which measures a shape in the UTM zone around it. Measured in Web Mercator, the projection the map is drawn in, a length grows by 1/cos(latitude) and an area by its square: about right at the equator, 40% too big in Texas, sixteen times too big in Greenland.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10782000, 3911500], zoom: 12 });
+        await tg.ready(map);
+        const empty = { type: 'FeatureCollection', features: [] };
+        for (const id of ['region', 'input', 'result']) map.addSource(id, { type: 'geojson', data: empty });
+        map.addLayer({ id: 'region', type: 'fill', source: 'region', paint: { 'fill-color': 'rgba(0,0,255,0.12)', 'fill-outline-color': '#0000FF' } });
+        map.addLayer({ id: 'input', type: 'fill', source: 'input', paint: { 'fill-color': 'rgba(255,170,60,0.45)' } });
+        map.addLayer({ id: 'result', type: 'fill', source: 'result', filter: ['!=', ['geometry-type'], 'LineString'], paint: { 'fill-color': 'rgba(0,128,0,0.3)' } });
+        map.addLayer({ id: 'result-line', type: 'line', source: 'result', paint: { 'line-color': '#006400', 'line-width': 2.5 } });
+        const show = (id) => document.getElementById(id);
+        const feature = (geometry) => geometry ? { type: 'Feature', geometry, properties: {} } : empty;
+        let asked = 0;
+
+        // Orange is the input, green what the operation made of it, blue the area it pairs with.
+        const operate = async () => {
+            const mine = ++asked;
+            const name = show('operation').value;
+            show('amount-box').style.display = name === 'buffer' || name === 'simplify' ? '' : 'none';
+            const r = await tg.get(`samples/geometry-analysis/operation?name=${name}&amount=${show('amount').value}`);
+            if (mine !== asked) return;
+            map.getSource('input').setData(r.input);
+            map.getSource('region').setData(feature(r.region));
+            map.getSource('result').setData(feature(r.result));
+            tg.say(show('operation-result'), `The input is ${r.inputArea} km²; the result is ${r.area} km².`);
+            show('facts').hidden = true;
+        };
+
+        // One shape measured both ways, drawn alone.
+        const measure = async (target) => {
+            const mine = ++asked;
+            const r = await tg.get(`samples/geometry-analysis/measure?target=${target}`);
+            if (mine !== asked) return;
+            const figure = (value) => `${value.toLocaleString(undefined, { maximumFractionDigits: value < 100 ? 2 : 0 })} ${r.unit}`;
+            map.getSource('input').setData(empty);
+            map.getSource('region').setData(empty);
+            map.getSource('result').setData(feature(r.geometry));
+            show('title').textContent = r.title;
+            show('latitude').textContent = `at ${Math.abs(r.latitude)}°${r.latitude < 0 ? 'S' : 'N'}`;
+            show('naive').textContent = figure(r.onMap);
+            show('right').textContent = figure(r.measured);
+            show('ratio').textContent = `${r.ratio.toFixed(2)}x`;
+            show('facts').hidden = false;
+            tg.fit(map, r.bounds, 20);
+        };
+
+        show('operation').addEventListener('change', () => { operate(); map.easeTo({ center: tg.toLngLat(-10782000, 3911500), zoom: 11 }); });
+        show('amount').addEventListener('change', operate);
+        for (const button of document.querySelectorAll('[data-target]')) button.addEventListener('click', () => measure(button.dataset.target));
+        operate();
+    </script>
+</body>
+</html>

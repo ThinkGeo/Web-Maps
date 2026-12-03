@@ -11,7 +11,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     /// place the map, the title, the legend, the scale bar, the north arrow, a table and notes
     /// in inches on the paper, so they keep their size and their place on any sheet. The same
     /// layout is drawn into a picture for the page to preview, and into a PDF page of the
-    /// paper's own size, where the zoning, the table and the text stay paths and text.
+    /// paper's own size, where the basemap, the zoning, the table and the text stay paths and text.
     /// Everything a sheet needs comes in with the request, so the server keeps nothing between
     /// requests.
     /// </summary>
@@ -179,7 +179,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 .ToList())));
             zoning.ZoomLevelSet.ZoomLevel01.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
 
-            var layers = new LayerBase[] { new ThinkGeoVectorTileAsyncLayer(GlobalSettings.ThinkGeoApiKey), zoning };
+            var layers = new LayerBase[] { Basemap(), zoning };
             var map = new MapPrinterLayoutAsyncLayer(layers, sheet.Extent, GeographyUnit.Meter)
             {
                 BackgroundMask = new AreaStyle(new GeoPen(GeoColors.DimGray, 1), new GeoSolidBrush(GeoColors.White)),
@@ -229,6 +229,17 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             var layout = new PrinterLayoutDocument();
             layout.Pages.Add(page);
             return layout;
+        }
+
+        // ThinkGeo's vector basemap, drawn feature by feature by MvtTilesAsyncLayer so that it
+        // is paths and glyphs on the PDF, not a picture.
+        private static MvtTilesAsyncLayer Basemap()
+        {
+            var basemap = new MvtTilesAsyncLayer(ThinkGeoVectorStyles.Light) { TimeoutInSeconds = 60 };
+            // The published tile address ends in apiKey={key}, and this layer has no property for the key.
+            basemap.SendingHttpRequest += (_, e) => e.HttpRequestMessage.RequestUri = new Uri(e.HttpRequestMessage.RequestUri.OriginalString
+                .Replace("{key}", GlobalSettings.ThinkGeoApiKey).Replace("%7Bkey%7D", GlobalSettings.ThinkGeoApiKey));
+            return basemap;
         }
 
         private static string Notes() =>

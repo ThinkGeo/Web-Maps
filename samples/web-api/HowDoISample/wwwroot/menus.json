@@ -9,11 +9,11 @@
   },
   {
     "id": "vector-or-raster-tiles",
-    "title": "Vector Tiles or Raster Tiles",
-    "description": "One style, drawn as vector tiles in the browser or raster tiles on the server.",
-    "source": "Tiles",
-    "preicon": "fas fa-file",
-    "group": "Getting Started"
+    "title": "Vector or Raster Tiles",
+    "description": "The same data as vector tiles the browser draws and raster tiles a LayerOverlay draws on the server.",
+    "source": "ServeTiles/VectorOrRasterTilesController",
+    "preicon": "fas fa-layer-group",
+    "group": "Serve Tiles"
   },
   {
     "id": "tile-cache",

@@ -6,7 +6,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     /// </summary>
     public interface ISampleGroup
     {
-        void Register(OverlayCatalog catalog);
+        // Only a sample that serves its tiles through the shared routes registers anything; one
+        // that maps its own routes leaves this out.
+        void Register(OverlayCatalog catalog)
+        {
+        }
 
         void MapEndpoints(IEndpointRouteBuilder app);
     }

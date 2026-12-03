@@ -27,10 +27,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return new VectorTileOverlay(tileSource);
         });
 
-        public void Register(OverlayCatalog catalog)
-        {
-        }
-
         public void MapEndpoints(IEndpointRouteBuilder app)
         {
             // One vector tile. The overlay hands it out gzipped, so the response says so and the

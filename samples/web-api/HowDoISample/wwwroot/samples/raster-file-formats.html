@@ -11,8 +11,9 @@
     <div class="page">
         <div id="map"></div>
         <aside class="panel narrow">
-            <h2>File</h2>
-            <div id="formats" style="display:flex;flex-direction:column;gap:2px"></div>
+            <h2>File format</h2>
+            <p>Each file is drawn on the server into PNG tiles; a file in another projection is warped as it is drawn.</p>
+            <div id="formats"></div>
             <div class="status" id="status"></div>
         </aside>
     </div>
@@ -20,33 +21,32 @@
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const formats = ['GeoTIFF - NAIP aerial', 'Plain JPEG + world file', 'MrSID - aerial in state plane feet', 'JPEG2000 - world', 'Anything else GDAL reads'];
-        const map = tg.createMap({ center: [-10780597, 3916063], zoom: 14 });
+        const map = tg.createMap();
         await tg.ready(map);
-        let overlay = null;
+        const status = document.getElementById('status');
 
-        const pick = async (name) => {
-            const status = document.getElementById('status');
-            try {
-                const bounds = await tg.get('samples/your-data/bounds/raster-' + tg.slug(name));
-                if (overlay) overlay.remove();
-                overlay = tg.rasterOverlay(map, 'raster-' + tg.slug(name));
-                tg.fit(map, bounds);
-                tg.say(status, name);
-            } catch (e) {
-                tg.say(status, 'Unavailable: ' + e.message, false);
-            }
+        const show = async (format) => {
+            if (map.getLayer('raster')) map.removeLayer('raster');
+            if (map.getSource('raster')) map.removeSource('raster');
+            const url = `${tg.root}samples/raster-file-formats/${format.id}/tiles.json`;
+            tg.say(status, `Opening ${format.name} on the server...`);
+            map.addSource('raster', { type: 'raster', url, tileSize: 512 });
+            map.addLayer({ id: 'raster', type: 'raster', source: 'raster' });
+            const { bounds } = await (await fetch(url)).json();
+            map.fitBounds(bounds, { padding: 20, duration: 0 });
+            tg.say(status, `${format.name}, drawn on the server.`);
         };
 
+        const formats = await tg.get('samples/raster-file-formats/formats');
         const box = document.getElementById('formats');
-        formats.forEach((name, i) => {
+        formats.forEach((format, i) => {
             const label = document.createElement('label');
             const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'format', checked: i === 0 });
-            radio.addEventListener('change', () => pick(name));
-            label.append(radio, name);
+            radio.addEventListener('change', () => show(format));
+            label.append(radio, format.name);
             box.appendChild(label);
         });
-        pick(formats[0]);
+        show(formats[0]);
     </script>
 </body>
 </html>

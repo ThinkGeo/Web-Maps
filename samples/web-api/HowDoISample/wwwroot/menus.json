@@ -192,20 +192,12 @@
     "group": "Features and Analysis"
   },
   {
-    "id": "shape-operations",
-    "title": "Shape Operations",
-    "description": "Buffer, union, intersect, simplify and more, run on the server.",
-    "source": "Shapes",
-    "preicon": "fas fa-shapes",
-    "group": "Shapes & Spatial Queries"
-  },
-  {
-    "id": "shape-measurements",
-    "title": "Shape Measurements",
-    "description": "Area, length, centre and distance, measured on the server.",
-    "source": "Shapes",
-    "preicon": "fas fa-ruler",
-    "group": "Shapes & Spatial Queries"
+    "id": "geometry-analysis",
+    "title": "Geometry Analysis and Measurement",
+    "description": "Buffer, simplify, union, intersect and more on the server, and areas and lengths measured right against Web Mercator.",
+    "source": "FeaturesAndAnalysis/GeometryAnalysisController",
+    "preicon": "fas fa-ruler-combined",
+    "group": "Features and Analysis"
   },
   {
     "id": "validate-topology",
@@ -221,14 +213,6 @@
     "description": "Reproject shapes or a whole layer with a ProjectionConverter.",
     "source": "Projections",
     "preicon": "fas fa-globe-americas",
-    "group": "Projections"
-  },
-  {
-    "id": "measure-in-projection",
-    "title": "Measure in the Right Projection",
-    "description": "Drag Greenland south to see how Web Mercator distorts area.",
-    "source": "Projections",
-    "preicon": "fas fa-globe",
     "group": "Projections"
   },
   {

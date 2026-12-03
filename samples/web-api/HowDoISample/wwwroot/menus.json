@@ -202,10 +202,10 @@
   {
     "id": "validate-topology",
     "title": "Validate Topology",
-    "description": "25 topology rules, each with the shapes that break it.",
-    "source": "Shapes",
+    "description": "25 topology rules checked by TopologyValidator on the server, each with the shapes that break it.",
+    "source": "FeaturesAndAnalysis/ValidateTopologyController",
     "preicon": "fas fa-check-double",
-    "group": "Shapes & Spatial Queries"
+    "group": "Features and Analysis"
   },
   {
     "id": "project-features",

@@ -47,6 +47,15 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             });
         }
 
+        // The queries the SQL page offers, by the name it sends.
+        private static readonly Dictionary<string, string> SqlQueries = new Dictionary<string, string>
+        {
+            ["agricultural"] = "SELECT FID, ZONING, PD, SUP FROM Zoning WHERE ZONING = 'AG'",
+            ["single-family"] = "SELECT FID, ZONING FROM Zoning WHERE ZONING LIKE 'SF%'",
+            ["planned-development"] = "SELECT FID, ZONING, PD FROM Zoning WHERE PD <> 'PD000'",
+            ["special-use-permit"] = "SELECT FID, ZONING, SUP FROM Zoning WHERE SUP <> 'SUP000'",
+        };
+
         public void MapEndpoints(IEndpointRouteBuilder app)
         {
             // One of the shape operations run on the first piece of the city limits: orange is
@@ -308,15 +317,20 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
             // SQL over the zoning shapefile's attribute table: the shapefile read through GDAL,
             // whose OGR runs the SQL, and ExecuteQuery on that source. The rows come back as a
-            // table, and the parcels the rows belong to as the matches, by their FID.
-            app.MapGet("/samples/shapes/sql", (string sql) =>
+            // table, and the parcels the rows belong to as the matches, by their FID. The page
+            // picks one of a few fixed queries: SQL typed by a visitor never reaches the server.
+            app.MapGet("/samples/shapes/sql", (string query) =>
             {
+                if (query == null || !SqlQueries.TryGetValue(query, out var sql))
+                {
+                    return Results.BadRequest("Unknown query.");
+                }
                 GdalManager.ConfigureGdal();
                 var zoning = new GdalFeatureSource(SampleData.Path("Shapefile/Zoning.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
                 zoning.Open();
                 try
                 {
-                    var table = zoning.ExecuteQuery(sql ?? "");
+                    var table = zoning.ExecuteQuery(sql);
                     var columns = table.Columns.Cast<System.Data.DataColumn>().Select(column => column.ColumnName).ToList();
                     var all = table.Rows.Cast<System.Data.DataRow>().ToList();
                     var rows = all.Take(200).Select(row => row.ItemArray.Select(value => value?.ToString()).ToArray()).ToList();
@@ -326,6 +340,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                         : zoning.GetFeaturesByIds(all.Select(row => row[idColumn]?.ToString()).Where(id => !string.IsNullOrEmpty(id)), ReturningColumnsType.NoColumns);
                     return Results.Json(new
                     {
+                        sql,
                         columns,
                         rows,
                         matches = Json(GeoJson.Collection(found)),

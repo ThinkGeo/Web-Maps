@@ -144,52 +144,12 @@
     "group": "Your Data"
   },
   {
-    "id": "render-points-lines-and-polygons",
-    "title": "Points, Lines and Polygons",
-    "description": "Style and label points, lines and polygons by editing the style.json.",
-    "source": "Styling",
-    "preicon": "fas fa-draw-polygon",
-    "group": "Styling"
-  },
-  {
-    "id": "render-based-on-rules",
-    "title": "Style by Rules",
-    "description": "Value, class-break and filter styling with style expressions.",
-    "source": "Styling",
-    "preicon": "fas fa-project-diagram",
-    "group": "Styling"
-  },
-  {
-    "id": "us-demographic",
-    "title": "Choropleth Map",
-    "description": "US census data in classes, with a legend.",
-    "source": "Styling",
-    "preicon": "fas fa-fill-drip",
-    "group": "Styling"
-  },
-  {
-    "id": "advanced-labels",
-    "title": "Advanced Labels",
-    "description": "Labels along lines, priority, wrapping, icons and vertical text.",
-    "source": "Styling",
-    "preicon": "fas fa-font",
-    "group": "Styling"
-  },
-  {
-    "id": "hatch-styles",
-    "title": "Hatch Styles",
-    "description": "Every hatch pattern as a polygon fill.",
-    "source": "Styling",
-    "preicon": "fas fa-th",
-    "group": "Styling"
-  },
-  {
-    "id": "too-many-points",
-    "title": "Too Many Points",
-    "description": "Large point sets as a heatmap, clusters or dot density.",
-    "source": "Styling",
-    "preicon": "fas fa-palette",
-    "group": "Styling"
+    "id": "classic-styles-on-the-server",
+    "title": "Classic Styles on the Server",
+    "description": "Area, line, point, value, class-break, hatch and label styles, drawn by the server into PNG tiles.",
+    "source": "ServerDrawnMaps/ClassicStylesOnTheServerController",
+    "preicon": "fas fa-paint-brush",
+    "group": "Server-Drawn Maps"
   },
   {
     "id": "migrate-a-classic-layer",
@@ -205,14 +165,6 @@
     "description": "Contour lines interpolated from scattered points.",
     "source": "Dynamic",
     "preicon": "fas fa-water",
-    "group": "Styling"
-  },
-  {
-    "id": "dynamic-rendering",
-    "title": "Dynamic Rendering",
-    "description": "Population circles that change with a year slider.",
-    "source": "Dynamic",
-    "preicon": "fas fa-chart-line",
     "group": "Styling"
   },
   {

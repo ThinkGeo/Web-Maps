@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Data</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>NOAA weather stations, live</h2>
+            <p>The server reads the stations' latest observations from NOAA and asks again every few minutes. When the readings change, the page asks for its tiles again.</p>
+            <div class="status" id="updated"></div>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10807050, 5045070], zoom: 4 });
+        await tg.ready(map);
+        const status = document.getElementById('status');
+        tg.say(status, 'Reading NOAA on the server...');
+
+        // The first read of NOAA happens on the server before the TileJSON answers.
+        const tilejson = `${tg.root}samples/live-data/tiles.json`;
+        let { version } = await tg.get('samples/live-data/status');
+        map.addSource('stations', { type: 'vector', url: tilejson });
+        map.addLayer({
+            id: 'stations', type: 'circle', source: 'stations', 'source-layer': 'stations',
+            paint: { 'circle-radius': 4.5, 'circle-color': ['step', ['to-number', ['get', 'Temperature']], '#4575B4', 32, '#91BFDB', 50, '#FFFFBF', 70, '#FC8D59', 85, '#D73027'],
+                     'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.5 },
+        });
+        map.addLayer({
+            id: 'temperatures', type: 'symbol', source: 'stations', 'source-layer': 'stations', minzoom: 6,
+            layout: { 'text-field': ['concat', ['get', 'Temperature'], '°F'], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-offset': [0, 1.1] },
+            paint: { 'text-color': '#333333', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1 },
+        });
+
+        // The server says when the data last changed. A new version is new tiles: the source is
+        // given the address with the new number, and the map asks for every tile again.
+        const time = (iso) => new Date(iso).toLocaleTimeString();
+        const poll = async () => {
+            try {
+                const now = await tg.get('samples/live-data/status');
+                if (now.version !== version) {
+                    version = now.version;
+                    map.getSource('stations').setTiles([`${tg.root}samples/live-data/tiles/{z}/{x}/{y}.mvt?v=${version}`]);
+                }
+                document.getElementById('updated').textContent = `Last updated ${time(now.changedAt)} (version ${now.version}); NOAA last asked ${time(now.checkedAt)}, every ${now.refreshMinutes} minutes.`;
+                tg.say(status, now.stations ? `${now.stations} stations reporting.` : 'NOAA has not answered yet; the server will ask again.', now.stations > 0);
+            } catch (e) {
+                tg.say(status, 'The server did not answer.', false);
+            }
+        };
+        await poll();
+        setInterval(poll, 30000);
+    </script>
+</body>
+</html>

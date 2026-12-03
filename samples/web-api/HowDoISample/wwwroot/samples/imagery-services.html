@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Imagery Services</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Service</h2>
+            <p>The server reads the service's capabilities, asks it for each tile, and hands the picture on as a PNG tile of its own.</p>
+            <label><input type="radio" name="service" value="wms" checked> WMS - OpenStreetMap Europe, mundialis</label>
+            <label><input type="radio" name="service" value="wmts"> WMTS - Swiss national map, swisstopo</label>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ basemap: null });
+        await tg.ready(map);
+        const status = document.getElementById('status');
+
+        const show = async (service) => {
+            if (map.getLayer('imagery')) map.removeLayer('imagery');
+            if (map.getSource('imagery')) map.removeSource('imagery');
+            const url = `${tg.root}samples/imagery-services/${service}/tiles.json`;
+            const tilejson = await (await fetch(url)).json();
+            map.jumpTo({ center: tilejson.center.slice(0, 2), zoom: tilejson.center[2] });
+            map.addSource('imagery', { type: 'raster', url, tileSize: 512 });
+            map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery' });
+            tg.say(status, `Asking ${tilejson.name}...`);
+            map.once('idle', () => tg.say(status, tilejson.name));
+        };
+        map.on('error', () => tg.say(status, 'The service did not answer the server; try again later.', false));
+
+        for (const radio of document.querySelectorAll('input[name=service]')) {
+            radio.addEventListener('change', () => show(radio.value));
+        }
+        show('wms');
+    </script>
+</body>
+</html>

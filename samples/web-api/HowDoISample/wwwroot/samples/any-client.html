@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Any Client</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../lib/leaflet.css">
+    <link rel="stylesheet" href="../lib/ol.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        #maps { flex: 1; min-width: 0; display: flex; }
+        .side { flex: 1; min-width: 0; position: relative; }
+        .side + .side { border-left: 2px solid #444; }
+        .side .map { position: absolute; inset: 0; background: #EAE8E2; }
+        .tag { position: absolute; right: 10px; top: 10px; z-index: 1000; padding: 4px 8px; background: rgba(255,255,255,.92); border-radius: 4px; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+        @media (max-width: 760px) {
+            #maps { flex-direction: column; }
+            .side + .side { border-left: 0; border-top: 2px solid #444; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="maps">
+            <div class="side"><div id="maplibre" class="map"></div><div class="tag">MapLibre: PNG + vector tiles</div></div>
+            <div class="side"><div id="leaflet" class="map"></div><div class="tag">Leaflet: PNG + GeoJSON</div></div>
+            <div class="side"><div id="openlayers" class="map"></div><div class="tag">OpenLayers: PNG + vector tiles</div></div>
+        </div>
+        <aside class="panel narrow" style="width:260px">
+            <p>One server under three map libraries. The streets are PNG tiles drawn on the server; the parks are vector tiles, or GeoJSON for Leaflet, which has no vector tile reader of its own.</p>
+            <p>Every library takes the same z/x/y address template, so the page gives each of them the server's addresses directly.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script src="../lib/leaflet.js"></script>
+    <script src="../lib/ol.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const streets = `${tg.root}samples/any-client/streets/{z}/{x}/{y}.png`;
+        const parks = `${tg.root}samples/any-client/parks/{z}/{x}/{y}.mvt`;
+        const center = [-10779000, 3913500], zoom = 14;
+
+        // MapLibre.
+        const maplibre = tg.createMap({ container: 'maplibre', center, zoom, basemap: null, background: '#EAE8E2' });
+        await tg.ready(maplibre);
+        maplibre.addSource('streets', { type: 'raster', tiles: [streets], tileSize: 512 });
+        maplibre.addLayer({ id: 'streets', type: 'raster', source: 'streets' });
+        maplibre.addSource('parks', { type: 'vector', tiles: [parks] });
+        maplibre.addLayer({ id: 'parks', type: 'fill', source: 'parks', 'source-layer': 'parks', paint: { 'fill-color': 'rgba(76,175,80,0.6)', 'fill-outline-color': '#2E7D32' } });
+
+        // Leaflet counts zoom levels in 256-pixel tiles, so 512-pixel tiles are one level up.
+        const leaflet = L.map('leaflet', { center: tg.toLngLat(...center).reverse(), zoom, attributionControl: false });
+        L.tileLayer(streets, { tileSize: 512, zoomOffset: -1, maxZoom: 20 }).addTo(leaflet);
+        L.geoJSON(await tg.get('samples/any-client/parks.geojson'), { style: { color: '#2E7D32', weight: 1, fillColor: '#4CAF50', fillOpacity: 0.6 } }).addTo(leaflet);
+
+        // OpenLayers works in Web Mercator meters, as the server does.
+        new ol.Map({
+            target: 'openlayers',
+            layers: [
+                new ol.layer.Tile({ source: new ol.source.XYZ({ url: streets, tileSize: 512 }) }),
+                new ol.layer.VectorTile({
+                    source: new ol.source.VectorTile({ format: new ol.format.MVT(), url: parks }),
+                    style: new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#2E7D32', width: 1 }), fill: new ol.style.Fill({ color: 'rgba(76,175,80,0.6)' }) }),
+                }),
+            ],
+            view: new ol.View({ center, zoom }),
+        });
+    </script>
+</body>
+</html>

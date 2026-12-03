@@ -48,12 +48,12 @@
     "group": "Serve Tiles"
   },
   {
-    "id": "leaflet-and-openlayers",
-    "title": "Leaflet and OpenLayers",
-    "description": "The same server under Leaflet and OpenLayers: PNG tiles, vector tiles and GeoJSON.",
-    "source": "Clients",
+    "id": "any-client",
+    "title": "Any Client",
+    "description": "The same server under MapLibre, Leaflet and OpenLayers.",
+    "source": "ServeTiles/AnyClientController",
     "preicon": "fas fa-columns",
-    "group": "Getting Started"
+    "group": "Serve Tiles"
   },
   {
     "id": "basemaps",

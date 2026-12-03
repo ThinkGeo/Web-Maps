@@ -7,6 +7,7 @@ using ThinkGeo.UI.WebApi.HowDoI.Samples;
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
 builder.Services.AddSingleton<OverlayCatalog>();
 
 var app = builder.Build();
@@ -23,5 +24,8 @@ foreach (var group in SampleGroups.All)
     group.MapEndpoints(app);
 }
 app.MapGalleryEndpoints();
+
+// Each sample is a controller under Samples/: its routes are on it.
+app.MapControllers();
 
 app.Run();

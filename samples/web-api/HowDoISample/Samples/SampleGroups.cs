@@ -17,26 +17,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
     public static class SampleGroups
     {
-        public static readonly ISampleGroup[] All =
-        {
-            new Navigation(),
-            new Tiles(),
-            new Projections(),
-            new Services(),
-            new Cloud(),
-            new YourData(),
-            new Shapes(),
-            new Styling(),
-            new Dynamic(),
-            new Tools(),
-            new Extending(),
-            new Printing(),
-            new GettingStarted(),
-            new NauticalCharts(),
-            new PrinterLayout(),
-            new Caching(),
-            new Clients(),
-            new Editing(),
-        };
+        // Every group in the project, found rather than listed, so a group that is removed as its
+        // samples become controllers leaves nothing behind here.
+        public static readonly ISampleGroup[] All = typeof(ISampleGroup).Assembly.GetTypes()
+            .Where(type => typeof(ISampleGroup).IsAssignableFrom(type) && type.IsClass && !type.IsAbstract)
+            .Select(type => (ISampleGroup)Activator.CreateInstance(type))
+            .ToArray();
     }
 }

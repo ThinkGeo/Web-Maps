@@ -3,7 +3,7 @@
     "id": "getting-started",
     "title": "Getting Started",
     "description": "A shapefile served as vector tiles and drawn in the browser.",
-    "source": "GettingStarted",
+    "source": "ServeTiles/GettingStartedController",
     "preicon": "fas fa-file",
     "group": "Getting Started"
   },

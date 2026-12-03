@@ -16,6 +16,14 @@
     "group": "Serve Tiles"
   },
   {
+    "id": "tile-size",
+    "title": "Tile Size and HiDPI",
+    "description": "Raster tiles of 256 or 512 pixels, and 512-pixel tiles for a 256 slot on a high-DPI screen.",
+    "source": "ServeTiles/TileSizeController",
+    "preicon": "fas fa-th-large",
+    "group": "Serve Tiles"
+  },
+  {
     "id": "tile-cache",
     "title": "Cache Tiles",
     "description": "Raster or vector tiles from the server's cache or the browser's, against making them every time.",

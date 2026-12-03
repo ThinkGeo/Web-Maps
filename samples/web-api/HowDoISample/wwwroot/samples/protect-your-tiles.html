@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Protect Your Tiles</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>The key</h2>
+            <div class="row"><input type="text" id="key" value="frisco-sample-key"><button class="btn primary" id="use">Use this key</button></div>
+            <p>The server answers 401 to any request without the right key. Change a letter and the parks are gone.</p>
+            <div class="status" id="header"></div>
+            <div class="status" id="query"></div>
+            <p>Pages on another site also need CORS, which is set up in Program.cs; the comment at the top of the controller says how.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10779000, 3913500], zoom: 13 });
+        await tg.ready(map);
+
+        const say = (id, text, ok) => tg.say(document.getElementById(id), text, ok);
+        // A tile or TileJSON the server turned away shows here rather than in the console.
+        map.on('error', (e) => say('query', `The map, with the key in the query string: ${e.error.status ? `${e.error.status} ${e.error.statusText}` : e.error.message}`, false));
+
+        const use = async () => {
+            if (map.getLayer('parks')) { map.removeLayer('parks'); map.removeSource('parks'); }
+            const key = document.getElementById('key').value;
+
+            // Any client can send the key in a header.
+            const answer = await fetch(`${tg.root}samples/protect-your-tiles/tiles.json`, { headers: { 'X-Api-Key': key } });
+            say('header', `tiles.json, with the key in a header: ${answer.status} ${answer.statusText}`, answer.ok);
+
+            // A map's requests are plain GETs, so the map puts the key in the query string.
+            say('query', answer.ok ? 'The map, with the key in the query string: tiles arriving' : '', true);
+            map.addSource('parks', { type: 'vector', url: `${tg.root}samples/protect-your-tiles/tiles.json?key=${encodeURIComponent(key)}` });
+            map.addLayer({
+                id: 'parks', type: 'fill', source: 'parks', 'source-layer': 'parks',
+                paint: { 'fill-color': 'rgba(60,160,80,0.55)', 'fill-outline-color': '#2E7D32' },
+            });
+        };
+        document.getElementById('use').addEventListener('click', use);
+        use();
+    </script>
+</body>
+</html>

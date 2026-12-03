@@ -40,6 +40,14 @@
     "group": "Serve Tiles"
   },
   {
+    "id": "protect-your-tiles",
+    "title": "Protect Your Tiles",
+    "description": "A tile route that answers 401 without the right key, in the query string or a header.",
+    "source": "ServeTiles/ProtectYourTilesController",
+    "preicon": "fas fa-key",
+    "group": "Serve Tiles"
+  },
+  {
     "id": "leaflet-and-openlayers",
     "title": "Leaflet and OpenLayers",
     "description": "The same server under Leaflet and OpenLayers: PNG tiles, vector tiles and GeoJSON.",

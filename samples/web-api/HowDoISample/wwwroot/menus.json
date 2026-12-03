@@ -152,19 +152,19 @@
     "group": "Server-Drawn Maps"
   },
   {
+    "id": "isolines",
+    "title": "Isolines",
+    "description": "Contour lines interpolated on the server from scattered readings.",
+    "source": "ServerDrawnMaps/IsolinesController",
+    "preicon": "fas fa-water",
+    "group": "Server-Drawn Maps"
+  },
+  {
     "id": "migrate-a-classic-layer",
     "title": "Migrate a Classic Layer",
     "description": "Classic FeatureLayers beside the style.json the translator writes for them.",
     "source": "Styling",
     "preicon": "fas fa-exchange-alt",
-    "group": "Styling"
-  },
-  {
-    "id": "isolines",
-    "title": "Isolines",
-    "description": "Contour lines interpolated from scattered points.",
-    "source": "Dynamic",
-    "preicon": "fas fa-water",
     "group": "Styling"
   },
   {

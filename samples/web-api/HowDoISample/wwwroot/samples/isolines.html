@@ -8,18 +8,17 @@
     <link rel="stylesheet" href="../css/samples.css">
 </head>
 <body>
-    <div class="page" style="flex-direction:column">
-        <div class="row" style="padding:6px 10px;font-size:12px;background:#f6f6f4;border-bottom:1px solid #ccc;gap:12px">
-            <select id="points"><option value="0">real sample data</option><option value="500">500 points (synthetic)</option><option value="2000">2,000 points (synthetic)</option></select>
-            <label><input type="checkbox" id="fill"> fill bands</label>
-            <label><input type="checkbox" id="labels" checked> labels</label>
-            <label><input type="checkbox" id="show-points" checked> data points (&lt;= 2,000)</label>
-            <label>levels <input type="range" id="levels" min="2" max="60" step="1" value="25" style="width:120px;vertical-align:middle"> <span id="levels-value">25</span></label>
-            <label>width <input type="range" id="width" min="1" max="8" step="1" value="3" style="width:80px;vertical-align:middle"> <span id="width-value">3</span></label>
-            <label>power <input type="range" id="power" min="1" max="4" step="0.5" value="2" style="width:80px;vertical-align:middle"> <span id="power-value">2.0</span></label>
-        </div>
-        <div id="map" style="flex:1;min-height:0"></div>
-        <div class="status" id="status" style="padding:4px 10px;font-size:11.5px;background:#f6f6f4;border-top:1px solid #ccc"></div>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Contours of mosquito counts</h2>
+            <label>Readings <select id="points"><option value="0">16 traps</option><option value="500">500 synthetic points</option><option value="2000">2,000 synthetic points</option></select></label>
+            <label>Levels <input type="range" id="levels" min="2" max="40" value="20"> <span id="levels-value">20</span></label>
+            <label>Power <input type="range" id="power" min="1" max="4" step="0.5" value="2"> <span id="power-value">2</span></label>
+            <label><input type="checkbox" id="bands"> Closed into filled bands</label>
+            <div class="status" id="status"></div>
+            <p>The server interpolates a grid across the readings by inverse distance weighting, traces the isolines through it, and answers GeoJSON with each line's level. A higher power lets the nearest readings count for more.</p>
+        </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
@@ -27,35 +26,34 @@
 
         const map = tg.createMap({ center: [-10778000, 3912400], zoom: 12 });
         await tg.ready(map);
-        const isolines = tg.geojsonOverlay(map, 'isolines', []);
-        const points = tg.geojsonOverlay(map, 'points', [{ type: 'circle', paint: { 'circle-color': 'rgba(40,40,40,0.63)', 'circle-radius': 2.5 } }]);
+        const empty = { type: 'FeatureCollection', features: [] };
+        map.addSource('isolines', { type: 'geojson', data: empty });
+        map.addSource('points', { type: 'geojson', data: empty });
         const status = document.getElementById('status');
         const value = (id) => document.getElementById(id).value;
-        let run = 0, framed = false;
+        let asked = 0, framed = false;
 
-        // The field is interpolated on the server; the browser draws the features it traced
-        // and reads their level for the colour, the width and the label.
-        const apply = async () => {
-            const mine = ++run;
-            const fill = document.getElementById('fill').checked;
+        const draw = async () => {
+            const mine = ++asked;
             tg.say(status, 'interpolating on the server...');
-            const r = await tg.get(`samples/dynamic/isolines?points=${value('points')}&levelCount=${value('levels')}&fillBands=${fill}&power=${value('power')}`);
-            if (mine !== run) return;
-            const colorByLevel = ['interpolate', ['linear'], ['to-number', ['get', 'level']], ...r.levels.flatMap((level, i) => [level, r.colors[i]])];
-            const layers = [];
-            if (fill) layers.push({ type: 'fill', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': colorByLevel, 'fill-opacity': 0.45 } });
-            layers.push({ type: 'line', paint: { 'line-color': colorByLevel, 'line-width': +value('width') } });
-            if (document.getElementById('labels').checked) layers.push({ type: 'symbol', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': '#000000', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
-            isolines.setLayers(layers);
-            isolines.setData(r.isolines);
-            points.setData(document.getElementById('show-points').checked ? r.points : null);
-            tg.say(status, `${r.count.toLocaleString()} points, ${r.levels.length} levels, ${r.featureCount.toLocaleString()} isolines in ${r.ms.toLocaleString()} ms`);
+            const r = await tg.get(`samples/isolines/isolines?points=${value('points')}&levels=${value('levels')}&power=${value('power')}&bands=${document.getElementById('bands').checked}`);
+            if (mine !== asked) return;
+
+            // Blue for the lowest level, red for the highest.
+            const color = ['interpolate', ['linear'], ['to-number', ['get', 'level']], r.min, '#2B6CB0', (r.min + r.max) / 2, '#F2C94C', r.max, '#C0392B'];
+            for (const id of ['bands', 'lines', 'labels', 'points']) if (map.getLayer(id)) map.removeLayer(id);
+            map.getSource('isolines').setData(r.isolines);
+            map.getSource('points').setData(r.points);
+            if (document.getElementById('bands').checked) map.addLayer({ id: 'bands', type: 'fill', source: 'isolines', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': 0.35 } });
+            map.addLayer({ id: 'lines', type: 'line', source: 'isolines', paint: { 'line-color': color, 'line-width': 2 } });
+            map.addLayer({ id: 'labels', type: 'symbol', source: 'isolines', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
+            map.addLayer({ id: 'points', type: 'circle', source: 'points', paint: { 'circle-color': '#333333', 'circle-radius': 2.5 } });
+            tg.say(status, `${r.count.toLocaleString()} readings, ${r.lines.toLocaleString()} isolines in ${r.ms.toLocaleString()} ms`);
             if (!framed) { framed = true; tg.fit(map, r.bounds, 30); }
         };
-        for (const id of ['points', 'fill', 'labels', 'show-points', 'levels', 'width', 'power']) document.getElementById(id).addEventListener('change', apply);
-        for (const id of ['levels', 'width']) document.getElementById(id).addEventListener('input', () => document.getElementById(id + '-value').textContent = value(id));
-        document.getElementById('power').addEventListener('input', () => document.getElementById('power-value').textContent = (+value('power')).toFixed(1));
-        apply();
+        for (const id of ['points', 'levels', 'power', 'bands']) document.getElementById(id).addEventListener('change', draw);
+        for (const id of ['levels', 'power']) document.getElementById(id).addEventListener('input', () => document.getElementById(id + '-value').textContent = value(id));
+        draw();
     </script>
 </body>
 </html>

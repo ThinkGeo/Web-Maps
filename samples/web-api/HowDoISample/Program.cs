@@ -8,6 +8,9 @@ Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
+// The CORS policy Protect Your Tiles names: pages on other sites may fetch its tiles with GET,
+// sending the key in its header. A real site lists the sites it serves instead of any origin.
+builder.Services.AddCors(options => options.AddPolicy("TileClients", policy => policy.AllowAnyOrigin().WithMethods("GET").WithHeaders("X-Api-Key")));
 builder.Services.AddSingleton<OverlayCatalog>();
 
 var app = builder.Build();
@@ -26,6 +29,7 @@ foreach (var group in SampleGroups.All)
 app.MapGalleryEndpoints();
 
 // Each sample is a controller under Samples/: its routes are on it.
+app.UseCors();
 app.MapControllers();
 
 app.Run();

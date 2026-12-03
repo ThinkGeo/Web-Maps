@@ -10,7 +10,7 @@ const R = 6378137;
 export const toLngLat = (x, y) => [x / R * 180 / Math.PI, (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI];
 /** [lng, lat] to Web Mercator meters. */
 export const toMeters = (lng, lat) => [lng * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
-/** The ThinkGeo scale ladder: zoom level 1 is 1:590,591,790, the world in 256 pixels, halving per level. MapLibre's zoom 0 is that level 2. */
+/** The ThinkGeo scale ladder: zoom level 1 is the world in 512 pixels, as the default ZoomLevelSet has it, halving per level. That is MapLibre's zoom 0. */
 const scaleAtZoomZero = 295295895.35;
 /** MapLibre's zoom for a map scale, and back; and the meters one pixel covers at a scale or a zoom. */
 export const zoomForScale = (scale) => Math.log2(scaleAtZoomZero / scale);

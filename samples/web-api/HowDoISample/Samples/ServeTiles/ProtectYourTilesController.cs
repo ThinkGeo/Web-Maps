@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using ThinkGeo.Core;
 
@@ -11,13 +12,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     /// other client can send it in a header instead.
     /// </summary>
     /// <remarks>
-    /// Serving the tiles to pages on another site also takes CORS. ASP.NET's [EnableCors]
-    /// attribute does nothing on its own: it needs builder.Services.AddCors(...) with a policy
-    /// naming the sites allowed, and app.UseCors() before the controllers, in Program.cs. A key
-    /// in a header makes the browser ask first with an OPTIONS request, which that middleware
-    /// answers too.
+    /// Serving the tiles to pages on another site also takes CORS: [EnableCors] names a policy
+    /// that Program.cs registers with builder.Services.AddCors(...), and app.UseCors() runs
+    /// before the controllers. A key in a header makes the browser ask first with an OPTIONS
+    /// request, which that middleware answers too.
     /// </remarks>
     [ApiController]
+    [EnableCors("TileClients")]
     [Route("samples/protect-your-tiles")]
     public class ProtectYourTilesController : ControllerBase
     {

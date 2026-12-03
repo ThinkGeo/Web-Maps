@@ -16,7 +16,7 @@
             <p>The server answers 401 to any request without the right key. Change a letter and the parks are gone.</p>
             <div class="status" id="header"></div>
             <div class="status" id="query"></div>
-            <p>Pages on another site also need CORS, which is set up in Program.cs; the comment at the top of the controller says how.</p>
+            <p>Pages on other sites may fetch these tiles too: the controller allows them by CORS, with a policy registered in Program.cs.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>

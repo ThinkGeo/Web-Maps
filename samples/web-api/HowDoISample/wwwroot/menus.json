@@ -176,6 +176,14 @@
     "group": "Features and Analysis"
   },
   {
+    "id": "identify-features",
+    "title": "Identify Features",
+    "description": "Click the map; the server finds the feature within a pixel tolerance and answers its record.",
+    "source": "FeaturesAndAnalysis/IdentifyFeaturesController",
+    "preicon": "fas fa-info-circle",
+    "group": "Features and Analysis"
+  },
+  {
     "id": "shape-operations",
     "title": "Shape Operations",
     "description": "Buffer, union, intersect, simplify and more, run on the server.",
@@ -243,14 +251,6 @@
     "id": "adornments",
     "title": "Adornments",
     "description": "Legend, scale bar and compass drawn on the server.",
-    "source": "Tools",
-    "preicon": "fas fa-tools",
-    "group": "Map Tools & Adornments"
-  },
-  {
-    "id": "popups-and-markers",
-    "title": "Popups and Markers",
-    "description": "Markers, popups, and a click that reads the feature's record.",
     "source": "Tools",
     "preicon": "fas fa-tools",
     "group": "Map Tools & Adornments"

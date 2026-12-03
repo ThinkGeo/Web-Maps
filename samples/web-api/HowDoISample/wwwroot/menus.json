@@ -40,108 +40,92 @@
     "group": "Maps from a Service"
   },
   {
-    "id": "wfs",
-    "title": "WFS",
-    "description": "Features from a WFS 2.0 service, served as vector tiles.",
-    "source": "Services",
-    "preicon": "fas fa-server",
-    "group": "Maps from a Service"
-  },
-  {
-    "id": "ogc-api-features",
-    "title": "OGC API Features",
-    "description": "Features from an OGC API Features service, served as vector tiles.",
-    "source": "Services",
-    "preicon": "fas fa-map-marker-alt",
-    "group": "Maps from a Service"
-  },
-  {
-    "id": "noaa-weather",
-    "title": "NOAA Weather Feeds",
-    "description": "Live NOAA weather stations and warnings.",
-    "source": "Services",
-    "preicon": "fas fa-cloud",
-    "group": "Maps from a Service"
-  },
-  {
-    "id": "wms",
-    "title": "WMS",
-    "description": "A WMS layer, requested tile by tile by the server.",
-    "source": "Services",
-    "preicon": "fas fa-cloud",
-    "group": "Maps from a Service"
-  },
-  {
-    "id": "wmts",
-    "title": "WMTS",
-    "description": "A WMTS layer on its own tile matrix set.",
-    "source": "Services",
-    "preicon": "fas fa-cloud",
-    "group": "Maps from a Service"
-  },
-  {
     "id": "vector-file-formats",
     "title": "Vector File Formats",
-    "description": "Shapefile, GeoJSON, KML, GPX, TAB and more.",
-    "source": "YourData",
+    "description": "Shapefile, GeoJSON, KML, GPX, TAB and more, each served as vector tiles.",
+    "source": "DataSources/VectorFileFormatsController",
     "preicon": "fas fa-file-alt",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
     "id": "raster-file-formats",
     "title": "Raster File Formats",
-    "description": "GeoTIFF, MrSID, JPEG2000 and other rasters, drawn on the server.",
-    "source": "YourData",
+    "description": "GeoTIFF, MrSID, JPEG 2000 and more, drawn on the server as raster tiles.",
+    "source": "DataSources/RasterFileFormatsController",
     "preicon": "fas fa-file-image",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
     "id": "databases",
     "title": "Databases",
-    "description": "SQLite, GeoPackage, file geodatabase, PostGIS and SQL Server.",
-    "source": "YourData",
+    "description": "SQLite, GeoPackage, file geodatabase, PostGIS and SQL Server tables, served as vector tiles.",
+    "source": "DataSources/DatabasesController",
     "preicon": "fas fa-database",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
-    "id": "offline-tiles",
+    "id": "mbtiles-and-pmtiles",
     "title": "MBTiles and PMTiles",
-    "description": "Vector tiles from an MBTiles or PMTiles file; no internet needed.",
-    "source": "YourData",
+    "description": "Vector tiles served straight from an MBTiles or PMTiles archive.",
+    "source": "DataSources/MbTilesAndPmTilesController",
     "preicon": "fas fa-archive",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
-    "id": "custom-feature-sources",
-    "title": "Custom Data Format",
-    "description": "A FeatureSource of your own that reads a CSV.",
-    "source": "Extending",
+    "id": "feature-services",
+    "title": "Feature Services",
+    "description": "Features from a WFS 2.0 or an OGC API Features service, served as vector tiles.",
+    "source": "DataSources/FeatureServicesController",
+    "preicon": "fas fa-server",
+    "group": "Data Sources"
+  },
+  {
+    "id": "imagery-services",
+    "title": "Imagery Services",
+    "description": "A WMS or a WMTS fetched by the server and served as raster tiles.",
+    "source": "DataSources/ImageryServicesController",
+    "preicon": "fas fa-images",
+    "group": "Data Sources"
+  },
+  {
+    "id": "custom-data-source",
+    "title": "Custom Data Source",
+    "description": "A FeatureSource of your own that reads a CSV, served as vector tiles.",
+    "source": "DataSources/CustomDataSourceController",
     "preicon": "fas fa-puzzle-piece",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
-    "id": "edit-features",
-    "title": "Edit and Save Features",
-    "description": "Draw and reshape parks in the browser; the server saves them into a shapefile.",
-    "source": "Editing",
+    "id": "live-data",
+    "title": "Live Data",
+    "description": "NOAA weather stations refreshed on the server; the map follows when the data changes.",
+    "source": "DataSources/LiveDataController",
+    "preicon": "fas fa-sync-alt",
+    "group": "Data Sources"
+  },
+  {
+    "id": "edit-and-save",
+    "title": "Edit and Save",
+    "description": "Shapes drawn in the browser, written to a shapefile in one transaction on the server.",
+    "source": "DataSources/EditAndSaveController",
     "preicon": "fas fa-pencil-alt",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
     "id": "nautical-charts",
     "title": "Nautical Charts",
-    "description": "An S-57 chart with S-52 styling, and a ship reading depths and hazards.",
-    "source": "NauticalCharts",
-    "preicon": "fas fa-file",
-    "group": "Your Data"
+    "description": "An S-57 chart drawn with S-52 symbology, and what the chart says at a point.",
+    "source": "DataSources/NauticalChartsController",
+    "preicon": "fas fa-anchor",
+    "group": "Data Sources"
   },
   {
-    "id": "lane-level-navigation",
-    "title": "Lane-Level Navigation",
-    "description": "An OpenDRIVE HD map with a vehicle following its lanes.",
-    "source": "Navigation",
+    "id": "hd-road-maps",
+    "title": "HD Road Maps",
+    "description": "A lane-level OpenDRIVE road map served as vector tiles.",
+    "source": "DataSources/HdRoadMapsController",
     "preicon": "fas fa-road",
-    "group": "Your Data"
+    "group": "Data Sources"
   },
   {
     "id": "render-points-lines-and-polygons",

@@ -32,14 +32,6 @@
     "group": "Getting Started"
   },
   {
-    "id": "basemaps",
-    "title": "Basemaps",
-    "description": "Vector basemaps from a style URL, raster basemaps from an XYZ URL.",
-    "source": "",
-    "preicon": "fal fa-bezier-curve",
-    "group": "Maps from a Service"
-  },
-  {
     "id": "wfs",
     "title": "WFS",
     "description": "Features from a WFS 2.0 service, served as vector tiles.",
@@ -272,14 +264,6 @@
     "group": "Projections"
   },
   {
-    "id": "adornments",
-    "title": "Adornments",
-    "description": "Legend, scale bar and compass drawn on the server.",
-    "source": "Tools",
-    "preicon": "fas fa-tools",
-    "group": "Map Tools & Adornments"
-  },
-  {
     "id": "popups-and-markers",
     "title": "Popups and Markers",
     "description": "Markers, popups, and a click that reads the feature's record.",
@@ -322,17 +306,17 @@
   {
     "id": "export-the-map",
     "title": "Export the Map",
-    "description": "Save the map as an image, at screen size or larger.",
-    "source": "Printing",
-    "preicon": "fas fa-print",
-    "group": "Printing & Export"
+    "description": "The view drawn on the server as one high-resolution picture, with a legend and a scale bar.",
+    "source": "ExportAndPrint/ExportTheMapController",
+    "preicon": "fas fa-file-image",
+    "group": "Export and Print"
   },
   {
-    "id": "printer-layout",
+    "id": "print-a-map",
     "title": "Print a Map",
-    "description": "A printable PDF sheet with map, title, legend and scale bar.",
-    "source": "PrinterLayout",
-    "preicon": "fas fa-file",
-    "group": "Printing & Export"
+    "description": "A printer layout of map, title, legend, scale bar and table, written to PDF on the server.",
+    "source": "ExportAndPrint/PrintAMapController",
+    "preicon": "fas fa-print",
+    "group": "Export and Print"
   }
 ]

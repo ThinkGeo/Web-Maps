@@ -168,6 +168,14 @@
     "group": "Server-Drawn Maps"
   },
   {
+    "id": "serve-features-as-geojson",
+    "title": "Serve Features as GeoJSON",
+    "description": "Features queried by the map extent, filtered, paged and simplified by zoom on the server.",
+    "source": "FeaturesAndAnalysis/ServeFeaturesAsGeoJsonController",
+    "preicon": "fas fa-file-code",
+    "group": "Features and Analysis"
+  },
+  {
     "id": "shape-operations",
     "title": "Shape Operations",
     "description": "Buffer, union, intersect, simplify and more, run on the server.",

@@ -272,36 +272,12 @@
     "group": "Map Tools & Adornments"
   },
   {
-    "id": "geocoding",
-    "title": "Geocoding",
-    "description": "Find an address, or the address at a point.",
-    "source": "Cloud",
-    "preicon": "fas fa-search-location",
-    "group": "ThinkGeo Cloud Services"
-  },
-  {
-    "id": "routing",
-    "title": "Routing",
-    "description": "A route through several stops, with turn-by-turn directions.",
-    "source": "Cloud",
-    "preicon": "fas fa-route",
-    "group": "ThinkGeo Cloud Services"
-  },
-  {
-    "id": "routing-service-area",
-    "title": "Service Area",
-    "description": "How far you can drive in 15 to 60 minutes.",
-    "source": "Cloud",
-    "preicon": "fas fa-bullseye",
-    "group": "ThinkGeo Cloud Services"
-  },
-  {
-    "id": "elevation",
-    "title": "Elevation",
-    "description": "Elevation of a point, line or area; a line draws a profile.",
-    "source": "Cloud",
-    "preicon": "fas fa-mountain",
-    "group": "ThinkGeo Cloud Services"
+    "id": "cloud-services",
+    "title": "ThinkGeo Cloud Through Your Server",
+    "description": "Geocoding, routing, service areas and elevation from ThinkGeo Cloud, with the keys kept on the server.",
+    "source": "ThinkGeoCloud/CloudServicesController",
+    "preicon": "fas fa-cloud",
+    "group": "ThinkGeo Cloud"
   },
   {
     "id": "export-the-map",

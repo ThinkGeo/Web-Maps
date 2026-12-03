@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cache Tiles</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        .meter { font: 12px Consolas, monospace; white-space: pre; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <p>Ask for the same tiles again and see where each one comes from.</p>
+            <label><input type="checkbox" id="server" checked> Server cache (FileRasterTileCache)</label>
+            <h2>The browser</h2>
+            <label><input type="radio" name="browser" value="no-store"> Keeps nothing (no-store)</label>
+            <label><input type="radio" name="browser" value="no-cache" checked> Asks each time with the ETag (no-cache)</label>
+            <label><input type="radio" name="browser" value="max-age"> Keeps tiles five minutes (max-age=300)</label>
+            <div class="row"><button class="btn primary" id="again">Ask again</button><button class="btn" id="clear">Clear the server cache</button></div>
+            <div class="meter" id="meter"></div>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10779000, 3913500], zoom: 14, basemap: null, background: '#EAE8E2' });
+        await tg.ready(map);
+
+        // The tiles, through the TileJSON for the caches picked. Showing them again drops the
+        // map's own copies, so every tile is asked of the browser again.
+        const show = async () => {
+            if (map.getLayer('frisco')) { map.removeLayer('frisco'); map.removeSource('frisco'); }
+            const server = document.getElementById('server').checked;
+            const browser = document.querySelector('input[name=browser]:checked').value;
+            map.addSource('frisco', { type: 'raster', url: `${tg.root}samples/cache-tiles/tiles.json?server=${server}&browser=${browser}`, tileSize: 512 });
+            map.addLayer({ id: 'frisco', type: 'raster', source: 'frisco' });
+        };
+
+        // Where each tile came from. A tile the browser kept never reaches the network; any
+        // other answer carries the server's Server-Timing header, which says what it did.
+        const labels = { miss: 'drawn on the server', hit: 'from server cache', 'not-modified': '304, kept copy good', browser: 'from browser cache' };
+        let stats;
+        const meter = () => document.getElementById('meter').textContent = Object.entries(labels)
+            .map(([key, label]) => `${label.padEnd(20)}${String(stats[key].count).padStart(4)} tiles ${stats[key].count ? (stats[key].ms / stats[key].count).toFixed(1).padStart(7) : '      -'} ms`).join('\n');
+        const reset = () => { stats = Object.fromEntries(Object.keys(labels).map(key => [key, { count: 0, ms: 0 }])); meter(); };
+        new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                if (!entry.name.includes('/samples/cache-tiles/tiles/')) continue;
+                const timing = entry.serverTiming && entry.serverTiming[0];
+                const key = entry.transferSize === 0 && entry.decodedBodySize > 0 ? 'browser' : timing && stats[timing.description] ? timing.description : null;
+                if (!key) continue;
+                stats[key].count++;
+                stats[key].ms += key === 'browser' ? entry.duration : timing.duration;
+                meter();
+            }
+        }).observe({ type: 'resource' });
+
+        for (const input of document.querySelectorAll('input')) input.addEventListener('change', () => { reset(); show(); });
+        document.getElementById('again').addEventListener('click', show);
+        document.getElementById('clear').addEventListener('click', async () => {
+            await fetch(`${tg.root}samples/cache-tiles/clear`, { method: 'POST' });
+            tg.say(document.getElementById('status'), 'server cache cleared, and the tiles have a new ETag');
+        });
+        reset();
+        show();
+    </script>
+</body>
+</html>

@@ -24,12 +24,12 @@
     "group": "Serve Tiles"
   },
   {
-    "id": "tile-cache",
+    "id": "cache-tiles",
     "title": "Cache Tiles",
-    "description": "Raster or vector tiles from the server's cache or the browser's, against making them every time.",
-    "source": "Caching",
+    "description": "A tile cache on the server's disk, and Cache-Control and ETag so the browser keeps tiles too.",
+    "source": "ServeTiles/CacheTilesController",
     "preicon": "fas fa-hdd",
-    "group": "Getting Started"
+    "group": "Serve Tiles"
   },
   {
     "id": "leaflet-and-openlayers",

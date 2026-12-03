@@ -162,10 +162,10 @@
   {
     "id": "migrate-a-classic-layer",
     "title": "Migrate a Classic Layer",
-    "description": "Classic FeatureLayers beside the style.json the translator writes for them.",
-    "source": "Styling",
+    "description": "Classic FeatureLayers drawn on the server beside the style.json the translator writes for them.",
+    "source": "ServerDrawnMaps/MigrateAClassicLayerController",
     "preicon": "fas fa-exchange-alt",
-    "group": "Styling"
+    "group": "Server-Drawn Maps"
   },
   {
     "id": "shape-operations",

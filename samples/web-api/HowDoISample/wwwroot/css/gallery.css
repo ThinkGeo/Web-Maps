@@ -6,17 +6,34 @@
 #razor-box pre { margin: 0; padding: 10px; font: 12px Consolas, monospace; color: #e6e6e6; background: #1b1d20; white-space: pre; }
 .code-types a.active { font-weight: 700; }
 
-/* On a phone the title, its one-line description and the tabs sit tight above the sample, and
-   the sample takes the rest of the screen. */
+/* A thin header: one line naming the gallery, then the sample's name with its tabs and the
+   download link on the same row and its description under it. The sample takes the rest of the
+   screen, at every width. */
+body { padding-top: 48px; }
+.navbar { height: 48px; border-bottom: 1px solid #555; }
+.navbar-brand { height: 48px; width: 48px; background-size: 48px; }
+.navbar-text { line-height: 48px; }
+.navbar-text h4 { margin: 0; font-size: 1.8rem; }
+.sidebar { top: 48px; }
+.main { display: flex; flex-direction: column; height: calc(100vh - 48px); height: calc(100dvh - 48px); max-height: none; padding-top: 0; }
+#child-page-title { height: auto; flex: 0 0 auto; padding: 6px 0 6px; }
+#child-page-title .title-row { display: flex; align-items: center; gap: 10px; min-height: 30px; padding-right: 8px; }
+#child-page-title h1 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 2rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#child-page-title .embed-nav { flex: 0 0 auto; height: auto; padding: 0; border: 0; background: transparent; }
+#child-page-title .embed-nav .code-types { margin: 0; }
+#child-page-title .embed-nav .code-types a { padding: 5px 12px; font-size: 12px; }
+#child-page-title .download-sample { flex: 0 0 auto; float: none; margin: 0; padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+#sample-description { margin: 2px 0 0; font-size: 1.3rem; line-height: 1.35; color: #ccc; }
+#output { flex: 1 1 auto; min-height: 0; height: auto; }
+
+/* On a phone the sample's name and description shrink a little, and the download link gives
+   way to the tabs: the row would not fit them all. */
 @media (max-width: 767px) {
-    .main { display: flex; flex-direction: column; height: calc(100vh - 48px); height: calc(100dvh - 48px); padding-top: 0; }
-    #child-page-title { height: auto; flex: 0 0 auto; padding: 6px 10px 6px; }
-    #child-page-title h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
-    #child-page-title h1 .title { flex: 1; min-width: 0; }
-    #child-page-title .download-sample { float: none; margin: 0; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
-    #sample-description { padding-right: 0 !important; margin: 3px 0 0; font-size: 12.5px; line-height: 1.35; color: #ccc; }
-    .embed-nav { flex: 0 0 auto; height: 34px; padding-left: 4px; }
-    .embed-nav .code-types { margin-top: 3px; }
-    .embed-nav .code-types a { padding: 6px 12px; font-size: 12px; }
-    #output { flex: 1 1 auto; min-height: 0; height: auto; }
+    .main { width: 100%; }
+    #child-page-title { padding: 4px 10px 4px; }
+    #child-page-title .title-row { padding-right: 0; }
+    #child-page-title .download-sample { display: none; }
+    #child-page-title h1 { font-size: 1.6rem; }
+    /* media.css hides a paragraph straight under the title on a phone; this one stays. */
+    #child-page-title > #sample-description { display: block; font-size: 1.2rem; }
 }

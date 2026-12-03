@@ -15,8 +15,7 @@
     <nav class="navbar bg-dark fixed-top">
         <a class="navbar-brand" href="https://thinkgeo.com/"> </a>
         <span class="navbar-text mr-auto">
-            <h4>ThinkGeo Web Maps for WebAPI Samples</h4>
-            <h6>Maps served by an ASP.NET Core Web API: vector tiles drawn in the browser, raster tiles drawn on the server, and the server code behind them</h6>
+            <h4>Web API Samples</h4>
         </span>
         <button class="navbar-toggler collapsed mr-4" type="button" id="menu-toggle" aria-label="Toggle navigation"><span class="fa fa-bars"></span></button>
         <ul class="navbar-nav">
@@ -33,19 +32,19 @@
                 <ul id="menu-bar" class="nav nav-sidebar"></ul>
             </div>
             <main class="main" id="content">
-                <div id="child-page-title" class="pl-md-0 pl-3">
-                    <h1>
-                        <span class="title" id="sample-title"></span>
-                        <a type="button" class="download-sample" target="_blank" id="download-link" href="https://gitlab.com/thinkgeo/public/thinkgeo-web-maps/-/tree/master/samples/web-api/HowDoISample">Download Source</a>
-                    </h1>
-                    <div class="description-wrap"><p class="sample-description" id="sample-description" style="padding-right: 132px;"></p></div>
+                <div id="child-page-title">
+                    <div class="title-row">
+                        <h1 class="title" id="sample-title"></h1>
+                        <nav class="embed-nav group" id="embed-nav">
+                            <ul class="code-types">
+                                <li class="code-type"><a href="#" id="tab-client" class="code-tab" role="button" title="Show the page's HTML and script beside it">HTML + JS</a></li>
+                                <li class="code-type"><a href="#" id="tab-server" class="code-tab" role="button" title="Show the server's C# beside it">C#</a></li>
+                            </ul>
+                        </nav>
+                        <a class="download-sample" target="_blank" id="download-link" href="https://gitlab.com/thinkgeo/public/thinkgeo-web-maps/-/tree/master/samples/web-api/HowDoISample">Download Source</a>
+                    </div>
+                    <p class="sample-description" id="sample-description"></p>
                 </div>
-                <nav class="embed-nav group" id="embed-nav">
-                    <ul class="code-types">
-                        <li class="code-type"><a href="#" id="tab-client" class="code-tab" role="button" title="Show the page's HTML and script beside it">HTML + JS</a></li>
-                        <li class="code-type"><a href="#" id="tab-server" class="code-tab" role="button" title="Show the server's C# beside it">C#</a></li>
-                    </ul>
-                </nav>
                 <div id="output">
                     <div id="razor-box" class="code-wrap code-box box" role="region" aria-label="Source" hidden>
                         <div class="code-file" id="code-file"></div>

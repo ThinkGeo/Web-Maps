@@ -32,6 +32,14 @@
     "group": "Serve Tiles"
   },
   {
+    "id": "tile-hooks",
+    "title": "Tile Hooks",
+    "description": "Stamp each server-drawn tile from the overlay's Drawing and Drawn events, and see what a failing layer does under each DrawingExceptionMode.",
+    "source": "ServeTiles/TileHooksController",
+    "preicon": "fas fa-stamp",
+    "group": "Serve Tiles"
+  },
+  {
     "id": "leaflet-and-openlayers",
     "title": "Leaflet and OpenLayers",
     "description": "The same server under Leaflet and OpenLayers: PNG tiles, vector tiles and GeoJSON.",

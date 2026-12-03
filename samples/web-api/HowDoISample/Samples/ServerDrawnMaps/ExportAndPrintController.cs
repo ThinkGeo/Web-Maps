@@ -7,19 +7,25 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// A zoning plan sheet laid out on the server and written to PDF. Printer layout layers
-    /// place the map, the title, the legend, the scale bar, the north arrow, a table and notes
-    /// in inches on the paper, so they keep their size and their place on any sheet. The same
-    /// layout is drawn into a picture for the page to preview, and into a PDF page of the
-    /// paper's own size, where the basemap, the zoning, the table and the text stay paths and text.
-    /// Everything a sheet needs comes in with the request, so the server keeps nothing between
-    /// requests.
+    /// A zoning plan sheet laid out on the server, exported as a picture or written to PDF.
+    /// Printer layout layers place the map, the title, the legend, the scale bar, the north
+    /// arrow, a table and notes in inches on the paper, so they keep their size and their place
+    /// on any sheet. The same layout is drawn into a PNG at the resolution asked for, and into a
+    /// PDF page of the paper's own size, where the basemap, the zoning, the table and the text
+    /// stay paths and text. No map control and no browser are needed, so the same calls serve a
+    /// report generator or a scheduled job. Everything a sheet needs comes in with the request,
+    /// so the server keeps nothing between requests.
     /// </summary>
     [ApiController]
-    [Route("samples/print-a-map")]
-    public class PrintAMapController : ControllerBase
+    [Route("samples/export-and-print")]
+    public class ExportAndPrintController : ControllerBase
     {
         private const int MaxTitleLength = 80;
+
+        // The resolutions a picture is drawn at, and the largest side it may have: an ANSI E
+        // sheet at 300 dpi would be over 130 million pixels.
+        private static readonly int[] Resolutions = { 72, 150, 300 };
+        private const int MaxPictureSide = 8000;
 
         // The paper sizes offered, by the names the page sends.
         private static readonly Dictionary<string, PrinterPageSize> Papers = new Dictionary<string, PrinterPageSize>
@@ -75,20 +81,29 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return table;
         });
 
-        // The sheet as a picture, one pixel per point, for the page to show.
+        // The sheet as a picture: at 72 dpi, one pixel per point, for the page to preview; at
+        // 150 or 300 dpi for a picture to keep. The layout is the same; the canvas draws it
+        // sharper by its ScaleFactor.
         [HttpGet("sheet.png")]
-        public async Task<IActionResult> GetPreview(string bbox, string paper, string orientation, string title, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetPicture(string bbox, string paper, string orientation, string title, CancellationToken cancellationToken, int dpi = 72)
         {
             var error = TryRead(bbox, paper, orientation, title, out var sheet);
             if (error != null) return BadRequest(error);
+            if (!Resolutions.Contains(dpi)) return BadRequest("dpi is one of " + string.Join(", ", Resolutions) + ".");
 
             using var compass = new GeoImage(SampleData.Path("Images/Compass.png"));
             var layout = Layout(sheet, compass);
             layout.IncludePageBackground = true;
             var page = layout.Pages[0].Page.GetPosition(PrintingUnit.Point);
 
-            using var image = new GeoImage((int)page.Width, (int)page.Height);
+            var scale = dpi / 72f;
+            var width = (int)Math.Round(page.Width * scale);
+            var height = (int)Math.Round(page.Height * scale);
+            if (Math.Max(width, height) > MaxPictureSide) return BadRequest($"At {dpi} dpi this sheet is over {MaxPictureSide} pixels a side; pick a smaller paper or dpi.");
+
+            using var image = new GeoImage(width, height);
             var canvas = GeoCanvas.CreateDefaultGeoCanvas();
+            canvas.ScaleFactor = scale;
             canvas.BeginDrawing(image, page, GeographyUnit.Meter);
             canvas.CancellationToken = cancellationToken;
             await layout.DrawAsync(canvas);

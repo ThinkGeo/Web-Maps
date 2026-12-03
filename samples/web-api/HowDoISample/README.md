@@ -25,15 +25,14 @@ mundialis, swisstopo, and the PostGIS and SQL Server demo databases at demodb.th
 
 ## The samples
 
-| Group | Samples |
-|---|---|
-| Serve Tiles | Getting Started, Vector or Raster Tiles, Tile Size and HiDPI, Cache Tiles, Tile Hooks, Protect Your Tiles, Any Client |
-| Data Sources | Vector File Formats, Raster File Formats, Databases, MBTiles and PMTiles, Feature Services, Imagery Services, Custom Data Source, Live Data, Edit and Save, Nautical Charts, HD Road Maps |
-| Server-Drawn Maps | Classic Styles on the Server, Isolines, Migrate a Classic Layer |
-| Features and Analysis | Serve Features as GeoJSON, Identify Features, Spatial Queries, Geometry Analysis and Measurement, Validate Topology |
-| Projections | Reproject Your Data, Any Projection |
-| Export and Print | Export the Map, Print a Map |
-| ThinkGeo Cloud | ThinkGeo Cloud Through Your Server |
+The data is always read on the server. What the server answers decides the group:
+
+| Group | The server answers | Samples |
+|---|---|---|
+| Serving Tiles | tiles, and how to serve them | Getting Started, Vector or Raster Tiles, Tile Size and HiDPI, Cache Tiles, Tile Hooks, Protect Your Tiles, Any Client, Migrate a Classic Layer |
+| Vector Tiles | vector tiles the browser draws | Vector File Formats, Databases, MBTiles and PMTiles, Feature Services, Custom Data Source, Live Data, HD Road Maps |
+| Server-Drawn Maps | pictures it draws itself | Raster File Formats, Imagery Services, Nautical Charts, Classic Styles on the Server, Any Projection, Export and Print |
+| Computed on the Server | JSON it works out | Serve Features as GeoJSON, Identify Features, Spatial Queries, Geometry Analysis and Measurement, Validate Topology, Isolines, Edit and Save, ThinkGeo Cloud Through Your Server |
 
 Start with **Getting Started**: one shapefile served as vector tiles, with the tile route and
 a TileJSON in one short controller.

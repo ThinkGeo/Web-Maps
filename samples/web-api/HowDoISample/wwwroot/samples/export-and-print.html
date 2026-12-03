@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Print a Map</title>
+    <title>Export and Print</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
 </head>
@@ -17,7 +17,11 @@
                 <select id="paper"><option value="AnsiA">ANSI A - 8.5 x 11</option><option value="AnsiB">ANSI B - 11 x 17</option><option value="AnsiC">ANSI C - 17 x 22</option><option value="AnsiD">ANSI D - 22 x 34</option><option value="AnsiE">ANSI E - 34 x 44</option></select>
                 <select id="orientation"><option value="Landscape">Landscape</option><option value="Portrait">Portrait</option></select>
             </div>
-            <div class="row"><a class="btn primary" id="pdf" download="Frisco Zoning Plan.pdf">Download the PDF</a></div>
+            <div class="row">
+                <a class="btn primary" id="pdf" download="Frisco Zoning Plan.pdf">PDF</a>
+                <a class="btn" id="png150" download="Frisco Zoning Plan.png">PNG, 150 dpi</a>
+                <a class="btn" id="png300" download="Frisco Zoning Plan.png">PNG, 300 dpi</a>
+            </div>
             <div class="status" id="status"></div>
             <img id="sheet" alt="The sheet" style="width:100%;box-shadow:0 1px 6px rgba(0,0,0,.3);background:#fff">
         </aside>
@@ -47,8 +51,10 @@
             timer = setTimeout(() => {
                 const q = query();
                 tg.say(status, 'laying out the sheet...');
-                sheet.src = `${tg.root}samples/print-a-map/sheet.png?${q}`;
-                pdf.href = `${tg.root}samples/print-a-map/sheet.pdf?${q}`;
+                sheet.src = `${tg.root}samples/export-and-print/sheet.png?${q}`;
+                pdf.href = `${tg.root}samples/export-and-print/sheet.pdf?${q}`;
+                document.getElementById('png150').href = `${tg.root}samples/export-and-print/sheet.png?${q}&dpi=150`;
+                document.getElementById('png300').href = `${tg.root}samples/export-and-print/sheet.png?${q}&dpi=300`;
             }, 300);
         };
         sheet.addEventListener('load', () => tg.say(status, `${sheet.naturalWidth} by ${sheet.naturalHeight} pixels.`));

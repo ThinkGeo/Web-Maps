@@ -5,7 +5,7 @@
     "description": "A shapefile served as vector tiles and drawn in the browser.",
     "source": "ServeTiles/GettingStartedController",
     "preicon": "fas fa-file",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
   },
   {
     "id": "vector-or-raster-tiles",
@@ -13,7 +13,7 @@
     "description": "The same data as vector tiles the browser draws and raster tiles a LayerOverlay draws on the server.",
     "source": "ServeTiles/VectorOrRasterTilesController",
     "preicon": "fas fa-layer-group",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
   },
   {
     "id": "tile-size",
@@ -21,7 +21,7 @@
     "description": "Raster tiles of 256 or 512 pixels, and 512-pixel tiles for a 256 slot on a high-DPI screen.",
     "source": "ServeTiles/TileSizeController",
     "preicon": "fas fa-th-large",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
   },
   {
     "id": "cache-tiles",
@@ -29,7 +29,7 @@
     "description": "A tile cache on the server's disk, and Cache-Control and ETag so the browser keeps tiles too.",
     "source": "ServeTiles/CacheTilesController",
     "preicon": "fas fa-hdd",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
   },
   {
     "id": "tile-hooks",
@@ -37,7 +37,7 @@
     "description": "Stamp each server-drawn tile from the overlay's Drawing and Drawn events, and see what a failing layer does under each DrawingExceptionMode.",
     "source": "ServeTiles/TileHooksController",
     "preicon": "fas fa-stamp",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
   },
   {
     "id": "protect-your-tiles",
@@ -45,7 +45,7 @@
     "description": "A tile route that answers 401 without the right key, in the query string or a header.",
     "source": "ServeTiles/ProtectYourTilesController",
     "preicon": "fas fa-key",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
   },
   {
     "id": "any-client",
@@ -53,95 +53,95 @@
     "description": "The same server under MapLibre, Leaflet and OpenLayers.",
     "source": "ServeTiles/AnyClientController",
     "preicon": "fas fa-columns",
-    "group": "Serve Tiles"
+    "group": "Serving Tiles"
+  },
+  {
+    "id": "migrate-a-classic-layer",
+    "title": "Migrate a Classic Layer",
+    "description": "Classic FeatureLayers drawn on the server beside the style.json the translator writes for them.",
+    "source": "ServeTiles/MigrateAClassicLayerController",
+    "preicon": "fas fa-exchange-alt",
+    "group": "Serving Tiles"
   },
   {
     "id": "vector-file-formats",
     "title": "Vector File Formats",
     "description": "Shapefile, GeoJSON, KML, GPX, TAB and more, each served as vector tiles.",
-    "source": "DataSources/VectorFileFormatsController",
+    "source": "VectorTiles/VectorFileFormatsController",
     "preicon": "fas fa-file-alt",
-    "group": "Data Sources"
-  },
-  {
-    "id": "raster-file-formats",
-    "title": "Raster File Formats",
-    "description": "GeoTIFF, MrSID, JPEG 2000 and more, drawn on the server as raster tiles.",
-    "source": "DataSources/RasterFileFormatsController",
-    "preicon": "fas fa-file-image",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
   },
   {
     "id": "databases",
     "title": "Databases",
     "description": "SQLite, GeoPackage, file geodatabase, PostGIS and SQL Server tables, served as vector tiles.",
-    "source": "DataSources/DatabasesController",
+    "source": "VectorTiles/DatabasesController",
     "preicon": "fas fa-database",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
   },
   {
     "id": "mbtiles-and-pmtiles",
     "title": "MBTiles and PMTiles",
     "description": "Vector tiles served straight from an MBTiles or PMTiles archive.",
-    "source": "DataSources/MbTilesAndPmTilesController",
+    "source": "VectorTiles/MbTilesAndPmTilesController",
     "preicon": "fas fa-archive",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
   },
   {
     "id": "feature-services",
     "title": "Feature Services",
     "description": "Features from a WFS 2.0 or an OGC API Features service, served as vector tiles.",
-    "source": "DataSources/FeatureServicesController",
+    "source": "VectorTiles/FeatureServicesController",
     "preicon": "fas fa-server",
-    "group": "Data Sources"
-  },
-  {
-    "id": "imagery-services",
-    "title": "Imagery Services",
-    "description": "A WMS or a WMTS fetched by the server and served as raster tiles.",
-    "source": "DataSources/ImageryServicesController",
-    "preicon": "fas fa-images",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
   },
   {
     "id": "custom-data-source",
     "title": "Custom Data Source",
     "description": "A FeatureSource of your own that reads a CSV, served as vector tiles.",
-    "source": "DataSources/CustomDataSourceController",
+    "source": "VectorTiles/CustomDataSourceController",
     "preicon": "fas fa-puzzle-piece",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
   },
   {
     "id": "live-data",
     "title": "Live Data",
     "description": "NOAA weather stations refreshed on the server; the map follows when the data changes.",
-    "source": "DataSources/LiveDataController",
+    "source": "VectorTiles/LiveDataController",
     "preicon": "fas fa-sync-alt",
-    "group": "Data Sources"
-  },
-  {
-    "id": "edit-and-save",
-    "title": "Edit and Save",
-    "description": "Shapes drawn in the browser, written to a shapefile in one transaction on the server.",
-    "source": "DataSources/EditAndSaveController",
-    "preicon": "fas fa-pencil-alt",
-    "group": "Data Sources"
-  },
-  {
-    "id": "nautical-charts",
-    "title": "Nautical Charts",
-    "description": "An S-57 chart drawn with S-52 symbology, and what the chart says at a point.",
-    "source": "DataSources/NauticalChartsController",
-    "preicon": "fas fa-anchor",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
   },
   {
     "id": "hd-road-maps",
     "title": "HD Road Maps",
     "description": "A lane-level OpenDRIVE road map served as vector tiles.",
-    "source": "DataSources/HdRoadMapsController",
+    "source": "VectorTiles/HdRoadMapsController",
     "preicon": "fas fa-road",
-    "group": "Data Sources"
+    "group": "Vector Tiles"
+  },
+  {
+    "id": "raster-file-formats",
+    "title": "Raster File Formats",
+    "description": "GeoTIFF, MrSID, JPEG 2000 and more, drawn on the server as raster tiles.",
+    "source": "ServerDrawnMaps/RasterFileFormatsController",
+    "preicon": "fas fa-file-image",
+    "group": "Server-Drawn Maps"
+  },
+  {
+    "id": "imagery-services",
+    "title": "Imagery Services",
+    "description": "A WMS or a WMTS fetched by the server and served as raster tiles.",
+    "source": "ServerDrawnMaps/ImageryServicesController",
+    "preicon": "fas fa-images",
+    "group": "Server-Drawn Maps"
+  },
+  {
+    "id": "nautical-charts",
+    "title": "Nautical Charts",
+    "description": "An S-57 chart drawn with S-52 symbology, and what the chart says at a point.",
+    "source": "ServerDrawnMaps/NauticalChartsController",
+    "preicon": "fas fa-anchor",
+    "group": "Server-Drawn Maps"
   },
   {
     "id": "classic-styles-on-the-server",
@@ -152,99 +152,83 @@
     "group": "Server-Drawn Maps"
   },
   {
-    "id": "isolines",
-    "title": "Isolines",
-    "description": "Contour lines interpolated on the server from scattered readings.",
-    "source": "ServerDrawnMaps/IsolinesController",
-    "preicon": "fas fa-water",
+    "id": "any-projection",
+    "title": "Any Projection",
+    "description": "Aerial imagery and a GeoTIFF warped on the server into Robinson, Mollweide and other projections.",
+    "source": "ServerDrawnMaps/AnyProjectionController",
+    "preicon": "fas fa-globe",
     "group": "Server-Drawn Maps"
   },
   {
-    "id": "migrate-a-classic-layer",
-    "title": "Migrate a Classic Layer",
-    "description": "Classic FeatureLayers drawn on the server beside the style.json the translator writes for them.",
-    "source": "ServerDrawnMaps/MigrateAClassicLayerController",
-    "preicon": "fas fa-exchange-alt",
+    "id": "export-and-print",
+    "title": "Export and Print",
+    "description": "A sheet laid out on the server with map, title, legend, scale bar and table, as a PNG at 150 or 300 dpi or a vector PDF.",
+    "source": "ServerDrawnMaps/ExportAndPrintController",
+    "preicon": "fas fa-print",
     "group": "Server-Drawn Maps"
   },
   {
     "id": "serve-features-as-geojson",
     "title": "Serve Features as GeoJSON",
     "description": "Features queried by the map extent, filtered, paged and simplified by zoom on the server.",
-    "source": "FeaturesAndAnalysis/ServeFeaturesAsGeoJsonController",
+    "source": "ComputedOnTheServer/ServeFeaturesAsGeoJsonController",
     "preicon": "fas fa-file-code",
-    "group": "Features and Analysis"
+    "group": "Computed on the Server"
   },
   {
     "id": "identify-features",
     "title": "Identify Features",
     "description": "Click the map; the server finds the feature within a pixel tolerance and answers its record.",
-    "source": "FeaturesAndAnalysis/IdentifyFeaturesController",
+    "source": "ComputedOnTheServer/IdentifyFeaturesController",
     "preicon": "fas fa-info-circle",
-    "group": "Features and Analysis"
+    "group": "Computed on the Server"
   },
   {
     "id": "spatial-queries",
     "title": "Spatial Queries",
     "description": "Features found by spatial relation with QueryTools, or by SQL from a fixed list.",
-    "source": "FeaturesAndAnalysis/SpatialQueriesController",
+    "source": "ComputedOnTheServer/SpatialQueriesController",
     "preicon": "fas fa-vector-square",
-    "group": "Features and Analysis"
+    "group": "Computed on the Server"
   },
   {
     "id": "geometry-analysis",
     "title": "Geometry Analysis and Measurement",
     "description": "Buffer, simplify, union, intersect and more on the server, and areas and lengths measured right against Web Mercator.",
-    "source": "FeaturesAndAnalysis/GeometryAnalysisController",
+    "source": "ComputedOnTheServer/GeometryAnalysisController",
     "preicon": "fas fa-ruler-combined",
-    "group": "Features and Analysis"
+    "group": "Computed on the Server"
   },
   {
     "id": "validate-topology",
     "title": "Validate Topology",
     "description": "25 topology rules checked by TopologyValidator on the server, each with the shapes that break it.",
-    "source": "FeaturesAndAnalysis/ValidateTopologyController",
+    "source": "ComputedOnTheServer/ValidateTopologyController",
     "preicon": "fas fa-check-double",
-    "group": "Features and Analysis"
+    "group": "Computed on the Server"
   },
   {
-    "id": "reproject-your-data",
-    "title": "Reproject Your Data",
-    "description": "A ProjectionConverter on shapes the server holds, and on a whole layer's feature source.",
-    "source": "ProjectionSamples/ReprojectYourDataController",
-    "preicon": "fas fa-globe-americas",
-    "group": "Projections"
+    "id": "isolines",
+    "title": "Isolines",
+    "description": "Contour lines interpolated on the server from scattered readings.",
+    "source": "ComputedOnTheServer/IsolinesController",
+    "preicon": "fas fa-water",
+    "group": "Computed on the Server"
   },
   {
-    "id": "any-projection",
-    "title": "Any Projection",
-    "description": "Aerial imagery and a GeoTIFF warped on the server into Robinson, Mollweide and other projections.",
-    "source": "ProjectionSamples/AnyProjectionController",
-    "preicon": "fas fa-globe",
-    "group": "Projections"
-  },
-  {
-    "id": "export-the-map",
-    "title": "Export the Map",
-    "description": "The view drawn on the server as one high-resolution picture, with a legend and a scale bar.",
-    "source": "ExportAndPrint/ExportTheMapController",
-    "preicon": "fas fa-file-image",
-    "group": "Export and Print"
-  },
-  {
-    "id": "print-a-map",
-    "title": "Print a Map",
-    "description": "A printer layout of map, title, legend, scale bar and table, written to PDF on the server.",
-    "source": "ExportAndPrint/PrintAMapController",
-    "preicon": "fas fa-print",
-    "group": "Export and Print"
+    "id": "edit-and-save",
+    "title": "Edit and Save",
+    "description": "Shapes drawn in the browser, written to a shapefile in one transaction on the server.",
+    "source": "ComputedOnTheServer/EditAndSaveController",
+    "preicon": "fas fa-pencil-alt",
+    "group": "Computed on the Server"
   },
   {
     "id": "cloud-services",
     "title": "ThinkGeo Cloud Through Your Server",
     "description": "Geocoding, routing, service areas and elevation from ThinkGeo Cloud, with the keys kept on the server.",
-    "source": "ThinkGeoCloud/CloudServicesController",
+    "source": "ComputedOnTheServer/CloudServicesController",
     "preicon": "fas fa-cloud",
-    "group": "ThinkGeo Cloud"
+    "group": "Computed on the Server"
   }
 ]

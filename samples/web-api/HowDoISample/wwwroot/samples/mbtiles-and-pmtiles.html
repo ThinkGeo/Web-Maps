@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MBTiles and PMTiles</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Tile archive</h2>
+            <p>The server hands out the tiles as the archive holds them, and the archive's own style.json draws them.</p>
+            <label><input type="radio" name="archive" value="pmtiles" checked> PMTiles - Frisco</label>
+            <label><input type="radio" name="archive" value="mbtiles"> MBTiles - the world</label>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ basemap: null });
+        await tg.ready(map);
+        const status = document.getElementById('status');
+
+        // The server's style.json already names its TileJSON as the source; the TileJSON says
+        // how far the archive reaches.
+        const open = async (archive) => {
+            const style = await tg.get(`samples/mbtiles-and-pmtiles/${archive}/style.json`);
+            const tilejson = await tg.get(`samples/mbtiles-and-pmtiles/${archive}/tiles.json`);
+            map.setStyle(tg.normalizeStyle(style));
+            map.fitBounds(tilejson.bounds, { padding: 20, duration: 0 });
+            tg.say(status, `${archive}: zoom ${tilejson.minzoom} to ${tilejson.maxzoom}, ${tilejson.vector_layers.length} layers.`);
+        };
+
+        for (const radio of document.querySelectorAll('input[name=archive]')) {
+            radio.addEventListener('change', () => open(radio.value));
+        }
+        open('pmtiles');
+    </script>
+</body>
+</html>

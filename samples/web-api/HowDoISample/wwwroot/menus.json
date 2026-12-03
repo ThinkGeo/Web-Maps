@@ -184,6 +184,14 @@
     "group": "Features and Analysis"
   },
   {
+    "id": "spatial-queries",
+    "title": "Spatial Queries",
+    "description": "Features found by spatial relation with QueryTools, or by SQL from a fixed list.",
+    "source": "FeaturesAndAnalysis/SpatialQueriesController",
+    "preicon": "fas fa-vector-square",
+    "group": "Features and Analysis"
+  },
+  {
     "id": "shape-operations",
     "title": "Shape Operations",
     "description": "Buffer, union, intersect, simplify and more, run on the server.",
@@ -197,14 +205,6 @@
     "description": "Area, length, centre and distance, measured on the server.",
     "source": "Shapes",
     "preicon": "fas fa-ruler",
-    "group": "Shapes & Spatial Queries"
-  },
-  {
-    "id": "find-features-by-spatial-relation",
-    "title": "Spatial Queries",
-    "description": "Find features by spatial relation or by SQL.",
-    "source": "Shapes",
-    "preicon": "fas fa-vector-square",
     "group": "Shapes & Spatial Queries"
   },
   {

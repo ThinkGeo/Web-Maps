@@ -9,27 +9,51 @@
   },
   {
     "id": "vector-or-raster-tiles",
-    "title": "Vector Tiles or Raster Tiles",
-    "description": "One style, drawn as vector tiles in the browser or raster tiles on the server.",
-    "source": "Tiles",
-    "preicon": "fas fa-file",
-    "group": "Getting Started"
+    "title": "Vector or Raster Tiles",
+    "description": "The same data as vector tiles the browser draws and raster tiles a LayerOverlay draws on the server.",
+    "source": "ServeTiles/VectorOrRasterTilesController",
+    "preicon": "fas fa-layer-group",
+    "group": "Serve Tiles"
   },
   {
-    "id": "tile-cache",
+    "id": "tile-size",
+    "title": "Tile Size and HiDPI",
+    "description": "Raster tiles of 256 or 512 pixels, and 512-pixel tiles for a 256 slot on a high-DPI screen.",
+    "source": "ServeTiles/TileSizeController",
+    "preicon": "fas fa-th-large",
+    "group": "Serve Tiles"
+  },
+  {
+    "id": "cache-tiles",
     "title": "Cache Tiles",
-    "description": "Raster or vector tiles from the server's cache or the browser's, against making them every time.",
-    "source": "Caching",
+    "description": "A tile cache on the server's disk, and Cache-Control and ETag so the browser keeps tiles too.",
+    "source": "ServeTiles/CacheTilesController",
     "preicon": "fas fa-hdd",
-    "group": "Getting Started"
+    "group": "Serve Tiles"
   },
   {
-    "id": "leaflet-and-openlayers",
-    "title": "Leaflet and OpenLayers",
-    "description": "The same server under Leaflet and OpenLayers: PNG tiles, vector tiles and GeoJSON.",
-    "source": "Clients",
+    "id": "tile-hooks",
+    "title": "Tile Hooks",
+    "description": "Stamp each server-drawn tile from the overlay's Drawing and Drawn events, and see what a failing layer does under each DrawingExceptionMode.",
+    "source": "ServeTiles/TileHooksController",
+    "preicon": "fas fa-stamp",
+    "group": "Serve Tiles"
+  },
+  {
+    "id": "protect-your-tiles",
+    "title": "Protect Your Tiles",
+    "description": "A tile route that answers 401 without the right key, in the query string or a header.",
+    "source": "ServeTiles/ProtectYourTilesController",
+    "preicon": "fas fa-key",
+    "group": "Serve Tiles"
+  },
+  {
+    "id": "any-client",
+    "title": "Any Client",
+    "description": "The same server under MapLibre, Leaflet and OpenLayers.",
+    "source": "ServeTiles/AnyClientController",
     "preicon": "fas fa-columns",
-    "group": "Getting Started"
+    "group": "Serve Tiles"
   },
   {
     "id": "basemaps",

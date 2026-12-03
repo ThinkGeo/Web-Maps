@@ -248,10 +248,10 @@
     "group": "Shapes & Spatial Queries"
   },
   {
-    "id": "project-features",
+    "id": "reproject-your-data",
     "title": "Reproject Your Data",
-    "description": "Reproject shapes or a whole layer with a ProjectionConverter.",
-    "source": "Projections",
+    "description": "A ProjectionConverter on shapes the server holds, and on a whole layer's feature source.",
+    "source": "ProjectionSamples/ReprojectYourDataController",
     "preicon": "fas fa-globe-americas",
     "group": "Projections"
   },
@@ -264,19 +264,11 @@
     "group": "Projections"
   },
   {
-    "id": "any-projection-satellite",
+    "id": "any-projection",
     "title": "Any Projection",
-    "description": "The world in Robinson, Mollweide and other projections.",
-    "source": "Projections",
-    "preicon": "fas fa-satellite",
-    "group": "Projections"
-  },
-  {
-    "id": "cross-the-dateline",
-    "title": "Cross the Dateline",
-    "description": "A route drawn across the 180° meridian.",
-    "source": "Projections",
-    "preicon": "fas fa-plane",
+    "description": "Aerial imagery and a GeoTIFF warped on the server into Robinson, Mollweide and other projections.",
+    "source": "ProjectionSamples/AnyProjectionController",
+    "preicon": "fas fa-globe",
     "group": "Projections"
   },
   {

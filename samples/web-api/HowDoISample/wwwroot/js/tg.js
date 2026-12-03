@@ -17,12 +17,8 @@ export const zoomForScale = (scale) => Math.log2(scaleAtZoomZero / scale);
 export const scaleForZoom = (zoom) => scaleAtZoomZero / 2 ** zoom;
 export const resolutionForScale = (scale) => scale * 0.0254 / 96;
 export const resolutionForZoom = (zoom) => resolutionForScale(scaleForZoom(zoom));
-export const zoomForResolution = (resolution) => zoomForScale(resolution * 96 / 0.0254);
 /** A LngLatBounds as minx,miny,maxx,maxy in degrees, the form the server's routes take. */
 export const bboxOf = (map) => { const b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => v.toFixed(6)).join(','); };
-/** A name as it appears in a route: lower case, words joined by dashes - the same rule the server uses. */
-export const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
 /**
  * The map: a ThinkGeo Cloud vector basemap (light, dark, or none), centred in meters at a
  * ThinkGeo zoom level.
@@ -79,82 +75,6 @@ export function normalizeStyle(style) {
     return style;
 }
 
-/**
- * An overlay of vector tiles the server cuts (or reads from an archive) under tiles/<overlay>/,
- * drawn by the style layers given, which name their source-layer and leave the source to this.
- * Returns a handle that swaps the layers for new ones - the style editor's job.
- */
-export function vectorOverlay(map, overlay, layers, { maxzoom, before, sourceId, tiles } = {}) {
-    const source = sourceId || overlay;
-    const spec = { type: 'vector', tiles: tiles || [`${root}tiles/${overlay}/{z}/{x}/{y}.mvt`], minzoom: 0 };
-    if (maxzoom !== undefined) spec.maxzoom = maxzoom;
-    map.addSource(source, spec);
-    let ids = [];
-    const put = (newLayers) => {
-        for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
-        ids = [];
-        newLayers.forEach((layer, i) => {
-            const copy = JSON.parse(JSON.stringify(layer));
-            // A layer keeps its own id unless the map already has one by that name.
-            copy.id = copy.id && !map.getLayer(copy.id) ? copy.id : `${overlay}-${i}`;
-            if (copy.type !== 'background') copy.source = source;
-            fontOf(copy);
-            map.addLayer(copy, before);
-            ids.push(copy.id);
-        });
-    };
-    put(layers);
-    return { source, setLayers: put, remove: () => { put([]); if (map.getSource(source)) map.removeSource(source); } };
-}
-
-/** An overlay of raster tiles drawn by classic layers on the server, under raster/<overlay>/. */
-export function rasterOverlay(map, overlay, { opacity = 1, before, tileSize = 512 } = {}) {
-    map.addSource(overlay, { type: 'raster', tiles: [`${root}raster/${overlay}/{z}/{x}/{y}.png`], tileSize });
-    map.addLayer({ id: overlay, type: 'raster', source: overlay, paint: { 'raster-opacity': opacity } }, before);
-    return { remove: () => { if (map.getLayer(overlay)) map.removeLayer(overlay); if (map.getSource(overlay)) map.removeSource(overlay); } };
-}
-
-/**
- * The same layers drawn on the server. The layers, with any image they name taken from the map,
- * are posted to samples/tiles/style; the server draws that document over the overlay's sources
- * into raster tiles under an address of its own, which the reply names, and those tiles are laid
- * on the map. The handle removes them, and knows the address.
- */
-export async function serverOverlay(map, overlay, layers, { before } = {}) {
-    const images = {};
-    const styled = layers.map(layer => { const copy = JSON.parse(JSON.stringify(layer)); fontOf(copy); return copy; });
-    for (const layer of styled) {
-        for (const key of ['icon-image', 'fill-pattern', 'line-pattern']) {
-            const name = (layer.layout && layer.layout[key]) || (layer.paint && layer.paint[key]);
-            if (typeof name === 'string' && !images[name] && map.hasImage(name)) images[name] = pictureOf(map.getImage(name));
-        }
-    }
-    const r = await post('samples/tiles/style', { source: overlay, layers: styled, images });
-    return { ...rasterOverlay(map, r.id, { before }), id: r.id };
-}
-
-// A map image as a PNG data URL, for the server to draw with.
-function pictureOf(image) {
-    const { width, height, data } = image.data;
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), width, height), 0, 0);
-    return canvas.toDataURL('image/png');
-}
-
-/**
- * The map as it is on screen, as a PNG data URL. The map must be created with
- * preserveDrawingBuffer, and even then the drawing buffer is empty once the map has settled and
- * stopped painting: reading it then gives a black picture. So a repaint is asked for and the
- * canvas read inside the render that follows, while the frame is still there.
- */
-export function snapshot(map) {
-    return new Promise((resolve) => {
-        map.once('render', () => resolve(map.getCanvas().toDataURL('image/png')));
-        map.triggerRepaint();
-    });
-}
-
 /** Features the page holds itself - results of a query, shapes it drew - as a GeoJSON source under the layers given. */
 export function geojsonOverlay(map, id, layers, data, { before } = {}) {
     data = data || { type: 'FeatureCollection', features: [] };
@@ -183,26 +103,8 @@ export function geojsonOverlay(map, id, layers, data, { before } = {}) {
 }
 
 /**
- * Adornment layers drawn on the server as one image the map's size, laid over the map and
- * asked for again whenever the view settles.
- */
-export function adornments(map, overlay) {
-    const image = document.createElement('img');
-    Object.assign(image.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
-    map.getContainer().appendChild(image);
-    const refresh = () => {
-        const canvas = map.getCanvas(), w = canvas.clientWidth, h = canvas.clientHeight;
-        image.src = `${root}adornments/${overlay}?width=${w}&height=${h}&bbox=${viewBox(map, w, h)}&t=${Date.now()}`;
-    };
-    map.on('moveend', refresh);
-    map.on('resize', refresh);
-    ready(map).then(refresh);
-    return { refresh, remove: () => { map.off('moveend', refresh); map.off('resize', refresh); image.remove(); } };
-}
-
-/**
  * The map's view as a north-up box of the screen's size about its centre, in degrees: what the
- * server draws adornments for. The map's own bounds grow when it is turned or tilted, and a
+ * server draws an export or a print for. The map's own bounds grow when it is turned or tilted, and a
  * scale read off them would be the scale of a bigger map.
  */
 export function viewBox(map, w, h) {
@@ -210,65 +112,6 @@ export function viewBox(map, w, h) {
     const sw = toLngLat(x - r * w / 2, y - r * h / 2), ne = toLngLat(x + r * w / 2, y + r * h / 2);
     return [sw[0], sw[1], ne[0], ne[1]].map(v => v.toFixed(6)).join(',');
 }
-
-/**
- * A compass drawn on the server - the magnetic declination adornment, in the middle of a small
- * picture of its own for the map's centre - pinned to the top right and turned with the map, so
- * its true north points to true north however the map is turned.
- *
- * Leaning it with the ground as well is a choice, and off by default, which is what MapLibre's
- * own compass button does with visualizePitch. A north arrow is a direction on the ground and
- * leaning is the truthful picture of it; a declination diagram is a legend - three labelled
- * lines, degrees and mils - and a legend that leans is a legend that is hard to read. When it
- * does lean it is scaled back up by 1/sqrt(cos(pitch)), the same compensation MapLibre applies,
- * so it is not flattened away.
- */
-export function compass(map, overlay, { size = 170, lean = false } = {}) {
-    const image = document.createElement('img');
-    Object.assign(image.style, { position: 'absolute', right: '10px', top: '10px', width: size + 'px', height: size + 'px', pointerEvents: 'none', transformOrigin: '50% 50%' });
-    map.getContainer().appendChild(image);
-    const refresh = () => { image.src = `${root}adornments/${overlay}?width=${size}&height=${size}&bbox=${viewBox(map, size, size)}&t=${Date.now()}`; };
-    let leaning = lean;
-    const turn = () => {
-        const pitch = leaning ? map.getPitch() : 0;
-        const back = 1 / Math.sqrt(Math.cos(pitch * Math.PI / 180));
-        image.style.transform = `perspective(${size * 4}px) scale(${back}) rotateX(${pitch}deg) rotateZ(${-map.getBearing()}deg)`;
-    };
-    map.on('moveend', refresh);
-    map.on('rotate', turn);
-    map.on('pitch', turn);
-    ready(map).then(() => { refresh(); turn(); });
-    return {
-        refresh,
-        setLean: (on) => { leaning = on; turn(); },
-        remove: () => { map.off('moveend', refresh); map.off('rotate', turn); map.off('pitch', turn); image.remove(); },
-    };
-}
-
-/**
- * The style.json editor beside a map: the text is parsed as it is typed, and a document that
- * parses is handed to apply(layers); one that does not changes nothing.
- */
-export function editor(textarea, status, text, apply) {
-    textarea.value = text;
-    let pending = 0;
-    const run = () => {
-        try {
-            const parsed = JSON.parse(textarea.value);
-            apply(parsed.layers || []);
-            status.textContent = 'applied at ' + new Date().toLocaleTimeString();
-            status.style.color = 'darkgreen';
-        } catch (e) {
-            status.textContent = 'not applied - ' + e.message;
-            status.style.color = 'firebrick';
-        }
-    };
-    textarea.addEventListener('input', () => { clearTimeout(pending); pending = setTimeout(run, 400); });
-    return { apply: run, get text() { return textarea.value; }, set text(v) { textarea.value = v; run(); } };
-}
-
-/** The layers of a document as pretty text, the way the editor shows them. */
-export const styleText = (layers) => JSON.stringify({ layers }, null, 2);
 
 /** A popup at a place, with HTML in it. */
 export function popup(map, lngLat, html, { offset = 12 } = {}) {

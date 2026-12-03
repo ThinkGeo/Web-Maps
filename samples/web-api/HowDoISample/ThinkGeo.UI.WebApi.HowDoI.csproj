@@ -10,8 +10,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
-  <!-- Every package of the set is pinned to one beta: the gallery shows what that build of the
-       SDK does, and a mixed set would make it unclear which. -->
+  <!-- Every package of the set is on one version: the gallery shows what that build of the SDK
+       does, and a mixed set would make it unclear which. -->
   <ItemGroup>
     <PackageReference Include="ThinkGeo.Core" Version="15.1.0" />
     <PackageReference Include="ThinkGeo.UI.WebApi" Version="15.1.0" />

@@ -5,7 +5,7 @@
     "description": "A shapefile served as vector tiles and drawn in the browser.",
     "source": "ServeTiles/GettingStartedController",
     "preicon": "fas fa-file",
-    "group": "Getting Started"
+    "group": "Serve Tiles"
   },
   {
     "id": "vector-or-raster-tiles",
@@ -54,14 +54,6 @@
     "source": "ServeTiles/AnyClientController",
     "preicon": "fas fa-columns",
     "group": "Serve Tiles"
-  },
-  {
-    "id": "basemaps",
-    "title": "Basemaps",
-    "description": "Vector basemaps from a style URL, raster basemaps from an XYZ URL.",
-    "source": "",
-    "preicon": "fal fa-bezier-curve",
-    "group": "Maps from a Service"
   },
   {
     "id": "vector-file-formats",
@@ -216,83 +208,43 @@
     "group": "Features and Analysis"
   },
   {
-    "id": "project-features",
+    "id": "reproject-your-data",
     "title": "Reproject Your Data",
-    "description": "Reproject shapes or a whole layer with a ProjectionConverter.",
-    "source": "Projections",
+    "description": "A ProjectionConverter on shapes the server holds, and on a whole layer's feature source.",
+    "source": "ProjectionSamples/ReprojectYourDataController",
     "preicon": "fas fa-globe-americas",
     "group": "Projections"
   },
   {
-    "id": "any-projection-satellite",
+    "id": "any-projection",
     "title": "Any Projection",
-    "description": "The world in Robinson, Mollweide and other projections.",
-    "source": "Projections",
-    "preicon": "fas fa-satellite",
+    "description": "Aerial imagery and a GeoTIFF warped on the server into Robinson, Mollweide and other projections.",
+    "source": "ProjectionSamples/AnyProjectionController",
+    "preicon": "fas fa-globe",
     "group": "Projections"
-  },
-  {
-    "id": "cross-the-dateline",
-    "title": "Cross the Dateline",
-    "description": "A route drawn across the 180° meridian.",
-    "source": "Projections",
-    "preicon": "fas fa-plane",
-    "group": "Projections"
-  },
-  {
-    "id": "adornments",
-    "title": "Adornments",
-    "description": "Legend, scale bar and compass drawn on the server.",
-    "source": "Tools",
-    "preicon": "fas fa-tools",
-    "group": "Map Tools & Adornments"
-  },
-  {
-    "id": "geocoding",
-    "title": "Geocoding",
-    "description": "Find an address, or the address at a point.",
-    "source": "Cloud",
-    "preicon": "fas fa-search-location",
-    "group": "ThinkGeo Cloud Services"
-  },
-  {
-    "id": "routing",
-    "title": "Routing",
-    "description": "A route through several stops, with turn-by-turn directions.",
-    "source": "Cloud",
-    "preicon": "fas fa-route",
-    "group": "ThinkGeo Cloud Services"
-  },
-  {
-    "id": "routing-service-area",
-    "title": "Service Area",
-    "description": "How far you can drive in 15 to 60 minutes.",
-    "source": "Cloud",
-    "preicon": "fas fa-bullseye",
-    "group": "ThinkGeo Cloud Services"
-  },
-  {
-    "id": "elevation",
-    "title": "Elevation",
-    "description": "Elevation of a point, line or area; a line draws a profile.",
-    "source": "Cloud",
-    "preicon": "fas fa-mountain",
-    "group": "ThinkGeo Cloud Services"
   },
   {
     "id": "export-the-map",
     "title": "Export the Map",
-    "description": "Save the map as an image, at screen size or larger.",
-    "source": "Printing",
-    "preicon": "fas fa-print",
-    "group": "Printing & Export"
+    "description": "The view drawn on the server as one high-resolution picture, with a legend and a scale bar.",
+    "source": "ExportAndPrint/ExportTheMapController",
+    "preicon": "fas fa-file-image",
+    "group": "Export and Print"
   },
   {
-    "id": "printer-layout",
+    "id": "print-a-map",
     "title": "Print a Map",
-    "description": "A printable PDF sheet with map, title, legend and scale bar.",
-    "source": "PrinterLayout",
-    "preicon": "fas fa-file",
-    "group": "Printing & Export"
+    "description": "A printer layout of map, title, legend, scale bar and table, written to PDF on the server.",
+    "source": "ExportAndPrint/PrintAMapController",
+    "preicon": "fas fa-print",
+    "group": "Export and Print"
+  },
+  {
+    "id": "cloud-services",
+    "title": "ThinkGeo Cloud Through Your Server",
+    "description": "Geocoding, routing, service areas and elevation from ThinkGeo Cloud, with the keys kept on the server.",
+    "source": "ThinkGeoCloud/CloudServicesController",
+    "preicon": "fas fa-cloud",
+    "group": "ThinkGeo Cloud"
   }
 ]

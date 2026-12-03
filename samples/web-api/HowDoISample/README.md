@@ -1,27 +1,39 @@
 # ThinkGeo Web Maps for WebAPI - How Do I samples
 
-The map is drawn in the browser by MapLibre GL; an ASP.NET Core Web API on ThinkGeo.UI.WebApi and
-ThinkGeo.Core serves what the browser cannot make itself:
+An ASP.NET Core Web API on ThinkGeo.UI.WebApi and ThinkGeo.Core, with a MapLibre GL page for each
+sample. The samples show what the **server** does: cut vector tiles and draw raster tiles from any
+data source ThinkGeo reads, answer features and analysis as JSON, reproject, export and print.
+The browser only shows the result.
 
-- **vector tiles** cut from any feature source the SDK reads - shapefiles, databases, WFS and OGC
-  API services, NOAA feeds, features built in code - at `tiles/{overlay}/{z}/{x}/{y}.mvt`
-  (`VectorTileOverlay`), or handed out of an MBTiles / PMTiles archive;
-- **raster tiles** drawn by classic layers and styles at `raster/{overlay}/{z}/{x}/{y}.png`
-  (`LayerOverlay.GetTileImage`), WMS and WMTS included;
-- **adornments** - legend, scale line and bar, magnetic declination, logo - drawn as one picture
-  the size of the map at `adornments/{overlay}?width&height&bbox` (`AdornmentOverlay`);
-- **answers**: geometry, spatial queries, topology rules, projections, ThinkGeo Cloud services,
-  interpolated fields, PDF and image export - each a small JSON route under `samples/...`.
-
-Every sample is one page under `wwwroot/samples/` and, when it needs the server, one class under
-`Samples/`; the gallery shows both beside the map. `Infrastructure/` is the gallery itself: its
-routes, the overlay catalog and the sample data paths.
+Every sample is one controller in `Samples/<Group>/`, with its page in `wwwroot/samples/`. The
+controller holds everything the server does for that sample - its overlays, its tile routes and
+its JSON routes - so it can be copied into a project of your own as it is; only the data path
+changes. The gallery shows the page and the controller side by side.
 
 ## Run it
+
+Requires the .NET 10 SDK and a ThinkGeo license or evaluation.
 
 ```
 dotnet run
 ```
 
 then open the address it prints. The sample data is under `Data/` and is copied next to the
-binaries on build.
+binaries on build. Some samples read online services - ThinkGeo Cloud, PDOK, IGN, NOAA,
+mundialis, swisstopo, and the PostGIS and SQL Server demo databases at demodb.thinkgeo.com
+(ports 5432 and 1433) - and need the server to reach them.
+
+## The samples
+
+| Group | Samples |
+|---|---|
+| Serve Tiles | Getting Started, Vector or Raster Tiles, Tile Size and HiDPI, Cache Tiles, Tile Hooks, Protect Your Tiles, Any Client |
+| Data Sources | Vector File Formats, Raster File Formats, Databases, MBTiles and PMTiles, Feature Services, Imagery Services, Custom Data Source, Live Data, Edit and Save, Nautical Charts, HD Road Maps |
+| Server-Drawn Maps | Classic Styles on the Server, Isolines, Migrate a Classic Layer |
+| Features and Analysis | Serve Features as GeoJSON, Identify Features, Spatial Queries, Geometry Analysis and Measurement, Validate Topology |
+| Projections | Reproject Your Data, Any Projection |
+| Export and Print | Export the Map, Print a Map |
+| ThinkGeo Cloud | ThinkGeo Cloud Through Your Server |
+
+Start with **Getting Started**: one shapefile served as vector tiles, with the tile route and
+a TileJSON in one short controller.

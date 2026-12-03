@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit and Save</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>.btn.on { background: #1a73e8; border-color: #1a73e8; color: #fff; }</style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <p>Drag a park, or a corner of it, or draw a new one. Save sends the shapes to the server, which writes them into your own copy of the shapefile in one transaction.</p>
+            <div class="row"><button class="btn on" id="select">Move</button><button class="btn" id="polygon">Draw a park</button></div>
+            <div class="row"><button class="btn primary" id="save" disabled>Save</button><button class="btn" id="reset">Start over</button></div>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script src="../lib/terra-draw.js"></script>
+    <script src="../lib/terra-draw-maplibre-gl-adapter.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode } = terraDraw;
+        const { TerraDrawMapLibreGLAdapter } = terraDrawMaplibreGlAdapter;
+
+        // Each visitor edits a copy of their own on the server, found again by this id.
+        let visitor = null;
+        try { visitor = localStorage.getItem('howdoi-edit-and-save'); } catch { }
+        if (!visitor) {
+            visitor = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+            try { localStorage.setItem('howdoi-edit-and-save', visitor); } catch { }
+        }
+
+        const map = tg.createMap({ center: [-10778500, 3915500], zoom: 14 });
+        await tg.ready(map);
+        const status = document.getElementById('status');
+
+        // Terra Draw does the editing. A park it cannot hold - one in several parts - is drawn
+        // beside it and left as it is.
+        let created = 0;
+        const draw = new TerraDraw({
+            adapter: new TerraDrawMapLibreGLAdapter({ map }),
+            idStrategy: { isValidId: (id) => typeof id === 'string' && id.length > 0, getId: () => 'new-' + ++created },
+            modes: [
+                new TerraDrawPolygonMode({ styles: { fillColor: '#4CAF50', outlineColor: '#2E7D32', fillOpacity: 0.35 } }),
+                new TerraDrawSelectMode({ flags: { polygon: { feature: { draggable: true, coordinates: { draggable: true } } } } }),
+            ],
+        });
+        draw.start();
+        const fixed = tg.geojsonOverlay(map, 'fixed', [{ type: 'fill', paint: { 'fill-color': '#9E9E9E', 'fill-opacity': 0.35 } }]);
+
+        // The parks changed since the last save, by id; a new park's id starts with "new-".
+        let changed = new Set();
+        const polygonOf = (id) => { const f = draw.getSnapshotFeature(id); return f && f.properties.mode === 'polygon' && f.geometry.type === 'Polygon' ? f.geometry : null; };
+        const count = () => {
+            const n = [...changed].filter(polygonOf).length;
+            document.getElementById('save').disabled = n === 0;
+            if (n) tg.say(status, `${n} unsaved change${n > 1 ? 's' : ''}`);
+        };
+        draw.on('change', (ids, type) => { if (type === 'update' || type === 'create') { ids.forEach(id => changed.add(id)); count(); } });
+
+        const round = (c) => Array.isArray(c[0]) ? c.map(round) : c.map(v => Math.round(v * 1e9) / 1e9);
+        const load = async () => {
+            draw.clear();
+            const parks = await tg.get(`samples/edit-and-save/parks?visitor=${visitor}`);
+            const rest = [];
+            for (const park of parks.features) {
+                // A shapefile's polygons come back as multipolygons; one in a single part is a plain polygon.
+                const g = park.geometry.type === 'MultiPolygon' && park.geometry.coordinates.length === 1 ? { type: 'Polygon', coordinates: park.geometry.coordinates[0] } : park.geometry;
+                const added = g.type === 'Polygon' && draw.addFeatures([{ id: String(park.id), type: 'Feature', geometry: { type: 'Polygon', coordinates: round(g.coordinates) }, properties: { mode: 'polygon' } }])[0].valid;
+                if (!added) rest.push(park);
+            }
+            fixed.setData({ type: 'FeatureCollection', features: rest });
+            changed = new Set();
+            count();
+            tg.say(status, `${parks.features.length} parks in your copy.`);
+        };
+
+        const mode = (name) => {
+            draw.setMode(name);
+            document.getElementById('select').classList.toggle('on', name === 'select');
+            document.getElementById('polygon').classList.toggle('on', name === 'polygon');
+        };
+        document.getElementById('select').addEventListener('click', () => mode('select'));
+        document.getElementById('polygon').addEventListener('click', () => mode('polygon'));
+        draw.on('finish', (id, context) => { if (context?.action === 'draw') setTimeout(() => mode('select')); });
+
+        document.getElementById('save').addEventListener('click', async () => {
+            const parks = [...changed].filter(polygonOf).map(id => ({ id: id.startsWith('new-') ? null : id, geometry: polygonOf(id) }));
+            tg.say(status, 'Saving...');
+            try {
+                const result = await tg.post('samples/edit-and-save/save', { visitor, parks });
+                await load();
+                tg.say(status, `${result.saved} park${result.saved === 1 ? '' : 's'} saved` + (result.failed ? `, ${result.failed} failed` : '') + '.', !result.failed);
+            } catch (e) {
+                tg.say(status, 'Not saved: ' + e.message, false);
+            }
+        });
+        document.getElementById('reset').addEventListener('click', async () => {
+            await tg.post('samples/edit-and-save/reset', { visitor });
+            await load();
+        });
+
+        mode('select');
+        await load();
+    </script>
+</body>
+</html>

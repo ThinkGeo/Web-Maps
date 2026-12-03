@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reproject Your Data</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel">
+            <label><input type="radio" name="what" value="shapes" checked> Shapes the server holds - a converter called on them</label>
+            <label><input type="radio" name="what" value="layer"> A whole layer - a converter on its feature source</label>
+            <div id="shapes-box" style="display:flex;flex-direction:column;gap:8px">
+                <div class="row"><span>Well-known text in EPSG:4326, one shape per line</span><button class="btn primary" id="go">Reproject</button></div>
+                <textarea id="wkt" rows="7" spellcheck="false" style="font:12px Consolas,monospace;white-space:pre;resize:vertical"></textarea>
+                <div class="status" id="status"></div>
+                <h2>Back in EPSG:3857 meters</h2>
+                <pre id="converted" style="font:11px Consolas,monospace;color:#444;white-space:pre-wrap;word-break:break-all;margin:0"></pre>
+            </div>
+            <p id="layer-box" hidden>Frisco's zoning shapefile is stored in Texas state plane feet (EPSG:2276). The converter on its source hands every feature out in Web Mercator meters, and the server cuts vector tiles from those.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        document.getElementById('wkt').value = 'POINT(-96.834516 33.150083)\n'
+            + 'LINESTRING(-96.83559 33.149,-96.835866 33.150841,-96.833601 33.151106,-96.83328 33.14922)\n'
+            + 'POLYGON((-96.83582 33.1508,-96.83578 33.15046,-96.83353 33.15068,-96.83358 33.15102,-96.83582 33.1508))';
+
+        const map = tg.createMap({ center: [-10779580, 3915255], zoom: 18 });
+        await tg.ready(map);
+
+        // The shapes the server converted, drawn from the GeoJSON in its answer.
+        map.addSource('shapes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'shape-fill', type: 'fill', source: 'shapes', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': 'rgba(147,112,219,0.3)' } });
+        map.addLayer({ id: 'shape-line', type: 'line', source: 'shapes', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': '#7B52C7', 'line-width': 4 } });
+        map.addLayer({ id: 'shape-point', type: 'circle', source: 'shapes', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 8, 'circle-color': '#7B52C7', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+
+        // The zoning layer, from the server's TileJSON.
+        const tilejson = `${tg.root}samples/reproject-your-data/tiles.json`;
+        map.addSource('zoning', { type: 'vector', url: tilejson });
+        map.addLayer({ id: 'zoning', type: 'fill', source: 'zoning', 'source-layer': 'zoning', layout: { visibility: 'none' },
+            paint: { 'fill-color': 'rgba(147,112,219,0.2)', 'fill-outline-color': '#7B52C7' } });
+
+        const status = document.getElementById('status');
+        const reproject = async () => {
+            try {
+                const result = await tg.post('samples/reproject-your-data/shapes', { wkt: document.getElementById('wkt').value });
+                map.getSource('shapes').setData(result.features);
+                document.getElementById('converted').textContent = result.converted.join('\n\n');
+                tg.say(status, `${result.converted.length} shapes converted.`);
+                tg.fit(map, result.bounds, 60);
+            } catch (e) {
+                tg.say(status, e.message, false);
+            }
+        };
+        document.getElementById('go').addEventListener('click', reproject);
+
+        const pick = async () => {
+            const layer = document.querySelector('input[name=what]:checked').value === 'layer';
+            document.getElementById('shapes-box').style.display = layer ? 'none' : 'flex';
+            document.getElementById('layer-box').hidden = !layer;
+            for (const id of ['shape-fill', 'shape-line', 'shape-point']) map.setLayoutProperty(id, 'visibility', layer ? 'none' : 'visible');
+            map.setLayoutProperty('zoning', 'visibility', layer ? 'visible' : 'none');
+            if (layer) tg.fit(map, (await tg.get('samples/reproject-your-data/tiles.json')).bounds, 20);
+            else await reproject();
+        };
+        for (const radio of document.querySelectorAll('input[name=what]')) radio.addEventListener('change', pick);
+        await pick();
+    </script>
+</body>
+</html>

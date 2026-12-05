@@ -5,9 +5,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
     /// The server cuts the data into vector tiles and does nothing else; every style - colours by
-    /// value, class breaks, hatch patterns, labels and which of them wins - is a style.json layer
-    /// the browser applies. A new style is a change to the page, not to the server, and the same
-    /// tiles serve every one of them.
+    /// value, class breaks, hatch patterns - is a style.json layer the browser applies. A new
+    /// style is a change to the page, not to the server, and the same tiles serve every one of
+    /// them.
     /// </summary>
     [ApiController]
     [Route("samples/style-in-the-browser")]
@@ -15,20 +15,15 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     {
         private const int MaxZoom = 19;
 
-        // Frisco's parks, trails, schools, hotels, zoning and streets, and the 2010 census of the
-        // US states. Each goes by its name inside a tile, which a style layer names as its
-        // "source-layer".
+        // Frisco's zoning, parks, streets and hotels, as Getting Started serves them. Each goes by
+        // its name inside a tile, which a style layer names as its "source-layer".
         private static readonly Lazy<VectorTileOverlay> Data = new Lazy<VectorTileOverlay>(() =>
         {
             var tileSource = new FeatureSourceVectorTileSource();
-            tileSource.FeatureSources.Add("parks", Frisco("Parks.shp"));
-            tileSource.FeatureSources.Add("trails", Frisco("Hike_Bike.shp"));
-            tileSource.FeatureSources.Add("schools", Frisco("Schools.shp"));
-            tileSource.FeatureSources.Add("hotels", Frisco("Hotels.shp"));
             tileSource.FeatureSources.Add("zoning", Frisco("Zoning.shp"));
+            tileSource.FeatureSources.Add("parks", Frisco("Parks.shp"));
             tileSource.FeatureSources.Add("streets", Frisco("Streets.shp"));
-            // The census shapefile is in Web Mercator already.
-            tileSource.FeatureSources.Add("states", new ShapeFileFeatureSource(SampleData.Path("usStatesCensus2010.shp")));
+            tileSource.FeatureSources.Add("hotels", Frisco("Hotels.shp"));
             return new VectorTileOverlay(tileSource);
         });
 
@@ -51,7 +46,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             tilejson = "3.0.0",
             tiles = new[] { $"{Request.Scheme}://{Request.Host}{Request.PathBase}/samples/style-in-the-browser/tiles/{{z}}/{{x}}/{{y}}.mvt" },
             maxzoom = MaxZoom,
-            vector_layers = new[] { "parks", "trails", "schools", "hotels", "zoning", "streets", "states" }.Select(id => new { id }),
+            vector_layers = new[] { "zoning", "parks", "streets", "hotels" }.Select(id => new { id }),
         });
 
         // Frisco's shapefiles are in Texas state plane feet (EPSG:2276); the tiles are in Web

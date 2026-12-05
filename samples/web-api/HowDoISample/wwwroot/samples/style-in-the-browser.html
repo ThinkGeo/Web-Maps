@@ -12,121 +12,96 @@
         <div id="map"></div>
         <aside class="panel narrow">
             <h2>Styled by the browser</h2>
-            <label><input type="radio" name="choice" value="points-lines-polygons" checked> Points, lines and polygons</label>
-            <label><input type="radio" name="choice" value="value-style"> By value: zoning by code</label>
-            <label><input type="radio" name="choice" value="class-breaks"> Class breaks: people per square mile</label>
-            <label><input type="radio" name="choice" value="hatch-patterns"> Hatch patterns: parks by type</label>
-            <label><input type="radio" name="choice" value="labels"> Labels: along lines, halos, priority</label>
+            <label><input type="radio" name="choice" value="plain" checked> Points, lines and polygons</label>
+            <label><input type="radio" name="choice" value="by-value"> By value: zoning by kind</label>
+            <label><input type="radio" name="choice" value="class-breaks"> Class breaks: hotels by rooms</label>
+            <label><input type="radio" name="choice" value="hatch"> Hatch patterns</label>
             <p id="note"></p>
-            <p>The server only cuts the data into vector tiles. Every style here is a style.json layer the browser applies, so changing one is a change to this page, and the same tiles serve them all.</p>
+            <p>The server only cuts the data into vector tiles. Every style here is a style.json layer the browser applies to the same tiles, so changing one is a change to this page.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const map = tg.createMap({ basemap: null, background: '#F1EFEA' });
+        // The same place as Getting Started, for every style.
+        const map = tg.createMap({ center: [-10777290, 3908740], zoom: 15, basemap: null, background: '#EAE8E2' });
         await tg.ready(map);
         map.addSource('data', { type: 'vector', url: `${tg.root}samples/style-in-the-browser/tiles.json` });
         const legend = Object.assign(document.createElement('div'), { className: 'legend', hidden: true });
         map.getContainer().appendChild(legend);
 
-        // The images the styles name: a star, and the hatch patterns, drawn here on a canvas.
-        const image = (size, paint) => {
-            const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+        // The hatch patterns, drawn here on a canvas: diagonal lines and a cross-hatch.
+        const pattern = (color, lines) => {
+            const s = 12, canvas = Object.assign(document.createElement('canvas'), { width: s, height: s });
             const g = canvas.getContext('2d');
-            paint(g, size);
-            return g.getImageData(0, 0, size, size);
+            g.strokeStyle = color; g.lineWidth = 2;
+            for (const [x1, y1, x2, y2] of lines(s)) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+            return g.getImageData(0, 0, s, s);
         };
-        map.addImage('star', image(20, (g, s) => {
-            g.beginPath();
-            for (let i = 0; i < 10; i++) {
-                const r = i % 2 ? s * 0.2 : s * 0.47, a = Math.PI / 5 * i - Math.PI / 2;
-                g.lineTo(s / 2 + r * Math.cos(a), s / 2 + r * Math.sin(a));
-            }
-            g.closePath();
-            g.fillStyle = '#F5B301'; g.strokeStyle = '#8A5A00'; g.lineWidth = 1; g.fill(); g.stroke();
-        }));
-        const hatch = (lines) => image(16, (g, s) => {
-            g.fillStyle = 'rgba(200,230,201,0.35)'; g.fillRect(0, 0, s, s);
-            g.strokeStyle = '#2E7D32'; g.fillStyle = '#2E7D32'; g.lineWidth = 1.2;
-            lines(g, s);
-        });
-        const line = (g, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
-        map.addImage('hatch-diagonal-cross', hatch((g, s) => { line(g, 0, 0, s, s); line(g, s, 0, 0, s); }));
-        map.addImage('hatch-horizontal', hatch((g, s) => { line(g, 0, s / 2, s, s / 2); }));
-        map.addImage('hatch-grid', hatch((g, s) => { line(g, 0, 0.5, s, 0.5); line(g, 0.5, 0, 0.5, s); }));
-        map.addImage('hatch-weave', hatch((g, s) => { line(g, 0, s / 2, s / 2, 0); line(g, s / 2, s, s, s / 2); line(g, 0, s / 2, s / 2, s); }));
-        map.addImage('hatch-circles', hatch((g, s) => { g.beginPath(); g.arc(s / 2, s / 2, s / 4, 0, Math.PI * 2); g.stroke(); }));
-        map.addImage('hatch-dots', hatch((g, s) => { for (const [x, y] of [[4, 4], [12, 12]]) { g.beginPath(); g.arc(x, y, 1.5, 0, Math.PI * 2); g.fill(); } }));
+        map.addImage('diagonal', pattern('#2E7D32', (s) => [[0, s, s, 0], [-s / 2, s / 2, s / 2, -s / 2], [s / 2, s * 1.5, s * 1.5, s / 2]]));
+        map.addImage('cross', pattern('#C0392B', (s) => [[0, s / 2, s, s / 2], [s / 2, 0, s / 2, s]]));
 
-        // The census classes, people per square mile: the style and the legend read the same list.
-        const density = [[0, '#FFFFCC'], [25, '#FED976'], [60, '#FD8D3C'], [120, '#E31A1C'], [250, '#800026']];
+        // The zoning codes by kind, for the value style and the hatch.
+        const kinds = [
+            ['Residential', '#F3D98B', ['SF', 'SF-7', 'SF-8.5', 'SF-10', 'SF-16', 'SF-8.5/SF-7', 'R', 'RE', 'TH', 'PH', '2F', 'MF', 'MF-15', 'MF-19']],
+            ['Commercial', '#E8857A', ['C-1', 'C-2', 'BC', 'OTC', 'C-1/O-2']],
+            ['Office', '#8FA8D8', ['O-1', 'O-2']],
+            ['Industrial', '#B39DDB', ['I']],
+            ['Agricultural', '#A5D6A7', ['AG']],
+        ];
+        const commercial = ['in', ['get', 'ZONING'], ['literal', kinds[1][2]]];
 
-        // Each choice: where the map looks [lng, lat, zoom], a note, and its style.json layers.
-        const halo = { 'text-halo-color': 'white', 'text-halo-width': 2 };
+        // The hotels' rooms, in classes from a lower bound up: the style and the legend read the same list.
+        const rooms = [[0, '#FDD49E', 4], [110, '#FC8D59', 6], [150, '#E34A33', 8], [300, '#99000D', 11]];
+        const step = (i) => ['step', ['to-number', ['get', 'ROOMS']], ...rooms.flatMap((r, k) => k ? [r[0], r[i]] : [r[i]])];
+
+        // What every style shares: the streets and the names. Each style brings its own polygons
+        // and its own hotels.
+        const halo = { 'text-halo-color': 'white', 'text-halo-width': 1.5 };
+        const streets = [
+            { id: 'streets-casing', type: 'line', 'source-layer': 'streets', paint: { 'line-color': 'dimgray', 'line-width': ['step', ['zoom'], 4, 14, 7] } },
+            { id: 'streets', type: 'line', 'source-layer': 'streets', paint: { 'line-color': 'white', 'line-width': ['step', ['zoom'], 2, 14, 5] } },
+        ];
+        const names = [
+            { id: 'street-names', type: 'symbol', 'source-layer': 'streets', minzoom: 14, layout: { 'text-field': ['get', 'FULL_NAME'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line' }, paint: { 'text-color': 'black', 'text-halo-color': 'white', 'text-halo-width': 2 } },
+            { id: 'park-names', type: 'symbol', 'source-layer': 'parks', minzoom: 14, layout: { 'text-field': ['get', 'NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 12 }, paint: { 'text-color': '#1B5E20', ...halo } },
+            { id: 'hotel-names', type: 'symbol', 'source-layer': 'hotels', minzoom: 14, layout: { 'text-field': ['get', 'NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top' }, paint: { 'text-color': '#9A4A00', ...halo } },
+        ];
+        const zoning = { id: 'zoning', type: 'fill', 'source-layer': 'zoning', paint: { 'fill-color': ['match', ['get', 'ZONING'], 'C-1', '#F2C9B4', 'I', '#CBC3D8', 'AG', '#D7E3BE', '#E9E4DA'] } };
+        const parks = { id: 'parks', type: 'fill', 'source-layer': 'parks', paint: { 'fill-color': 'rgba(76,175,80,0.6)', 'fill-outline-color': '#2E7D32' } };
+        const hotels = { id: 'hotels', type: 'circle', 'source-layer': 'hotels', paint: { 'circle-radius': 5, 'circle-color': '#E07B22', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 } };
+
         const choices = {
-            'points-lines-polygons': {
-                view: [-96.805, 33.135, 13],
-                note: 'A fill for the parks, a dashed line for the trails, an icon for the schools and a circle for the hotels.',
-                layers: [
-                    { id: 'parks', type: 'fill', 'source-layer': 'parks', paint: { 'fill-color': 'rgba(76,175,80,0.47)', 'fill-outline-color': '#2E7D32' } },
-                    { id: 'trails', type: 'line', 'source-layer': 'trails', paint: { 'line-color': '#8C5A2B', 'line-width': 2, 'line-dasharray': [3, 2] } },
-                    { id: 'schools', type: 'symbol', 'source-layer': 'schools', layout: { 'icon-image': 'star', 'icon-allow-overlap': true } },
-                    { id: 'hotels', type: 'circle', 'source-layer': 'hotels', paint: { 'circle-radius': 5, 'circle-color': '#6A1B9A', 'circle-stroke-color': 'white', 'circle-stroke-width': 2 } },
-                ],
+            plain: {
+                note: 'A fill for the zoning and the parks, lines for the streets, a circle for each hotel, and the names - the style Getting Started draws.',
+                polygons: [zoning, parks], points: [hotels], legend: null,
             },
-            'value-style': {
-                view: [-96.80, 33.14, 13],
-                note: 'A "match" on the ZONING column: one colour per code, grey for the rest.',
-                layers: [{
-                    id: 'zoning', type: 'fill', 'source-layer': 'zoning',
-                    paint: {
-                        'fill-color': ['match', ['get', 'ZONING'],
-                            'SF-7', '#F6E58D', 'SF-8.5', '#F9CA24', 'SF-10', '#F0932B', 'C-1', '#EB4D4B', 'C-2', '#B33939',
-                            'I', '#8E44AD', 'AG', '#6AB04C', 'O-1', '#4834D4', 'O-2', '#686DE0', '#C8C8C8'],
-                        'fill-outline-color': 'white',
-                    },
-                }],
+            'by-value': {
+                note: 'A "match" on the ZONING column: each code its kind\'s colour, grey for the rest.',
+                polygons: [
+                    { id: 'zoning', type: 'fill', 'source-layer': 'zoning', paint: { 'fill-color': ['match', ['get', 'ZONING'], ...kinds.flatMap(([, color, codes]) => [codes, color]), '#D5D5D5'], 'fill-outline-color': 'white' } },
+                    parks,
+                ],
+                points: [hotels],
+                legend: '<b>Zoning</b>' + kinds.map(([name, color]) => `<div><span class="swatch" style="background:${color}"></span>${name}</div>`).join(''),
             },
             'class-breaks': {
-                view: [-96.0, 38.5, 3],
-                note: 'A "step" on the 2010 census population density: each class from its lower bound up.',
-                layers: [
-                    { id: 'states', type: 'fill', 'source-layer': 'states', paint: { 'fill-color': ['step', ['to-number', ['get', 'PopDensity']], ...density.flatMap(([from, color], i) => i ? [from, color] : [color])] } },
-                    { id: 'state-lines', type: 'line', 'source-layer': 'states', paint: { 'line-color': 'white', 'line-width': 1 } },
-                ],
+                note: 'A "step" on the hotels\' ROOMS: each class from its lower bound up, larger and darker as the hotel grows.',
+                polygons: [{ ...zoning, paint: { 'fill-color': '#E9E4DA' } }, parks],
+                points: [{ id: 'hotels', type: 'circle', 'source-layer': 'hotels', paint: { 'circle-radius': step(2), 'circle-color': step(1), 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 } }],
+                legend: '<b>Hotel rooms</b>' + rooms.map(([from, color], i) => `<div><span class="swatch" style="background:${color}"></span>${i === rooms.length - 1 ? `${from} and more` : `${from} to ${rooms[i + 1][0] - 1}`}</div>`).join(''),
             },
-            'hatch-patterns': {
-                view: [-96.805, 33.135, 14],
-                note: 'A "match" on the park type, each value a fill-pattern: an image repeated across the polygon.',
-                layers: [
-                    { id: 'parks', type: 'fill', 'source-layer': 'parks', paint: { 'fill-pattern': ['match', ['get', 'P_TYPE'], 'NP', 'hatch-diagonal-cross', 'GB', 'hatch-horizontal', 'SP', 'hatch-grid', 'NA', 'hatch-weave', 'CP', 'hatch-circles', 'hatch-dots'] } },
-                    { id: 'park-lines', type: 'line', 'source-layer': 'parks', paint: { 'line-color': '#2E7D32', 'line-width': 1 } },
+            hatch: {
+                note: 'A "fill-pattern": an image repeated across the polygon. The parks are hatched in green, and a second layer, filtered to the commercial zoning, cross-hatches it in red.',
+                polygons: [
+                    zoning,
+                    { id: 'commercial-hatch', type: 'fill', 'source-layer': 'zoning', filter: commercial, paint: { 'fill-pattern': 'cross' } },
+                    { id: 'parks', type: 'fill', 'source-layer': 'parks', paint: { 'fill-pattern': 'diagonal' } },
+                    { id: 'park-edges', type: 'line', 'source-layer': 'parks', paint: { 'line-color': '#2E7D32', 'line-width': 1.5 } },
                 ],
-            },
-            'labels': {
-                view: [-96.822, 33.134, 14],
-                note: 'Street names follow the streets with a halo; the high schools are named larger and placed first ("symbol-sort-key"), so where two names would collide the high school\'s wins.',
-                layers: [
-                    { id: 'streets', type: 'line', 'source-layer': 'streets', paint: { 'line-color': ['step', ['zoom'], '#9E9E9E', 14, '#BDBDBD'], 'line-width': ['step', ['zoom'], 2, 14, 3] } },
-                    {
-                        id: 'street-names', type: 'symbol', 'source-layer': 'streets', minzoom: 14,
-                        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'FULL_NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 12 },
-                        paint: { 'text-color': '#37474F', ...halo },
-                    },
-                    {
-                        id: 'schools', type: 'symbol', 'source-layer': 'schools',
-                        layout: {
-                            'icon-image': 'star', 'icon-allow-overlap': true,
-                            'text-field': ['get', 'NAME'], 'text-anchor': 'top', 'text-offset': [0, 0.8],
-                            'text-font': ['case', ['in', 'High', ['get', 'NAME']], ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]],
-                            'text-size': ['case', ['in', 'High', ['get', 'NAME']], 15, 12],
-                            'symbol-sort-key': ['case', ['in', 'High', ['get', 'NAME']], 0, 1],
-                        },
-                        paint: { 'text-color': ['case', ['in', 'High', ['get', 'NAME']], '#B71C1C', '#5D4037'], ...halo },
-                    },
-                ],
+                points: [hotels],
+                legend: null,
             },
         };
 
@@ -134,18 +109,15 @@
         const show = (key) => {
             const choice = choices[key];
             for (const id of shown) map.removeLayer(id);
-            for (const layer of choice.layers) map.addLayer({ ...layer, source: 'data' });
-            shown = choice.layers.map(layer => layer.id);
-            map.jumpTo({ center: choice.view.slice(0, 2), zoom: choice.view[2] });
+            const layers = [...choice.polygons, ...streets, ...choice.points, ...names];
+            for (const layer of layers) map.addLayer({ ...layer, source: 'data' });
+            shown = layers.map(layer => layer.id);
             document.getElementById('note').textContent = choice.note;
-
-            // The legend for the class breaks reads the list the style was built from.
-            legend.hidden = key !== 'class-breaks';
-            legend.innerHTML = '<b>People per sq mi</b>' + density.map(([from, color], i) =>
-                `<div><span class="swatch" style="background:${color}"></span>${i === density.length - 1 ? `${from} and over` : `${from} to ${density[i + 1][0]}`}</div>`).join('');
+            legend.hidden = !choice.legend;
+            legend.innerHTML = choice.legend || '';
         };
         for (const radio of document.querySelectorAll('input[name=choice]')) radio.addEventListener('change', () => show(radio.value));
-        show('points-lines-polygons');
+        show('plain');
     </script>
 </body>
 </html>

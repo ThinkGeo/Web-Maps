@@ -16,30 +16,6 @@
     "group": "Serving Tiles"
   },
   {
-    "id": "tile-size",
-    "title": "Tile Size and HiDPI",
-    "description": "Raster tiles of 256 or 512 pixels, and 512-pixel tiles for a 256 slot on a high-DPI screen.",
-    "source": "ServeTiles/TileSizeController",
-    "preicon": "fas fa-th-large",
-    "group": "Serving Tiles"
-  },
-  {
-    "id": "cache-tiles",
-    "title": "Cache Tiles",
-    "description": "A tile cache on the server's disk, and Cache-Control and ETag so the browser keeps tiles too.",
-    "source": "ServeTiles/CacheTilesController",
-    "preicon": "fas fa-hdd",
-    "group": "Serving Tiles"
-  },
-  {
-    "id": "tile-hooks",
-    "title": "Tile Hooks",
-    "description": "Stamp each server-drawn tile from the overlay's Drawing and Drawn events, and see what a failing layer does under each DrawingExceptionMode.",
-    "source": "ServeTiles/TileHooksController",
-    "preicon": "fas fa-stamp",
-    "group": "Serving Tiles"
-  },
-  {
     "id": "protect-your-tiles",
     "title": "Protect Your Tiles",
     "description": "A tile route that answers 401 without the right key, in the query string or a header.",
@@ -115,49 +91,65 @@
     "id": "raster-file-formats",
     "title": "From Raster Files",
     "description": "GeoTIFF, MrSID, JPEG 2000 and more, read and drawn on the server as raster tiles.",
-    "source": "ServerDrawnMaps/RasterFileFormatsController",
+    "source": "RasterTiles/RasterFileFormatsController",
     "preicon": "fas fa-file-image",
-    "group": "Server-Drawn Maps"
+    "group": "Your Data as Raster Tiles"
   },
   {
     "id": "imagery-services",
     "title": "From WMS and WMTS Services",
     "description": "A WMS or a WMTS fetched by the server and served as raster tiles; the browser never calls them.",
-    "source": "ServerDrawnMaps/ImageryServicesController",
+    "source": "RasterTiles/ImageryServicesController",
     "preicon": "fas fa-images",
-    "group": "Server-Drawn Maps"
+    "group": "Your Data as Raster Tiles"
   },
   {
     "id": "nautical-charts",
     "title": "Nautical Charts",
     "description": "An S-57 chart drawn with S-52 symbology for a ship's draft, and the ship told at every step what the water holds: depth, water under the keel, hazards, aids and restricted areas.",
-    "source": "ServerDrawnMaps/NauticalChartsController",
+    "source": "RasterTiles/NauticalChartsController",
     "preicon": "fas fa-anchor",
-    "group": "Server-Drawn Maps"
+    "group": "Your Data as Raster Tiles"
   },
   {
     "id": "classic-styles-on-the-server",
     "title": "Classic Styles on the Server",
     "description": "Area, line, point, value, class-break, hatch and label styles, drawn by the server into PNG tiles.",
-    "source": "ServerDrawnMaps/ClassicStylesOnTheServerController",
+    "source": "RasterTiles/ClassicStylesOnTheServerController",
     "preicon": "fas fa-paint-brush",
-    "group": "Server-Drawn Maps"
+    "group": "Your Data as Raster Tiles"
   },
   {
     "id": "any-projection",
     "title": "Any Projection",
     "description": "Aerial imagery and a GeoTIFF warped on the server into Robinson, Mollweide and other projections.",
-    "source": "ServerDrawnMaps/AnyProjectionController",
+    "source": "RasterTiles/AnyProjectionController",
     "preicon": "fas fa-globe",
-    "group": "Server-Drawn Maps"
+    "group": "Your Data as Raster Tiles"
   },
   {
-    "id": "export-and-print",
-    "title": "Export and Print",
-    "description": "A sheet laid out on the server with map, title, legend, scale bar and table, as a PNG at 150 or 300 dpi or a vector PDF.",
-    "source": "ServerDrawnMaps/ExportAndPrintController",
-    "preicon": "fas fa-print",
-    "group": "Server-Drawn Maps"
+    "id": "tile-size",
+    "title": "Tile Size and HiDPI",
+    "description": "Raster tiles of 256 or 512 pixels, and 512-pixel tiles for a 256 slot on a high-DPI screen.",
+    "source": "RasterTiles/TileSizeController",
+    "preicon": "fas fa-th-large",
+    "group": "Your Data as Raster Tiles"
+  },
+  {
+    "id": "cache-tiles",
+    "title": "Cache Tiles",
+    "description": "Raster tiles kept in a cache on the server's disk, and Cache-Control and ETag so the browser keeps them too.",
+    "source": "RasterTiles/CacheTilesController",
+    "preicon": "fas fa-hdd",
+    "group": "Your Data as Raster Tiles"
+  },
+  {
+    "id": "tile-hooks",
+    "title": "Tile Hooks",
+    "description": "Stamp each server-drawn tile from the overlay's Drawing and Drawn events, and see what a failing layer does under each DrawingExceptionMode.",
+    "source": "RasterTiles/TileHooksController",
+    "preicon": "fas fa-stamp",
+    "group": "Your Data as Raster Tiles"
   },
   {
     "id": "serve-features-as-geojson",
@@ -213,6 +205,14 @@
     "description": "Shapes drawn in the browser, written to a shapefile in one transaction on the server.",
     "source": "ComputedOnTheServer/EditAndSaveController",
     "preicon": "fas fa-pencil-alt",
+    "group": "Computed on the Server"
+  },
+  {
+    "id": "export-and-print",
+    "title": "Export and Print",
+    "description": "A sheet laid out on the server with map, title, legend, scale bar and table, as a PNG at 150 or 300 dpi or a vector PDF.",
+    "source": "ComputedOnTheServer/ExportAndPrintController",
+    "preicon": "fas fa-print",
     "group": "Computed on the Server"
   },
   {

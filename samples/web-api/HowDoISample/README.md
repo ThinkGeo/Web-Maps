@@ -32,7 +32,7 @@ The data is always read on the server. What the server answers decides the group
 | Serving Tiles | tiles, and how to serve them | Getting Started, Vector or Raster Tiles, Cache Tiles, Any Client, Migrate a Classic Layer |
 | Your Data as Vector Tiles | vector tiles the browser draws, from data only the server reads | From Files, From Databases, From Tile Archives, From WFS and OGC API Services, From Your Own Data Format, Vector Tiles in Any Projection, Style It in the Browser |
 | Your Data as Raster Tiles | raster tiles it draws itself, and how to size and hook them | From Raster Files, From WMS and WMTS Services, Raster Tiles in Any Projection, Tile Size and HiDPI, Tile Hooks |
-| Computed on the Server | JSON it works out, or a sheet it lays out | Serve Features as GeoJSON, Identify Features, Spatial Queries, Geometry Analysis and Measurement, Isolines, Vehicle Navigation, Nautical Charts, Edit and Save, Export and Print, ThinkGeo Cloud Through Your Server |
+| Computed on the Server | JSON it works out, or a sheet it lays out | Serve Features as GeoJSON, Identify and Query, Geometry Analysis and Measurement, Isolines, Vehicle Navigation, Nautical Charts, Edit and Save, Export and Print, ThinkGeo Cloud Through Your Server |
 
 Start with **Getting Started**: one shapefile served as vector tiles, with the tile route and
 a TileJSON in one short controller.

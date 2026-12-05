@@ -16,33 +16,20 @@
         <div id="map"></div>
         <aside class="panel narrow">
             <h2>Operate on the city limits</h2>
-            <div class="row">
-                <select id="operation">
-                    <option value="buffer">Buffer</option>
-                    <option value="simplify">Simplify</option>
-                    <option value="convex-hull">Convex hull</option>
-                    <option value="envelope">Envelope</option>
-                    <option value="union">Union of both pieces</option>
-                    <option value="intersection">Intersection with the blue area</option>
-                    <option value="difference">Difference from the blue area</option>
-                </select>
-                <label id="amount-box"><input type="number" id="amount" min="10" max="3000" step="50" value="500"> m</label>
-            </div>
+            <label><input type="radio" name="operation" value="buffer" checked> Buffer</label>
+            <label><input type="radio" name="operation" value="simplify"> Simplify</label>
+            <label><input type="radio" name="operation" value="union"> Union of both pieces</label>
+            <label><input type="radio" name="operation" value="intersection"> Intersection with the blue area</label>
+            <label id="amount-box">By <input type="number" id="amount" min="10" max="3000" step="50" value="500"> m</label>
             <div class="status" id="operation-result"></div>
-            <h2 style="margin-top:10px">Measure it right</h2>
-            <div class="row">
-                <button class="btn" data-target="largest-park">Largest park</button>
-                <button class="btn" data-target="longest-trail">Longest trail</button>
-                <button class="btn" data-target="greenland">Greenland</button>
-                <button class="btn" data-target="congo">DR Congo</button>
-            </div>
-            <table class="facts" id="facts" hidden>
-                <caption style="text-align:left"><b id="title"></b> <span id="latitude"></span></caption>
+            <p>The server runs every operation in the data's own state plane feet, where a meter is a meter on the ground.</p>
+            <h2 style="margin-top:10px">Measure it right: Greenland</h2>
+            <table class="facts">
                 <tr><td>Measured in Web Mercator</td><td id="naive"></td></tr>
                 <tr><td>Measured right</td><td id="right"></td></tr>
                 <tr><td>Web Mercator's stretch</td><td id="ratio"></td></tr>
             </table>
-            <p>The server runs every operation in the data's own state plane feet, and measures with the SDK, which measures a shape in the UTM zone around it. Measured in Web Mercator, the projection the map is drawn in, a length grows by 1/cos(latitude) and an area by its square: about right at the equator, 40% too big in Texas, sixteen times too big in Greenland.</p>
+            <p>Measured in Web Mercator, the projection the map is drawn in, an area grows by 1/cos(latitude) squared - so far north, many times too big. The SDK measures a shape in the UTM zone around it, and gets it right.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
@@ -64,7 +51,7 @@
         // Orange is the input, green what the operation made of it, blue the area it pairs with.
         const operate = async () => {
             const mine = ++asked;
-            const name = show('operation').value;
+            const name = document.querySelector('input[name=operation]:checked').value;
             show('amount-box').style.display = name === 'buffer' || name === 'simplify' ? '' : 'none';
             const r = await tg.get(`samples/geometry-analysis/operation?name=${name}&amount=${show('amount').value}`);
             if (mine !== asked) return;
@@ -72,30 +59,17 @@
             map.getSource('region').setData(feature(r.region));
             map.getSource('result').setData(feature(r.result));
             tg.say(show('operation-result'), `The input is ${r.inputArea} km²; the result is ${r.area} km².`);
-            show('facts').hidden = true;
         };
 
-        // One shape measured both ways, drawn alone.
-        const measure = async (target) => {
-            const mine = ++asked;
-            const r = await tg.get(`samples/geometry-analysis/measure?target=${target}`);
-            if (mine !== asked) return;
-            const figure = (value) => `${value.toLocaleString(undefined, { maximumFractionDigits: value < 100 ? 2 : 0 })} ${r.unit}`;
-            map.getSource('input').setData(empty);
-            map.getSource('region').setData(empty);
-            map.getSource('result').setData(feature(r.geometry));
-            show('title').textContent = r.title;
-            show('latitude').textContent = `at ${Math.abs(r.latitude)}°${r.latitude < 0 ? 'S' : 'N'}`;
-            show('naive').textContent = figure(r.onMap);
-            show('right').textContent = figure(r.measured);
-            show('ratio').textContent = `${r.ratio.toFixed(2)}x`;
-            show('facts').hidden = false;
-            tg.fit(map, r.bounds, 20);
-        };
+        // Greenland measured both ways, once.
+        const greenland = await tg.get('samples/geometry-analysis/measure');
+        const km2 = (value) => `${Math.round(value).toLocaleString()} km²`;
+        show('naive').textContent = km2(greenland.onMap);
+        show('right').textContent = km2(greenland.measured);
+        show('ratio').textContent = `${greenland.ratio.toFixed(1)}x`;
 
-        show('operation').addEventListener('change', () => { operate(); map.easeTo({ center: tg.toLngLat(-10782000, 3911500), zoom: 11 }); });
+        for (const radio of document.querySelectorAll('input[name=operation]')) radio.addEventListener('change', operate);
         show('amount').addEventListener('change', operate);
-        for (const button of document.querySelectorAll('[data-target]')) button.addEventListener('click', () => measure(button.dataset.target));
         operate();
     </script>
 </body>

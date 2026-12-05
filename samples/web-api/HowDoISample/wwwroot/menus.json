@@ -144,17 +144,9 @@
     "group": "Computed on the Server"
   },
   {
-    "id": "identify-features",
-    "title": "Identify Features",
-    "description": "Click the map; the server finds the feature within a pixel tolerance and answers its record.",
-    "source": "ComputedOnTheServer/IdentifyFeaturesController",
-    "preicon": "fas fa-info-circle",
-    "group": "Computed on the Server"
-  },
-  {
     "id": "spatial-queries",
-    "title": "Spatial Queries",
-    "description": "Features found by spatial relation with QueryTools, or by SQL from a fixed list.",
+    "title": "Identify and Query",
+    "description": "Click a parcel and the server answers its record; or find the parcels within a distance, crossing a line, intersecting an area, or by SQL over the table.",
     "source": "ComputedOnTheServer/SpatialQueriesController",
     "preicon": "fas fa-vector-square",
     "group": "Computed on the Server"
@@ -162,7 +154,7 @@
   {
     "id": "geometry-analysis",
     "title": "Geometry Analysis and Measurement",
-    "description": "Buffer, simplify, union, intersect and more on the server, and areas and lengths measured right against Web Mercator.",
+    "description": "Buffer, simplify, union and intersection run on the server, and Greenland's area measured right beside what Web Mercator would say.",
     "source": "ComputedOnTheServer/GeometryAnalysisController",
     "preicon": "fas fa-ruler-combined",
     "group": "Computed on the Server"

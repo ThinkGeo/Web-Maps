@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using ThinkGeo.Core;
@@ -6,10 +5,10 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// Zoning parcels found by their spatial relation to a shape - containing, crossing,
-    /// disjoint, intersecting, overlapping, touching, within, within a distance - with QueryTools
-    /// on the shapefile; or by SQL over its attribute table, from a fixed list of queries. The map
-    /// shows the parcels as vector tiles, and the matches come back as GeoJSON.
+    /// Zoning parcels found on the server: the one under a click, within a few pixels; those
+    /// within a distance of a point, crossing a line or intersecting an area, with QueryTools on
+    /// the shapefile; or by SQL over its attribute table, from a fixed list of queries. The map
+    /// shows the parcels as vector tiles; what is found comes back as GeoJSON with its record.
     /// </summary>
     [ApiController]
     [Route("samples/spatial-queries")]
@@ -17,7 +16,10 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     {
         private const int MaxGeometryLength = 50_000;
 
-        private static readonly string[] Relations = { "containing", "crossing", "disjoint", "intersecting", "overlapping", "touching", "within", "within-distance" };
+        private static readonly string[] Relations = { "crossing", "intersecting", "within-distance" };
+
+        // How near a click has to be, on screen: a finger or a mouse is not exact.
+        private const int TolerancePixels = 8;
 
         // The queries the page offers, by the name it sends. SQL typed by a visitor never reaches
         // the server: only these names do.
@@ -55,6 +57,42 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             vector_layers = new[] { new { id = "zoning" } },
         });
 
+        // The parcel under a click, within the tolerance, with its record and its shape.
+        [HttpGet("identify")]
+        public IActionResult Identify(double lng, double lat, double zoom)
+        {
+            if (!double.IsFinite(lng) || !double.IsFinite(lat) || Math.Abs(lng) > 180 || Math.Abs(lat) > 85) return BadRequest("lng and lat are degrees.");
+            zoom = double.IsFinite(zoom) ? Math.Clamp(zoom, 0, 22) : 0;
+
+            // The tolerance in the map's Web Mercator meters: pixels times the meters one pixel
+            // covers at this zoom. The default zoom levels are on 512-pixel tiles, as MapLibre's are.
+            var scale = MapUtil.GetScale(zoom, new ZoomLevelSet().GetScales());
+            var tolerance = TolerancePixels * MapUtil.GetResolutionFromScale(scale, GeographyUnit.Meter);
+            var click = GeoJson.Point(lng, lat);
+
+            var zoning = Zoning();
+            zoning.Open();
+            Feature nearest;
+            try
+            {
+                nearest = zoning.GetFeaturesWithinDistanceOf(click, GeographyUnit.Meter, DistanceUnit.Meter, tolerance, ReturningColumnsType.AllColumns)
+                    .OrderBy(feature => feature.GetShape().GetDistanceTo(click, GeographyUnit.Meter, DistanceUnit.Meter))
+                    .FirstOrDefault();
+            }
+            finally
+            {
+                zoning.Close();
+            }
+            if (nearest == null) return Ok(new { found = false });
+
+            return Ok(new
+            {
+                found = true,
+                attributes = nearest.ColumnValues.Select(column => new { name = column.Key, value = column.Value.Trim() }),
+                geometry = JsonDocument.Parse(GeoJson.Geometry(nearest.GetShape())).RootElement,
+            });
+        }
+
         /// <summary>What the page posts: a relation by name, and a shape the visitor drew or none.</summary>
         public sealed class RelationQuery
         {
@@ -85,27 +123,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 }
             }
 
-            // Touching is exact - a shared edge, not a near one - so it is asked in the file's own
-            // state plane feet, with no conversion between, and the answer converted out after.
-            if (query.Relation == "touching")
-            {
-                var outward = new ProjectionConverter(2276, 3857);
-                outward.Open();
-                var native = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp"));
-                native.Open();
-                try
-                {
-                    var asked = drawn == null ? FirstParcelEdge(native) : outward.ConvertToInternalProjection(drawn);
-                    var touching = new QueryTools(native).GetFeaturesTouching(asked, ReturningColumnsType.NoColumns);
-                    return Answer(outward.ConvertToExternalProjection(asked), touching.Select(feature => outward.ConvertToExternalProjection(feature)), "touching");
-                }
-                finally
-                {
-                    native.Close();
-                    outward.Close();
-                }
-            }
-
             var shape = drawn ?? Seed(query.Relation);
             var zoning = Zoning();
             zoning.Open();
@@ -115,12 +132,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 switch (query.Relation)
                 {
                     case "crossing": return Answer(shape, tools.GetFeaturesCrossing(shape, ReturningColumnsType.NoColumns), "crossing");
-                    case "disjoint": return Answer(shape, tools.GetFeaturesDisjointed(shape, ReturningColumnsType.NoColumns), "disjoint from");
                     case "intersecting": return Answer(shape, tools.GetFeaturesIntersecting(shape, ReturningColumnsType.NoColumns), "intersecting");
-                    case "overlapping": return Answer(shape, tools.GetFeaturesOverlapping(shape, ReturningColumnsType.NoColumns), "overlapping");
-                    case "within": return Answer(shape, tools.GetFeaturesWithin(shape, ReturningColumnsType.NoColumns), "within");
-                    case "within-distance": return Answer(shape, tools.GetFeaturesWithinDistanceOf(shape, GeographyUnit.Meter, DistanceUnit.Meter, radius, ReturningColumnsType.NoColumns), $"within {radius:0} m of");
-                    default: return Answer(shape, tools.GetFeaturesContaining(shape, ReturningColumnsType.NoColumns), "containing");
+                    default: return Answer(shape, tools.GetFeaturesWithinDistanceOf(shape, GeographyUnit.Meter, DistanceUnit.Meter, radius, ReturningColumnsType.NoColumns), $"within {radius:0} m of");
                 }
             }
             finally
@@ -179,20 +192,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             switch (relation)
             {
                 case "crossing": return new LineShape("LINESTRING(-10774628 3914024,-10776902 3915582,-10778030 3914368,-10778708 3914445)");
-                case "disjoint": return new PolygonShape("POLYGON((-10780418 3915973,-10780428 3913422,-10775737 3913413,-10775612 3915954,-10780418 3915973))");
                 case "intersecting": return new PolygonShape("POLYGON((-10778718 3914865,-10778746 3913709,-10777103 3913766,-10777179 3914942,-10778718 3914865))");
-                case "overlapping": return new PolygonShape("POLYGON((-10779549 3915352,-10777495 3915859,-10776214 3914827,-10776081 3913384,-10777906 3912553,-10779702 3914110,-10779549 3915352))");
-                case "within": return new PolygonShape("POLYGON((-10779148 3916088,-10779960 3913862,-10777189 3911913,-10777179 3915754,-10779148 3916088))");
                 default: return new PointShape(-10779430, 3914970);
             }
-        }
-
-        // One edge of the first parcel, in the file's own plane: a line that touches it exactly.
-        private static LineShape FirstParcelEdge(FeatureSource native)
-        {
-            var parcel = (MultipolygonShape)native.GetAllFeatures(ReturningColumnsType.NoColumns).First().GetShape();
-            var vertices = parcel.Polygons.First().OuterRing.Vertices;
-            return new LineShape(new Collection<Vertex> { vertices[0], vertices[1] });
         }
 
         // Frisco's zoning, stored in Texas state plane feet (EPSG:2276), read in Web Mercator

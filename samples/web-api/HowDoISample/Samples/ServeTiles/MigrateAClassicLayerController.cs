@@ -10,7 +10,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     /// A v14 map moved to v15 without rewriting its styles: five classic FeatureLayers with their
     /// ZoomLevelSet styles are drawn on the server as before, and FeatureLayerTranslator writes the
     /// style.json that draws the same layers from vector tiles in the browser. The page shows the
-    /// two side by side, with what the translator could not carry over.
+    /// two side by side. What the translator cannot carry over it says in its warnings, which the
+    /// style.json keeps in its metadata; for these layers that is the underlined and struck-through
+    /// label text, noted where those styles are made.
     /// </summary>
     [ApiController]
     [Route("samples/migrate-a-classic-layer")]
@@ -138,6 +140,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
             var parks = Layer("Parks.shp", "parks");
             parks.ZoomLevelSet.ZoomLevel01.CustomStyles.Add(AreaStyle.CreateHatchStyle(GeoHatchStyle.DiagonalCross, GeoColor.FromHtml("#5E9E62"), GeoColor.FromArgb(110, 180, 224, 182), GeoColor.FromHtml("#3F7F45")));
+            // Not carried over: style.json has no underlined text, so the translated names are plain.
             parks.ZoomLevelSet.ZoomLevel01.CustomStyles.Add(new TextStyle("NAME", new GeoFont("Arial", 12, DrawingFontStyles.Bold | DrawingFontStyles.Underline), new GeoSolidBrush(GeoColors.DarkGreen)) { HaloPen = new GeoPen(GeoColors.White, 2) });
             parks.ZoomLevelSet.ZoomLevel01.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
 
@@ -149,11 +152,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             GeoPen Road(GeoColor color, float width) => new GeoPen(color, width) { StartCap = DrawingLineCap.Round, EndCap = DrawingLineCap.Round };
             streets.ZoomLevelSet.ZoomLevel01.CustomStyles.Add(new LineStyle(Road(GeoColors.DimGray, 6), Road(GeoColors.WhiteSmoke, 4)));
             streets.ZoomLevelSet.ZoomLevel01.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
+            // Not carried over: style.json has no struck-through text, so the translated names are plain.
             streets.ZoomLevelSet.ZoomLevel17.CustomStyles.Add(new TextStyle("FULL_NAME", new GeoFont("Arial", 11, DrawingFontStyles.Bold | DrawingFontStyles.Strikeout), new GeoSolidBrush(GeoColors.MidnightBlue)) { HaloPen = new GeoPen(GeoColors.White, 2) });
             streets.ZoomLevelSet.ZoomLevel17.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
 
             var schools = Layer("Schools.shp", "schools");
             schools.ZoomLevelSet.ZoomLevel15.CustomStyles.Add(new PointStyle(PointSymbolType.Star, 14, new GeoSolidBrush(GeoColor.FromHtml("#F5B301")), new GeoPen(GeoColor.FromHtml("#8A5A00"), 1)));
+            // Not carried over: style.json has no underlined text, so the translated names are plain.
             schools.ZoomLevelSet.ZoomLevel15.CustomStyles.Add(new TextStyle("NAME", new GeoFont("Arial", 11, DrawingFontStyles.Bold | DrawingFontStyles.Underline), new GeoSolidBrush(GeoColor.FromHtml("#8A5A00"))) { TextPlacement = TextPlacement.Lower, YOffsetInPixel = 2, HaloPen = new GeoPen(GeoColors.White, 2) });
             schools.ZoomLevelSet.ZoomLevel15.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
 

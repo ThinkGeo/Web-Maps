@@ -28,10 +28,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // one per client, so a key can be withdrawn on its own.
         private const string ApiKey = "frisco-sample-key";
 
-        private static readonly Lazy<VectorTileOverlay> Parks = new Lazy<VectorTileOverlay>(() =>
+        // Frisco's zoning, parks and streets, the same as Getting Started serves.
+        private static readonly Lazy<VectorTileOverlay> Frisco = new Lazy<VectorTileOverlay>(() =>
         {
             var tileSource = new FeatureSourceVectorTileSource();
-            tileSource.FeatureSources.Add("parks", new ShapeFileFeatureSource(SampleData.Path("Shapefile/Parks.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) });
+            tileSource.FeatureSources.Add("zoning", Shapefile("Zoning.shp"));
+            tileSource.FeatureSources.Add("parks", Shapefile("Parks.shp"));
+            tileSource.FeatureSources.Add("streets", Shapefile("Streets.shp"));
             return new VectorTileOverlay(tileSource);
         });
 
@@ -49,7 +52,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 tilejson = "3.0.0",
                 tiles = new[] { $"{site}/samples/protect-your-tiles/tiles/{{z}}/{{x}}/{{y}}.mvt?key={Uri.EscapeDataString(key)}" },
                 maxzoom = MaxZoom,
-                vector_layers = new[] { new { id = "parks" } },
+                vector_layers = new[] { new { id = "zoning" }, new { id = "parks" }, new { id = "streets" } },
             });
         }
 
@@ -59,12 +62,17 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             if (!IsValid(KeyOf(key))) return Unauthorized();
             if (z < 0 || z > MaxZoom || x < 0 || y < 0 || x >= (1L << z) || y >= (1L << z)) return BadRequest();
 
-            var tile = await Parks.Value.GetTileAsync(z, x, y, cancellationToken);
+            var tile = await Frisco.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
             Response.Headers.ContentEncoding = "gzip";
             return File(tile, "application/vnd.mapbox-vector-tile");
         }
+
+        // One of Frisco's shapefiles, read in Texas state plane feet (EPSG:2276) and cut in Web
+        // Mercator meters (EPSG:3857).
+        private static ShapeFileFeatureSource Shapefile(string name) =>
+            new ShapeFileFeatureSource(SampleData.Path("Shapefile/" + name)) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
 
         // The key from the query string, or else from the X-Api-Key header.
         private string KeyOf(string key) => key ?? Request.Headers["X-Api-Key"].ToString();

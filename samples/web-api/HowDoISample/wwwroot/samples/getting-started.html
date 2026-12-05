@@ -14,25 +14,43 @@
             <h2>What the server answers</h2>
             <p>The page gives the map one address, a TileJSON:</p>
             <p><a id="tilejson" target="_blank"></a></p>
-            <p>A TileJSON is a short description of the tiles, not the tiles themselves: the address to fetch each tile from, and the area they cover. The map reads it, then asks for the tiles at that address one by one as you pan and zoom. The server cuts each tile from a shapefile.</p>
+            <p>A TileJSON is a short description of the tiles, not the tiles themselves: the address to fetch each tile from, and the area they cover. The map reads it, then asks for the tiles at that address one by one as you pan and zoom. The server cuts each tile from three shapefiles - zoning, parks and streets - and everything on the map comes from them.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const map = tg.createMap();
+        // No basemap: what the map shows is only what this server serves.
+        const map = tg.createMap({ basemap: null, background: '#EAE8E2' });
         await tg.ready(map);
 
         // One address: the server's TileJSON says where to fetch the tiles and what they cover.
         const tilejson = `${tg.root}samples/getting-started/tiles.json`;
-        map.addSource('parks', { type: 'vector', url: tilejson });
+        map.addSource('frisco', { type: 'vector', url: tilejson });
         map.addLayer({
-            id: 'parks', type: 'fill', source: 'parks', 'source-layer': 'parks',
-            paint: { 'fill-color': 'rgba(60,160,80,0.45)', 'fill-outline-color': '#2E7D32' },
+            id: 'zoning', type: 'fill', source: 'frisco', 'source-layer': 'zoning',
+            paint: { 'fill-color': ['match', ['get', 'ZONING'], 'C-1', '#F2C9B4', 'I', '#CBC3D8', 'AG', '#D7E3BE', '#E9E4DA'] },
+        });
+        map.addLayer({
+            id: 'parks', type: 'fill', source: 'frisco', 'source-layer': 'parks',
+            paint: { 'fill-color': 'rgba(76,175,80,0.6)', 'fill-outline-color': '#2E7D32' },
+        });
+        map.addLayer({
+            id: 'streets-casing', type: 'line', source: 'frisco', 'source-layer': 'streets',
+            paint: { 'line-color': 'dimgray', 'line-width': ['step', ['zoom'], 4, 14, 7] },
+        });
+        map.addLayer({
+            id: 'streets', type: 'line', source: 'frisco', 'source-layer': 'streets',
+            paint: { 'line-color': 'white', 'line-width': ['step', ['zoom'], 2, 14, 5] },
+        });
+        map.addLayer({
+            id: 'street-names', type: 'symbol', source: 'frisco', 'source-layer': 'streets', minzoom: 14,
+            layout: { 'text-field': ['get', 'FULL_NAME'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line' },
+            paint: { 'text-color': 'black', 'text-halo-color': 'white', 'text-halo-width': 2 },
         });
 
-        // Open the map on the parks, from the bounds in the same TileJSON.
+        // Open the map on the data, from the bounds in the same TileJSON.
         const { bounds } = await (await fetch(tilejson)).json();
         map.fitBounds(bounds, { padding: 40, duration: 0 });
 

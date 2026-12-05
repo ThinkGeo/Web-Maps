@@ -11,13 +11,8 @@
         .half { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         .half .title { padding: 4px 8px; font-weight: 600; background: #f6f6f4; border-bottom: 1px solid #ccc; }
         .half .map { flex: 1; min-height: 0; }
-        .bottom { display: flex; height: 200px; border-top: 1px solid #ccc; background: #f6f6f4; }
-        #json { flex: 1; min-width: 0; font: 11px Consolas, monospace; padding: 6px 8px; border: 0; resize: none; white-space: pre; background: #fbfbf9; }
-        #warnings { width: 420px; padding: 6px 8px; border-left: 1px solid #ccc; overflow: auto; }
         @media (max-width: 760px) {
             .maps { flex-direction: column; }
-            .bottom { flex-direction: column; height: 40%; }
-            #warnings { width: auto; border-left: 0; border-top: 1px solid #ccc; }
         }
     </style>
 </head>
@@ -26,10 +21,6 @@
         <div class="maps">
             <div class="half"><div class="title">Classic layers, drawn on the server</div><div class="map" id="classic"></div></div>
             <div class="half" style="border-left:1px solid #ccc"><div class="title">The translated style.json, drawn in the browser</div><div class="map" id="translated"></div></div>
-        </div>
-        <div class="bottom">
-            <textarea id="json" readonly spellcheck="false"></textarea>
-            <div id="warnings"></div>
         </div>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
@@ -51,12 +42,7 @@
             const image = await translated.loadImage(`${tg.root}samples/migrate-a-classic-layer/images/${encodeURIComponent(id)}.png`);
             if (!translated.hasImage(id)) translated.addImage(id, image.data);
         });
-        translated.setStyle(tg.normalizeStyle(JSON.parse(JSON.stringify(style))));
-
-        document.getElementById('json').value = JSON.stringify(style, null, 2);
-        const warnings = style.metadata.warnings;
-        document.getElementById('warnings').innerHTML = `<b>${warnings.length ? 'Not carried over' : 'Every style has an equivalent; nothing was left out.'}</b>`
-            + warnings.map(w => `<div style="margin-top:4px;color:#8a3b00">${w.replace(/</g, '&lt;')}</div>`).join('');
+        translated.setStyle(tg.normalizeStyle(style));
 
         // Pan or zoom one map and the other follows.
         let syncing = false;

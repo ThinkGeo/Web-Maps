@@ -184,14 +184,6 @@
     "group": "Computed on the Server"
   },
   {
-    "id": "validate-topology",
-    "title": "Validate Topology",
-    "description": "25 topology rules checked by TopologyValidator on the server, each with the shapes that break it.",
-    "source": "ComputedOnTheServer/ValidateTopologyController",
-    "preicon": "fas fa-check-double",
-    "group": "Computed on the Server"
-  },
-  {
     "id": "isolines",
     "title": "Isolines",
     "description": "Contour lines interpolated on the server from scattered readings.",

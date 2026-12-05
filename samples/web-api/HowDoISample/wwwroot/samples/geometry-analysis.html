@@ -37,7 +37,15 @@
         map.addLayer({ id: 'result-line', type: 'line', source: 'result', paint: { 'line-color': '#006400', 'line-width': 2.5 } });
         const show = (id) => document.getElementById(id);
         const feature = (geometry) => geometry ? { type: 'Feature', geometry, properties: {} } : empty;
-        let asked = 0;
+        let asked = 0, framed = false;
+
+        // The map opens on the first result - the buffered city limits - in the middle of it,
+        // and stays where it is after that, so the operations can be compared.
+        const frame = (geometry) => {
+            const points = JSON.stringify(geometry.coordinates).match(/-?\d+(\.\d+)?(e-?\d+)?/g).map(Number);
+            const lngs = points.filter((_, i) => i % 2 === 0), lats = points.filter((_, i) => i % 2 === 1);
+            map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 40, duration: 0 });
+        };
 
         // Orange is the input, green what the operation made of it, blue the area it pairs with.
         const operate = async () => {
@@ -49,6 +57,7 @@
             map.getSource('input').setData(r.input);
             map.getSource('region').setData(feature(r.region));
             map.getSource('result').setData(feature(r.result));
+            if (!framed && r.result) { framed = true; frame(r.result); }
             tg.say(show('operation-result'), `The input is ${r.inputArea} km²; the result is ${r.area} km².`);
         };
 

@@ -122,7 +122,7 @@
   {
     "id": "any-projection",
     "title": "Any Projection",
-    "description": "Aerial imagery and a GeoTIFF warped on the server into Robinson, Mollweide and other projections.",
+    "description": "The world's countries projected on the server into Robinson, Mollweide or a regional projection and drawn by the browser as vectors; aerial imagery and a GeoTIFF warped into tiles in the same projections.",
     "source": "RasterTiles/AnyProjectionController",
     "preicon": "fas fa-globe",
     "group": "Your Data as Raster Tiles"

@@ -1,14 +1,19 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using ThinkGeo.Core;
 
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// The world drawn in Robinson, Mollweide or any other projection, on the server. Raster data
-    /// comes in one projection - ThinkGeo Cloud's aerial tiles in Web Mercator, a GeoTIFF in
-    /// WGS84 - and a GdalProjectionConverter on the layer warps it into the projection asked for
-    /// as it is drawn. The tiles are cut on a grid laid over that projection's own world, which
-    /// this controller also describes, so the browser's map can be set up in the same projection.
+    /// The world in Robinson, Mollweide or any other projection, projected on the server. Vector
+    /// data - the world's countries, in latitude and longitude - is projected by a
+    /// GdalProjectionConverter and answered as GeoJSON in the projection's meters, which the
+    /// browser draws as it comes. Raster data - ThinkGeo Cloud's aerial tiles in Web Mercator, a
+    /// GeoTIFF in WGS84 - can only be warped into a picture, so the server draws it into tiles
+    /// cut on a grid laid over the projection's own world, which this controller also describes.
+    /// Either way the browser's map is set up in the same projection and converts nothing.
     /// </summary>
     [ApiController]
     [Route("samples/any-projection")]
@@ -18,16 +23,16 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private const int MaxZoom = 8;
 
         // The projections offered, as proj strings; null is the tiles' own Web Mercator. Any
-        // projection GDAL knows can be added the same way.
-        private static readonly Dictionary<string, (string Name, string Proj4)> Projections = new Dictionary<string, (string, string)>
+        // projection GDAL knows can be added the same way. Each has the area of the world, in
+        // degrees, its vector data is cut to: all of it for the world projections, the latitudes
+        // Web Mercator can show, and North America for the US National Atlas - far from its
+        // center a regional projection folds the world over on itself.
+        private static readonly Dictionary<string, (string Name, string Proj4, RectangleShape Area)> Projections = new Dictionary<string, (string, string, RectangleShape)>
         {
-            ["spherical-mercator"] = ("Spherical Mercator", null),
-            ["us-national-atlas"] = ("US National Atlas Equal Area", "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +a=6370997 +b=6370997 +units=m +no_defs"),
-            ["robinson"] = ("Robinson", "+proj=robin +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"),
-            ["mollweide"] = ("Mollweide", "+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"),
-            ["equal-earth"] = ("Equal Earth", "+proj=eqearth +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"),
-            ["cylindrical-equal-area"] = ("Equal Area - Cylindrical", "+proj=cea +lon_0=0 +lat_ts=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"),
-            ["sinusoidal"] = ("Equal Area - Sinusoidal", "+proj=sinu +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"),
+            ["spherical-mercator"] = ("Spherical Mercator", null, new RectangleShape(-180, 85, 180, -85)),
+            ["robinson"] = ("Robinson", "+proj=robin +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs", new RectangleShape(-180, 90, 180, -90)),
+            ["mollweide"] = ("Mollweide", "+proj=moll +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs", new RectangleShape(-180, 90, 180, -90)),
+            ["us-national-atlas"] = ("US National Atlas Equal Area", "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +a=6370997 +b=6370997 +units=m +no_defs", new RectangleShape(-170, 80, -50, 10)),
         };
 
         private static readonly string[] Sources = { "aerial", "geotiff" };
@@ -37,6 +42,10 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static readonly Dictionary<string, Lazy<LayerOverlay>> Overlays = Projections.Keys
             .SelectMany(projection => Sources.Select(source => (projection, source)))
             .ToDictionary(pair => pair.projection + "/" + pair.source, pair => new Lazy<LayerOverlay>(() => NewOverlay(pair.source, Projections[pair.projection].Proj4)));
+
+        // The vector data of each projection, projected and gzipped once.
+        private static readonly Dictionary<string, Lazy<byte[]>> Vectors = Projections
+            .ToDictionary(pair => pair.Key, pair => new Lazy<byte[]>(() => Gzip(VectorOf(pair.Value.Proj4, pair.Value.Area))));
 
         // The tile grid of each projection, worked out once.
         private static readonly Dictionary<string, Lazy<RectangleShape>> Grids = Projections
@@ -63,6 +72,17 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 resolutions = Enumerable.Range(0, MaxZoom + 1).Select(zoom => square.Width / TileSize / Math.Pow(2, zoom)),
                 tileSize = TileSize,
             });
+        }
+
+        // The world as vector data in a projection: the countries, a graticule every 30 degrees,
+        // the outline of the area shown, and a point inside each country to hang its name on - all
+        // in the projection's meters, ready to draw.
+        [HttpGet("{projection}/vector.json")]
+        public IActionResult GetVector(string projection)
+        {
+            if (!Vectors.TryGetValue(projection, out var vector)) return NotFound();
+            Response.Headers.ContentEncoding = "gzip";
+            return File(vector.Value, "application/json");
         }
 
         // One tile of the world in a projection, drawn by that projection's overlay at the
@@ -99,6 +119,86 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             geotiff.ImageSource.ProjectionConverter = proj4 == null ? new GdalProjectionConverter(4326, 3857) : new GdalProjectionConverter(4326, proj4);
             return new LayerOverlay(new[] { geotiff });
         }
+
+        private static string VectorOf(string proj4, RectangleShape area)
+        {
+            var converter = proj4 == null ? new GdalProjectionConverter(4326, 3857) : new GdalProjectionConverter(4326, proj4);
+            converter.Open();
+            try
+            {
+                // Each country cut to the area and simplified to a tenth of a degree, which the
+                // world at this size cannot tell apart, before it is projected.
+                var countries = new List<Feature>();
+                var labels = new List<Feature>();
+                var source = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Countries02.shp"));
+                source.Open();
+                foreach (var country in source.GetFeaturesInsideBoundingBox(area, new[] { "CNTRY_NAME", "COLOR_MAP" }))
+                {
+                    if (country.GetShape() is not AreaBaseShape shape) continue;
+                    var inside = shape.GetIntersection(area);
+                    if (inside == null || inside.Polygons.Count == 0) continue;
+                    // An island smaller than the tolerance simplifies to nothing, and stays as it is.
+                    var simple = inside.Simplify(0.1, SimplificationType.DouglasPeucker);
+                    var projected = (MultipolygonShape)converter.ConvertToExternalProjection(simple == null || simple.Polygons.Count == 0 ? inside : simple);
+                    if (projected.Polygons.Count == 0) continue;
+
+                    var name = country.ColumnValues["CNTRY_NAME"];
+                    countries.Add(new Feature(projected, new Dictionary<string, string> { ["name"] = name, ["color"] = country.ColumnValues["COLOR_MAP"] }));
+
+                    // The name goes inside the country's largest part, found on the country as it
+                    // was read - simplifying can leave a part crossing itself - and only that point
+                    // projected. Its size goes with it, so the browser can leave the names of small
+                    // countries for when it zooms in.
+                    var largest = inside.Polygons.OrderByDescending(polygon => polygon.GetArea(GeographyUnit.DecimalDegree, AreaUnit.SquareMeters)).First();
+                    var center = largest.GetCenterPoint();
+                    var point = largest.Contains(center) ? center : largest.GetClosestPointTo(center, GeographyUnit.DecimalDegree);
+                    var size = Math.Sqrt(((AreaBaseShape)converter.ConvertToExternalProjection(largest)).GetArea(GeographyUnit.Meter, AreaUnit.SquareMeters));
+                    labels.Add(new Feature(converter.ConvertToExternalProjection(point), new Dictionary<string, string> { ["name"] = name, ["size"] = size.ToString("0", CultureInfo.InvariantCulture) }));
+                }
+                source.Close();
+
+                // Meridians and parallels every 30 degrees, a point a degree, so they bend as the
+                // projection bends them; and the edge of the area, the same way.
+                var graticule = new List<Feature>();
+                for (var lon = Math.Ceiling(area.MinX / 30) * 30; lon <= area.MaxX; lon += 30)
+                    graticule.Add(new Feature(converter.ConvertToExternalProjection(Line(lon, area.MinY, lon, area.MaxY))));
+                for (var lat = Math.Ceiling(area.MinY / 30) * 30; lat <= area.MaxY; lat += 30)
+                    graticule.Add(new Feature(converter.ConvertToExternalProjection(Line(area.MinX, lat, area.MaxX, lat))));
+                var edge = new RingShape(Line(area.MinX, area.MinY, area.MinX, area.MaxY).Vertices
+                    .Concat(Line(area.MinX, area.MaxY, area.MaxX, area.MaxY).Vertices)
+                    .Concat(Line(area.MaxX, area.MaxY, area.MaxX, area.MinY).Vertices)
+                    .Concat(Line(area.MaxX, area.MinY, area.MinX, area.MinY).Vertices));
+                var outline = new Feature(converter.ConvertToExternalProjection(new PolygonShape(edge)));
+
+                // To the meter, which is plenty for the world and a third of the text.
+                var json = $"{{\"countries\":{Collection(countries)},\"labels\":{Collection(labels)},\"graticule\":{Collection(graticule)},\"outline\":{Collection(new[] { outline })}}}";
+                return Regex.Replace(json, @"(-?\d+)\.\d+", "$1");
+            }
+            finally
+            {
+                converter.Close();
+            }
+        }
+
+        private static byte[] Gzip(string text)
+        {
+            using var zipped = new MemoryStream();
+            using (var gzip = new GZipStream(zipped, CompressionLevel.Optimal))
+            {
+                gzip.Write(System.Text.Encoding.UTF8.GetBytes(text));
+            }
+            return zipped.ToArray();
+        }
+
+        // A line from one point to another in degrees, a point every degree of the way.
+        private static LineShape Line(double fromLon, double fromLat, double toLon, double toLat)
+        {
+            var steps = (int)Math.Ceiling(Math.Max(Math.Abs(toLon - fromLon), Math.Abs(toLat - fromLat)));
+            return new LineShape(Enumerable.Range(0, steps + 1).Select(i => new Vertex(fromLon + (toLon - fromLon) * i / steps, fromLat + (toLat - fromLat) * i / steps)));
+        }
+
+        private static string Collection(IEnumerable<Feature> features) =>
+            "{\"type\":\"FeatureCollection\",\"features\":[" + string.Join(",", features.Select(feature => feature.GetGeoJson())) + "]}";
 
         // The square around the world in a projection. The world's bounds there are found by
         // putting a lattice of points, one every degree, through the projection: in an azimuthal

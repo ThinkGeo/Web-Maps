@@ -1,4 +1,4 @@
 # WebAPI Samples
 
-The samples for ThinkGeo Web Maps for WebAPI. They are in [HowDoISample](HowDoISample): 27
+The samples for ThinkGeo Web Maps for WebAPI. They are in [HowDoISample](HowDoISample): 26
 samples, each one ASP.NET Core controller showing what the server does with ThinkGeo.

@@ -4,7 +4,7 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// The smallest map a Web API serves: three shapefiles - zoning, parks and streets - cut into
+    /// The smallest map a Web API serves: four shapefiles - zoning, parks, streets and hotels - cut into
     /// vector tiles on the server as the browser asks for them. Everything the server needs is in
     /// this controller - the overlay, the tile route, and the TileJSON that tells the browser
     /// where the tiles are.
@@ -23,6 +23,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             tileSource.FeatureSources.Add("zoning", Shapefile("Zoning.shp"));
             tileSource.FeatureSources.Add("parks", Shapefile("Parks.shp"));
             tileSource.FeatureSources.Add("streets", Shapefile("Streets.shp"));
+            tileSource.FeatureSources.Add("hotels", Shapefile("Hotels.shp"));
             return new VectorTileOverlay(tileSource);
         });
 
@@ -59,7 +60,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 tilejson = "3.0.0",
                 tiles = new[] { site + "/samples/getting-started/tiles/{z}/{x}/{y}.mvt" },
                 bounds = new[] { degrees.LowerLeftPoint.X, degrees.LowerLeftPoint.Y, degrees.UpperRightPoint.X, degrees.UpperRightPoint.Y },
-                vector_layers = new[] { new { id = "zoning" }, new { id = "parks" }, new { id = "streets" } },
+                vector_layers = new[] { new { id = "zoning" }, new { id = "parks" }, new { id = "streets" }, new { id = "hotels" } },
             });
         }
 

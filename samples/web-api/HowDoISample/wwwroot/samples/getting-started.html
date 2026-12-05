@@ -14,15 +14,16 @@
             <h2>What the server answers</h2>
             <p>The page gives the map one address, a TileJSON:</p>
             <p><a id="tilejson" target="_blank"></a></p>
-            <p>A TileJSON is a short description of the tiles, not the tiles themselves: the address to fetch each tile from, and the area they cover. The map reads it, then asks for the tiles at that address one by one as you pan and zoom. The server cuts each tile from three shapefiles - zoning, parks and streets - and everything on the map comes from them.</p>
+            <p>A TileJSON is a short description of the tiles, not the tiles themselves: the address to fetch each tile from, and the area they cover. The map reads it, then asks for the tiles at that address one by one as you pan and zoom. The server cuts each tile from four shapefiles - zoning and parks, streets, hotels - and everything on the map comes from them.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        // No basemap: what the map shows is only what this server serves.
-        const map = tg.createMap({ basemap: null, background: '#EAE8E2' });
+        // No basemap: what the map shows is only what this server serves. The map opens on
+        // central Frisco, near enough for the names.
+        const map = tg.createMap({ center: [-10777290, 3908740], zoom: 15, basemap: null, background: '#EAE8E2' });
         await tg.ready(map);
 
         // One address: the server's TileJSON says where to fetch the tiles and what they cover.
@@ -45,14 +46,24 @@
             paint: { 'line-color': 'white', 'line-width': ['step', ['zoom'], 2, 14, 5] },
         });
         map.addLayer({
+            id: 'hotels', type: 'circle', source: 'frisco', 'source-layer': 'hotels',
+            paint: { 'circle-radius': 5, 'circle-color': '#E07B22', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 },
+        });
+        map.addLayer({
             id: 'street-names', type: 'symbol', source: 'frisco', 'source-layer': 'streets', minzoom: 14,
             layout: { 'text-field': ['get', 'FULL_NAME'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line' },
             paint: { 'text-color': 'black', 'text-halo-color': 'white', 'text-halo-width': 2 },
         });
-
-        // Open the map on the data, from the bounds in the same TileJSON.
-        const { bounds } = await (await fetch(tilejson)).json();
-        map.fitBounds(bounds, { padding: 40, duration: 0 });
+        map.addLayer({
+            id: 'park-names', type: 'symbol', source: 'frisco', 'source-layer': 'parks', minzoom: 14,
+            layout: { 'text-field': ['get', 'NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 12 },
+            paint: { 'text-color': '#1B5E20', 'text-halo-color': 'white', 'text-halo-width': 1.5 },
+        });
+        map.addLayer({
+            id: 'hotel-names', type: 'symbol', source: 'frisco', 'source-layer': 'hotels', minzoom: 14,
+            layout: { 'text-field': ['get', 'NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 0.7], 'text-anchor': 'top' },
+            paint: { 'text-color': '#9A4A00', 'text-halo-color': 'white', 'text-halo-width': 1.5 },
+        });
 
         const link = document.getElementById('tilejson');
         link.href = link.textContent = tilejson;

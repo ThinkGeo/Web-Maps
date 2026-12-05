@@ -16,14 +16,6 @@
     "group": "Serving Tiles"
   },
   {
-    "id": "protect-your-tiles",
-    "title": "Protect Your Tiles",
-    "description": "A tile route that answers 401 without the right key, in the query string or a header.",
-    "source": "ServeTiles/ProtectYourTilesController",
-    "preicon": "fas fa-key",
-    "group": "Serving Tiles"
-  },
-  {
     "id": "any-client",
     "title": "Any Client",
     "description": "The same server under MapLibre, Leaflet and OpenLayers.",

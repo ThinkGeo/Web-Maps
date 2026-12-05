@@ -80,6 +80,14 @@
     "group": "Your Data as Vector Tiles"
   },
   {
+    "id": "vector-tiles-in-any-projection",
+    "title": "Vector Tiles in Any Projection",
+    "description": "The world's countries projected on the server into Robinson, Mollweide or a regional projection, and sent as vector tiles on that projection's own grid, or as one GeoJSON.",
+    "source": "VectorTiles/VectorTilesInAnyProjectionController",
+    "preicon": "fas fa-globe",
+    "group": "Your Data as Vector Tiles"
+  },
+  {
     "id": "style-in-the-browser",
     "title": "Style It in the Browser",
     "description": "The same Frisco data drawn plain, coloured by value and sized by class breaks - each a set of style.json layers the browser applies to the server's vector tiles.",
@@ -104,10 +112,10 @@
     "group": "Your Data as Raster Tiles"
   },
   {
-    "id": "any-projection",
-    "title": "Any Projection",
-    "description": "The world's countries projected on the server into Robinson, Mollweide or a regional projection and drawn by the browser as vectors; aerial imagery and a GeoTIFF warped into tiles in the same projections.",
-    "source": "RasterTiles/AnyProjectionController",
+    "id": "raster-tiles-in-any-projection",
+    "title": "Raster Tiles in Any Projection",
+    "description": "A world GeoTIFF warped on the server into Robinson, Mollweide or a regional projection, as tiles on that projection's own grid.",
+    "source": "RasterTiles/RasterTilesInAnyProjectionController",
     "preicon": "fas fa-globe",
     "group": "Your Data as Raster Tiles"
   },

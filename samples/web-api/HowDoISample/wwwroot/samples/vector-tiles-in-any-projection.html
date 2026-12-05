@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vector Tiles in Any Projection</title>
+    <link rel="stylesheet" href="../lib/ol.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        #map { background: #F4F6F8; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Sent as</h2>
+            <label><input type="radio" name="sent" value="tiles" checked> Vector tiles on the projection's grid</label>
+            <label><input type="radio" name="sent" value="geojson"> One GeoJSON document</label>
+            <h2>Projection</h2>
+            <div id="choices" style="display:flex;flex-direction:column;gap:2px"></div>
+            <p>The server projects the world's countries and sends them either cut into vector tiles on a grid laid over the projection's own world - a tile grid need not be Web Mercator's - or whole, as one GeoJSON document in the projection's meters. Tiles suit data too large to send whole; one document is simpler for data this small. Either way the browser's map is set up in the same projection and converts nothing.</p>
+            <div id="proj" style="margin-top:auto;font:11px Consolas,monospace;color:#444;word-break:break-all"></div>
+        </aside>
+    </div>
+    <script src="../lib/ol.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const base = `${tg.root}samples/vector-tiles-in-any-projection/`;
+        let projection = 'robinson', map = null, asked = 0;
+
+        // The countries take turns through eight soft colours, so neighbours differ. Each tile
+        // carries four layers, which a feature names as its "layer".
+        const colors = ['#F2E6C9', '#DDEBCB', '#F4D8D2', '#D8E4F2', '#E9DDF0', '#F6EDC4', '#D4EEE6', '#EFE1D1'];
+        const countries = colors.map(color => new ol.style.Style({ fill: new ol.style.Fill({ color }), stroke: new ol.style.Stroke({ color: '#8C8170', width: 0.6 }) }));
+        const styles = {
+            outline: new ol.style.Style({ fill: new ol.style.Fill({ color: '#CFE3EE' }), stroke: new ol.style.Stroke({ color: '#7A9BB0', width: 1.2 }) }),
+            graticule: new ol.style.Style({ stroke: new ol.style.Stroke({ color: 'rgba(60,90,120,0.3)', width: 0.8 }) }),
+        };
+        // A country's name shows once the map is near enough for it to fit.
+        const label = (feature, resolution) => +feature.get('size') / resolution < 40 ? null : new ol.style.Style({
+            text: new ol.style.Text({
+                text: feature.get('name'), font: '12px system-ui, sans-serif', fill: new ol.style.Fill({ color: '#3B3B3B' }),
+                stroke: new ol.style.Stroke({ color: 'rgba(255,255,255,0.9)', width: 3 }),
+            }),
+        });
+
+        const show = async () => {
+            const mine = ++asked;
+            const grid = await tg.get(`samples/vector-tiles-in-any-projection/${projection}/grid.json`);
+            if (mine !== asked) return; // a later choice overtook this one
+            document.getElementById('proj').textContent = grid.proj4 || 'EPSG:3857';
+
+            // The projection is only its extent and unit here; the tiles are already in it.
+            const view = new ol.proj.Projection({ code: 'TG:' + projection, units: 'm', extent: grid.extent });
+            const style = (feature) => feature.get('layer') === 'countries' ? countries[(+feature.get('color') || 0) % colors.length] : styles[feature.get('layer')] || null;
+            const names = (feature, resolution) => feature.get('layer') === 'labels' ? label(feature, resolution) : null;
+            let layers;
+            if (document.querySelector('input[name=sent]:checked').value === 'tiles') {
+                // The tiles, on the grid the server cut them on. Each feature names its layer.
+                const tileGrid = new ol.tilegrid.TileGrid({ extent: grid.extent, origin: [grid.extent[0], grid.extent[3]], resolutions: grid.resolutions, tileSize: grid.tileSize });
+                const source = new ol.source.VectorTile({ format: new ol.format.MVT(), url: `${base}${projection}/{z}/{x}/{y}.mvt`, projection: view, tileGrid });
+                layers = [new ol.layer.VectorTile({ source, style }), new ol.layer.VectorTile({ source, declutter: true, style: names })];
+            } else {
+                // The whole world at once, read as it is: its meters are the map's. Each feature is
+                // told its layer, as a tile's are.
+                const world = await tg.get(`samples/vector-tiles-in-any-projection/${projection}/world.json`);
+                if (mine !== asked) return;
+                const features = Object.entries(world).flatMap(([layer, collection]) => new ol.format.GeoJSON().readFeatures(collection).map(f => { f.set('layer', layer); return f; }));
+                const source = new ol.source.Vector({ features });
+                layers = [new ol.layer.Vector({ source, style }), new ol.layer.Vector({ source, declutter: true, style: names })];
+            }
+
+            if (map) map.setTarget(null);
+            map = new ol.Map({ target: 'map', layers, view: new ol.View({ projection: view, extent: grid.extent, maxResolution: grid.resolutions[0] }) });
+            map.getView().fit(grid.view, { padding: [20, 20, 20, 20] });
+            window.map = map;
+        };
+
+        const list = document.getElementById('choices');
+        for (const { id, name } of await tg.get('samples/vector-tiles-in-any-projection/projections')) {
+            const label = document.createElement('label');
+            const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'projection', checked: id === projection });
+            radio.addEventListener('change', () => { projection = id; show(); });
+            label.append(radio, name);
+            list.appendChild(label);
+        }
+        for (const radio of document.querySelectorAll('input[name=sent]')) radio.addEventListener('change', show);
+        show();
+    </script>
+</body>
+</html>

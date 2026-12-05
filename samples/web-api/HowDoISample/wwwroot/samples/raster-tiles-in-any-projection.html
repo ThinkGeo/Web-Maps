@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Raster Tiles in Any Projection</title>
+    <link rel="stylesheet" href="../lib/ol.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        #map { background: #F4F6F8; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Projection</h2>
+            <div id="choices" style="display:flex;flex-direction:column;gap:2px"></div>
+            <p>The picture is <code>Data/GeoTiff/World.tif</code>, the whole world in WGS84. The server warps it into the projection and draws tiles on a grid laid over that projection's world. The browser's map is set up on the same grid, so it lays the tiles down as they come; nothing is converted in the browser.</p>
+            <div id="proj" style="margin-top:auto;font:11px Consolas,monospace;color:#444;word-break:break-all"></div>
+        </aside>
+    </div>
+    <script src="../lib/ol.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const base = `${tg.root}samples/raster-tiles-in-any-projection/`;
+        let projection = 'robinson', map = null, asked = 0;
+
+        const show = async () => {
+            const mine = ++asked;
+            const grid = await tg.get(`samples/raster-tiles-in-any-projection/${projection}/grid.json`);
+            if (mine !== asked) return; // a later choice overtook this one
+            document.getElementById('proj').textContent = grid.proj4 || 'EPSG:3857';
+
+            // The tiles are already in the projection, so the map needs only its extent and
+            // unit, and the grid the tiles were drawn on.
+            const view = new ol.proj.Projection({ code: 'TG:' + projection, units: 'm', extent: grid.extent });
+            const layer = new ol.layer.Tile({ source: new ol.source.XYZ({
+                url: `${base}${projection}/{z}/{x}/{y}.png`, projection: view,
+                tileGrid: new ol.tilegrid.TileGrid({ extent: grid.extent, origin: [grid.extent[0], grid.extent[3]], resolutions: grid.resolutions, tileSize: grid.tileSize }),
+            }) });
+            if (map) map.setTarget(null);
+            map = new ol.Map({ target: 'map', layers: [layer], view: new ol.View({ projection: view, extent: grid.extent, resolutions: grid.resolutions }) });
+            map.getView().fit(grid.extent, { padding: [20, 20, 20, 20] });
+            window.map = map;
+        };
+
+        const list = document.getElementById('choices');
+        for (const { id, name } of await tg.get('samples/raster-tiles-in-any-projection/projections')) {
+            const label = document.createElement('label');
+            const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'projection', checked: id === projection });
+            radio.addEventListener('change', () => { projection = id; show(); });
+            label.append(radio, name);
+            list.appendChild(label);
+        }
+        show();
+    </script>
+</body>
+</html>

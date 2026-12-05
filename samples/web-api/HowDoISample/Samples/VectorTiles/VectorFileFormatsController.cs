@@ -16,7 +16,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // Web Mercator meters: the files stored otherwise carry a ProjectionConverter.
         private static readonly Dictionary<string, Format> Formats = new Dictionary<string, Format>
         {
-            ["shapefile"] = new Format("Shapefile", () => new ShapeFileFeatureSource(SampleData.Path("Shapefile/Hike_Bike.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) }),
+            ["shapefile"] = new Format("Shapefile", () => SampleData.Frisco("Hike_Bike.shp")),
             ["geojson"] = new Format("GeoJSON", () => new GeoJsonFeatureSource(SampleData.Path("GeoJson/pittsburghpacity-designated-historic-districts.geojson")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
             ["kml"] = new Format("KML", () => new KmlGdalFeatureSource(SampleData.Path("Kml/Frisco.kml")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
             ["gpx"] = new Format("GPX", () => new GpxFeatureSource(SampleData.Path("Gpx/Hike_Bike.gpx")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
@@ -40,7 +40,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{format}/tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(string format, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(format, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(format, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
 
             var tile = await overlay.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
@@ -80,9 +80,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 vector_layers = new[] { new { id = "features" } },
             });
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         private sealed record Format(string Name, Func<FeatureSource> Source);
     }

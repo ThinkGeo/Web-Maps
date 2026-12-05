@@ -50,7 +50,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("classic/tiles/{z:int}/{x:long}/{y:long}.png")]
         public async Task<IActionResult> GetClassicTile(int z, long x, long y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest("No such tile.");
+            if (!TileGrid.Contains(z, x, y, 20)) return BadRequest("No such tile.");
             return File(await Classic.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
         }
 
@@ -67,7 +67,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("translated/tiles/{z:int}/{x:long}/{y:long}.mvt")]
         public async Task<IActionResult> GetTranslatedTile(int z, long x, long y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest("No such tile.");
+            if (!TileGrid.Contains(z, x, y, 20)) return BadRequest("No such tile.");
             var tile = await Translated.Value.Tiles.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
@@ -114,8 +114,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             if (!Translated.Value.Style.Images.TryGetImage(id, out var image, out _)) return NotFound();
             return File(image.GetImageBytes(GeoImageFormat.Png), "image/png");
         }
-
-        private static bool IsTile(int z, long x, long y) => z >= 0 && z <= 20 && x >= 0 && y >= 0 && x < 1L << z && y < 1L << z;
 
         private string Site() => $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
 

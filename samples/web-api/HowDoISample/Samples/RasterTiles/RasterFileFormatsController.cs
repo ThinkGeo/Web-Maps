@@ -47,7 +47,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{format}/tiles/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string format, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(format, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(format, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
 
             return File(await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
         }
@@ -85,9 +85,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 bounds = new[] { degrees.LowerLeftPoint.X, degrees.LowerLeftPoint.Y, degrees.UpperRightPoint.X, degrees.UpperRightPoint.Y },
             });
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         // A format: its name, the file the sample reads under Data/, what is in it, and the layer
         // that draws it.

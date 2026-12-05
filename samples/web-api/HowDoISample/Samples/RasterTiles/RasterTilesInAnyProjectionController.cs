@@ -65,7 +65,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         public async Task<IActionResult> GetTile(string projection, int z, int x, int y, CancellationToken cancellationToken)
         {
             if (!Overlays.TryGetValue(projection, out var overlay)) return BadRequest();
-            if (z < 0 || z > MaxZoom || x < 0 || y < 0 || x >= 1 << z || y >= 1 << z) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             // The grid is not Web Mercator's, so the tile's extent is worked out on it here.
             var grid = Grids[projection].Value;

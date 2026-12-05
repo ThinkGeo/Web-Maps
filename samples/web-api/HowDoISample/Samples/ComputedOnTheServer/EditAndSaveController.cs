@@ -34,7 +34,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, string visitor, CancellationToken cancellationToken)
         {
-            if (!IsVisitor(visitor) || !OnGrid(z, x, y)) return BadRequest();
+            if (!IsVisitor(visitor) || !TileGrid.Contains(z, x, y)) return BadRequest();
 
             byte[] tile;
             await Gate.WaitAsync(cancellationToken);
@@ -317,9 +317,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
         // The page makes up its own id: 32 hex digits, which is also a safe file name.
         private static bool IsVisitor(string visitor) => visitor != null && Regex.IsMatch(visitor, "^[0-9a-f]{32}$");
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         public sealed record SaveRequest(string Visitor, List<Change> Changes);
 

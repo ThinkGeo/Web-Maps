@@ -7,13 +7,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI
     {
         public static string Path(string relative) => System.IO.Path.Combine(AppContext.BaseDirectory, "Data", relative.Replace('/', System.IO.Path.DirectorySeparatorChar));
 
-        /// <summary>A picture under wwwroot/images: next to the binaries once published, under the project while developing.</summary>
-        public static string Image(string relative)
-        {
-            var published = System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot", "images", relative.Replace('/', System.IO.Path.DirectorySeparatorChar));
-            return File.Exists(published) ? published : System.IO.Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", relative.Replace('/', System.IO.Path.DirectorySeparatorChar));
-        }
-
         /// <summary>The Frisco shapefiles are in Texas state plane feet; the map is in Web Mercator meters.</summary>
         public static ShapeFileFeatureSource Frisco(string shapefile) =>
             new ShapeFileFeatureSource(Path("Shapefile/" + shapefile)) { ProjectionConverter = new ProjectionConverter(2276, 3857) };

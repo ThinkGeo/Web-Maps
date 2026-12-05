@@ -73,7 +73,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken, double draft = 6.5)
         {
-            if (!OnGrid(z, x, y) || !DraftIsValid(draft)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y) || !DraftIsValid(draft)) return BadRequest();
 
             return File(await Chart(Math.Round(draft * 2) / 2).GetTileImageAsync(z, x, y, cancellationToken), "image/png");
         }
@@ -188,9 +188,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             var kind = chart.GetFeatureDescription(feature)?.ObjectClassName ?? feature.ColumnValues.GetValueOrDefault("OBJCLS", "Object");
             return feature.ColumnValues.TryGetValue("OBJNAM", out var own) && !string.IsNullOrWhiteSpace(own) ? kind + " " + own.Trim() : kind;
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         private sealed record Nearby(string Name, double Distance);
     }

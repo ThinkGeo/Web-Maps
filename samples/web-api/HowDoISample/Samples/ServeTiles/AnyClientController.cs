@@ -51,7 +51,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("streets/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetStreetsTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             return File(await Streets.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
         }
@@ -59,7 +59,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("parks/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetParksTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             var tile = await Parks.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
@@ -79,10 +79,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             parks.Close();
             return Content(GeoJson.Collection(features), "application/geo+json");
         }
-
-        // A tile address on the grid at a zoom this sample serves; anything else is a bad request.
-        private static bool IsTile(int z, int x, int y) =>
-            z >= 0 && z <= MaxZoom && x >= 0 && y >= 0 && x < (1L << z) && y < (1L << z);
 
         private static ShapeFileFeatureSource ParksSource() =>
             new ShapeFileFeatureSource(SampleData.Path("Shapefile/Parks.shp"))

@@ -23,7 +23,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // Where there is data: a tile outside it is not worth drawing.
         private static readonly Lazy<RectangleShape> DataExtent = new Lazy<RectangleShape>(() =>
         {
-            var streets = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Streets.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
+            var streets = SampleData.Frisco("Streets.shp");
             streets.Open();
             var extent = streets.GetBoundingBox();
             streets.Close();
@@ -66,7 +66,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("stamped/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetStampedTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             TileName.Value = $"{z}/{x}/{y}";
             return File(await Stamped.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
@@ -80,7 +80,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("failing/{mode}/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetFailingTile(string mode, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y) || !Enum.TryParse<DrawingExceptionMode>(mode, out var exceptionMode) || !Failing.TryGetValue(exceptionMode, out var overlay)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom) || !Enum.TryParse<DrawingExceptionMode>(mode, out var exceptionMode) || !Failing.TryGetValue(exceptionMode, out var overlay)) return BadRequest();
 
             try
             {
@@ -133,9 +133,5 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             protected override void DrawCore(GeoCanvas canvas, Collection<SimpleCandidate> labelsInAllLayers) =>
                 throw new InvalidOperationException("The database is down.");
         }
-
-        // A tile address on the grid at a zoom this sample serves; anything else is a bad request.
-        private static bool IsTile(int z, int x, int y) =>
-            z >= 0 && z <= MaxZoom && x >= 0 && y >= 0 && x < (1L << z) && y < (1L << z);
     }
 }

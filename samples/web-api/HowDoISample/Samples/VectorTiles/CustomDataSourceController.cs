@@ -26,7 +26,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!OnGrid(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y)) return BadRequest();
 
             var tile = await Route.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
@@ -64,9 +64,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             {
                 ProjectionConverter = new ProjectionConverter(4326, 3857),
             };
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         /// <summary>
         /// A FeatureSource over a CSV of "latitude,longitude" lines. Reading them is the whole

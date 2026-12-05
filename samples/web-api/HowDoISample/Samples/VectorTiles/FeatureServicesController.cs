@@ -50,7 +50,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{service}/tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(string service, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(service, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(service, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
             var entry = Services[service];
             if (z < entry.MinZoom || z > entry.MaxZoom) return NoContent();
 
@@ -87,9 +87,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 vector_layers = new[] { new { id = entry.Layer } },
             });
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         private sealed record Service(string Name, string Layer, int MinZoom, int MaxZoom, double[] Center, Func<AsyncFeatureSource> Source);
     }

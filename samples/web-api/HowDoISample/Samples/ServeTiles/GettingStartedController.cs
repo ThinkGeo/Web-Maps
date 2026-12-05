@@ -33,7 +33,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (z < 0 || z > 22 || x < 0 || y < 0 || x >= 1L << z || y >= 1L << z) return BadRequest();
+            if (!TileGrid.Contains(z, x, y)) return BadRequest();
 
             var tile = await Frisco.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();

@@ -46,7 +46,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{database}/tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(string database, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(database, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(database, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
 
             byte[] tile;
             try
@@ -98,9 +98,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 vector_layers = new[] { new { id = "data" } },
             });
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         private sealed record Database(string Name, Func<FeatureSource> Source);
     }

@@ -27,7 +27,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{size}/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string size, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             switch (size)
             {
@@ -99,9 +99,5 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             overlay.Layers.Add(streets);
             return overlay;
         }
-
-        // A tile address on the grid at a zoom this sample serves; anything else is a bad request.
-        private static bool IsTile(int z, int x, int y) =>
-            z >= 0 && z <= MaxZoom && x >= 0 && y >= 0 && x < (1L << z) && y < (1L << z);
     }
 }

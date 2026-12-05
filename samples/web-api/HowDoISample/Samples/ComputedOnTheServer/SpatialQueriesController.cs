@@ -39,7 +39,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:long}/{y:long}.mvt")]
         public async Task<IActionResult> GetTile(int z, long x, long y, CancellationToken cancellationToken)
         {
-            if (z < 0 || z > 22 || x < 0 || y < 0 || x >= 1L << z || y >= 1L << z) return BadRequest("No such tile.");
+            if (!TileGrid.Contains(z, x, y)) return BadRequest("No such tile.");
             var tile = await Tiles.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
@@ -234,6 +234,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // Frisco's zoning, stored in Texas state plane feet (EPSG:2276), read in Web Mercator
         // meters (EPSG:3857) to match the map.
         private static ShapeFileFeatureSource Zoning() =>
-            new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
+            SampleData.Frisco("Zoning.shp");
     }
 }

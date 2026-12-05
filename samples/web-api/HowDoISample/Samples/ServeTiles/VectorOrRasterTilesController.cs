@@ -23,9 +23,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static readonly Lazy<VectorTileOverlay> Vector = new Lazy<VectorTileOverlay>(() =>
         {
             var tileSource = new FeatureSourceVectorTileSource();
-            tileSource.FeatureSources.Add("zoning", Frisco("Zoning.shp"));
-            tileSource.FeatureSources.Add("parks", Frisco("Parks.shp"));
-            tileSource.FeatureSources.Add("streets", Frisco("Streets.shp"));
+            tileSource.FeatureSources.Add("zoning", SampleData.Frisco("Zoning.shp"));
+            tileSource.FeatureSources.Add("parks", SampleData.Frisco("Parks.shp"));
+            tileSource.FeatureSources.Add("streets", SampleData.Frisco("Streets.shp"));
             return new VectorTileOverlay(tileSource);
         });
 
@@ -70,7 +70,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("vector/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetVectorTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             var tile = await Vector.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
@@ -83,7 +83,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("raster/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetRasterTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!IsTile(z, x, y)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
 
             var png = await Raster.Value.GetTileImageAsync(z, x, y, cancellationToken);
             return File(png, "image/png");
@@ -116,24 +116,12 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // What the data covers, in degrees (west, south, east, north), read once.
         private static readonly Lazy<double[]> Bounds = new Lazy<double[]>(() =>
         {
-            var zoning = Frisco("Zoning.shp");
+            var zoning = SampleData.Frisco("Zoning.shp");
             zoning.Open();
             var extent = zoning.GetBoundingBox();
             zoning.Close();
             var degrees = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(extent);
             return new[] { degrees.LowerLeftPoint.X, degrees.LowerLeftPoint.Y, degrees.UpperRightPoint.X, degrees.UpperRightPoint.Y };
         });
-
-        // A tile address on the grid at a zoom this sample serves; anything else is a bad request.
-        private static bool IsTile(int z, int x, int y) =>
-            z >= 0 && z <= MaxZoom && x >= 0 && y >= 0 && x < (1L << z) && y < (1L << z);
-
-        // Frisco's shapefiles are in Texas state plane feet (EPSG:2276); tiles are in Web
-        // Mercator meters (EPSG:3857), so the source converts as it reads.
-        private static ShapeFileFeatureSource Frisco(string shapefile) =>
-            new ShapeFileFeatureSource(SampleData.Path("Shapefile/" + shapefile))
-            {
-                ProjectionConverter = new ProjectionConverter(2276, 3857),
-            };
     }
 }

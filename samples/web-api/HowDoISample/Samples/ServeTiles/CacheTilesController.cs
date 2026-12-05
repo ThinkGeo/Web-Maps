@@ -81,7 +81,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // ("not-modified").
         private async Task<IActionResult> Serve(int z, int x, int y, string browser, Func<Task<(byte[] Tile, bool Hit)>> make, string contentType)
         {
-            if (!IsTile(z, x, y) || browser == null || !BrowserCaching.TryGetValue(browser, out var cacheControl)) return BadRequest();
+            if (!TileGrid.Contains(z, x, y, MaxZoom) || browser == null || !BrowserCaching.TryGetValue(browser, out var cacheControl)) return BadRequest();
 
             var watch = Stopwatch.StartNew();
             Response.Headers.CacheControl = cacheControl;
@@ -166,13 +166,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static VectorTileOverlay Vector(FileTileCache cache)
         {
             var tileSource = new FeatureSourceVectorTileSource { SourceId = "frisco", VectorTileCache = cache, MaxCachedCutTiles = 0 };
-            tileSource.FeatureSources.Add("zoning", new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) });
-            tileSource.FeatureSources.Add("streets", new ShapeFileFeatureSource(SampleData.Path("Shapefile/Streets.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) });
+            tileSource.FeatureSources.Add("zoning", SampleData.Frisco("Zoning.shp"));
+            tileSource.FeatureSources.Add("streets", SampleData.Frisco("Streets.shp"));
             return new VectorTileOverlay(tileSource);
         }
-
-        // A tile address on the grid at a zoom this sample serves; anything else is a bad request.
-        private static bool IsTile(int z, int x, int y) =>
-            z >= 0 && z <= MaxZoom && x >= 0 && y >= 0 && x < (1L << z) && y < (1L << z);
     }
 }

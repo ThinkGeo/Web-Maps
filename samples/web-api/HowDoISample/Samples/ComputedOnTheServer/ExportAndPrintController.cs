@@ -27,21 +27,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static readonly int[] Resolutions = { 72, 150, 300 };
         private const int MaxPictureSide = 8000;
 
-        // The paper sizes offered, by the names the page sends.
-        private static readonly Dictionary<string, PrinterPageSize> Papers = new Dictionary<string, PrinterPageSize>
-        {
-            ["AnsiA"] = PrinterPageSize.AnsiA,
-            ["AnsiB"] = PrinterPageSize.AnsiB,
-            ["AnsiC"] = PrinterPageSize.AnsiC,
-            ["AnsiD"] = PrinterPageSize.AnsiD,
-            ["AnsiE"] = PrinterPageSize.AnsiE,
-        };
-
-        private static readonly Dictionary<string, PrinterOrientation> Orientations = new Dictionary<string, PrinterOrientation>
-        {
-            ["Landscape"] = PrinterOrientation.Landscape,
-            ["Portrait"] = PrinterOrientation.Portrait,
-        };
+        // The paper sizes and orientations offered, by their PrinterPageSize and PrinterOrientation names.
+        private static readonly string[] Papers = { "AnsiA", "AnsiB", "AnsiC", "AnsiD", "AnsiE" };
+        private static readonly string[] Orientations = { "Landscape", "Portrait" };
 
         // The zoning classes the sheet colours and lists; any other class is drawn in the
         // colour for the rest.
@@ -65,7 +53,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static readonly Lazy<VectorTileOverlay> ZoningTiles = new Lazy<VectorTileOverlay>(() =>
         {
             var tileSource = new FeatureSourceVectorTileSource();
-            tileSource.FeatureSources.Add("zoning", new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) });
+            tileSource.FeatureSources.Add("zoning", SampleData.Frisco("Zoning.shp"));
             return new VectorTileOverlay(tileSource);
         });
 
@@ -93,7 +81,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("zoning/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetZoningTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (z < 0 || z > 22 || x < 0 || y < 0 || x >= 1L << z || y >= 1L << z) return BadRequest();
+            if (!TileGrid.Contains(z, x, y)) return BadRequest();
 
             var tile = await ZoningTiles.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
@@ -162,13 +150,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             sheet = null;
             var degrees = ParseBbox(bbox);
             if (degrees == null) return "bbox is west,south,east,north in degrees.";
-            if (!Papers.TryGetValue(paper ?? "", out var paperSize)) return "paper is one of " + string.Join(", ", Papers.Keys) + ".";
-            if (!Orientations.TryGetValue(orientation ?? "", out var turned)) return "orientation is Landscape or Portrait.";
+            if (!Papers.Contains(paper)) return "paper is one of " + string.Join(", ", Papers) + ".";
+            if (!Orientations.Contains(orientation)) return "orientation is Landscape or Portrait.";
             title = string.IsNullOrWhiteSpace(title) ? "City of Frisco, Texas - Zoning Plan" : title.Trim();
             if (title.Length > MaxTitleLength) return $"title is at most {MaxTitleLength} characters.";
 
             var extent = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(degrees);
-            sheet = new Sheet(extent, paperSize, turned, title);
+            sheet = new Sheet(extent, Enum.Parse<PrinterPageSize>(paper), Enum.Parse<PrinterOrientation>(orientation), title);
             return null;
         }
 
@@ -197,6 +185,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             var paper = paperLayer.GetPosition(PrintingUnit.Inch);
 
             const double margin = 0.45, gap = 0.16, titleHeight = 0.5, legendWidth = 2.1, bottomHeight = 1.5, barHeight = 0.42;
+            var frame = new AreaStyle(new GeoPen(GeoColors.DimGray, 1), new GeoSolidBrush(GeoColors.White));
             var left = paper.MinX + margin;
             var right = paper.MaxX - margin;
             var top = paper.MaxY - margin;
@@ -227,17 +216,14 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             zoning.ZoomLevelSet.ZoomLevel01.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
 
             var layers = new LayerBase[] { Basemap(), zoning };
-            var map = new MapPrinterLayoutAsyncLayer(layers, sheet.Extent, GeographyUnit.Meter)
-            {
-                BackgroundMask = new AreaStyle(new GeoPen(GeoColors.DimGray, 1), new GeoSolidBrush(GeoColors.White)),
-            };
+            var map = new MapPrinterLayoutAsyncLayer(layers, sheet.Extent, GeographyUnit.Meter) { BackgroundMask = frame };
             map.SetPosition(mapRight - left, mapTop - mapBottom, (left + mapRight) / 2, (mapTop + mapBottom) / 2, PrintingUnit.Inch);
             page.Layers.Add(map);
 
             var legend = new LegendPrinterLayoutAsyncLayer
             {
                 Title = new LegendItem { TextStyle = new TextStyle("Zoning", new GeoFont("Arial", 10, DrawingFontStyles.Bold), GeoBrushes.Black) },
-                BackgroundMask = new AreaStyle(new GeoPen(GeoColors.DimGray, 1), new GeoSolidBrush(GeoColors.White)),
+                BackgroundMask = frame,
             };
             foreach (var (code, name, colour) in Classes)
             {
@@ -268,7 +254,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             var notes = new LabelPrinterLayoutAsyncLayer(Notes(), new GeoFont("Arial", 7), new GeoSolidBrush(GeoColors.Black))
             {
                 PrinterWrapMode = PrinterWrapMode.WrapText,
-                BackgroundMask = new AreaStyle(new GeoPen(GeoColors.DimGray, 1), new GeoSolidBrush(GeoColors.White)),
+                BackgroundMask = frame,
             };
             notes.SetPosition(notesWidth, bottomHeight, right - notesWidth / 2, bottom + bottomHeight / 2, PrintingUnit.Inch);
             page.Layers.Add(notes);

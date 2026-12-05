@@ -43,7 +43,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             // The query is in the map's Web Mercator meters; the source converts its state plane
             // feet to them as it reads.
             var extent = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(degrees).GetBoundingBox();
-            var source = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
+            var source = SampleData.Frisco("Zoning.shp");
             source.Open();
             List<Feature> matched;
             try

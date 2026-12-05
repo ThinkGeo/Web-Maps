@@ -51,7 +51,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{service}/tiles/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string service, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(service, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(service, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
 
             try
             {
@@ -79,9 +79,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 bounds = entry.Bounds,
             });
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
         private sealed record Service(string Name, double[] Center, double[] Bounds, Func<AsyncLayer> Layer);
     }

@@ -35,7 +35,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{archive}/tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(string archive, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Archives.TryGetValue(archive, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
+            if (!Archives.TryGetValue(archive, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
 
             var tile = await overlay.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
@@ -95,8 +95,5 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             }
             return Content(style.ToJsonString(), "application/json");
         }
-
-        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
-        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
     }
 }

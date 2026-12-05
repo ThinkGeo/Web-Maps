@@ -130,8 +130,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                     }
                     else if (kind == "RESARE" && shape is AreaBaseShape zone && zone.Contains(here))
                     {
-                        var details = Details(chart, feature);
-                        restricted.Add(details.Length == 0 ? Name(chart, feature) : Name(chart, feature) + " - " + details);
+                        restricted.Add(Restriction(chart, feature));
                     }
                     else if (Aids.Contains(kind) || Hazards.Contains(kind))
                     {
@@ -163,13 +162,19 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static double? Number(Feature feature, string column) =>
             feature.ColumnValues.TryGetValue(column, out var text) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
-        // What a restricted area restricts, and the rule behind it, in the catalogue's words.
-        private static string Details(NauticalChartsFeatureSource chart, Feature feature)
+        // What a restricted area restricts - "Discharging prohibited", "Entry restricted" - in the
+        // catalogue's words for its restriction, or else its category, and the regulation that
+        // says so: "Discharging prohibited - 40 CFR 140".
+        private static string Restriction(NauticalChartsFeatureSource chart, Feature feature)
         {
-            var description = chart.GetFeatureDescription(feature);
-            if (description == null) return "";
-            var told = new[] { "CATREA", "RESTRN", "INFORM" };
-            return string.Join("; ", description.Attributes.Where(attribute => told.Contains(attribute.Acronym) && !string.IsNullOrWhiteSpace(attribute.Value)).Select(attribute => attribute.Name + ": " + attribute.Value));
+            var attributes = chart.GetFeatureDescription(feature)?.Attributes;
+            string Value(string acronym) => attributes?.FirstOrDefault(attribute => attribute.Acronym == acronym)?.Value;
+
+            var what = Value("RESTRN") ?? Value("CATREA") ?? "restricted area";
+            what = char.ToUpperInvariant(what[0]) + what.Substring(1);
+            // The chart's note leads with the regulation, then says where it is published.
+            var rule = Value("INFORM")?.Split(':')[0].Trim();
+            return string.IsNullOrEmpty(rule) ? what : what + " - " + rule;
         }
 
         // The object's class name from the S-57 catalogue - "Light", "Lateral buoy", "Underwater

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Identify and Query</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        #grid table { border-collapse: collapse; font-size: 11px; }
+        #grid th, #grid td { border: 1px solid #ddd; padding: 2px 5px; text-align: left; white-space: nowrap; }
+        #grid th { background: #eee; position: sticky; top: 0; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Find zoning parcels</h2>
+            <div id="relations" style="display:flex;flex-direction:column;gap:2px"></div>
+            <label id="radius-box">Distance <input type="range" id="radius" min="100" max="2000" step="100" value="500"> <span id="radius-value">500</span> m</label>
+            <button class="btn" id="draw"></button>
+            <div id="sql-box"><select id="sql" style="width:100%"><option value="agricultural">Agricultural parcels</option><option value="single-family">Single-family zoning</option><option value="planned-development">In a planned development</option><option value="special-use-permit">With a special use permit</option></select><code id="sql-text" style="display:block;margin-top:4px;font:12px Consolas,monospace"></code></div>
+            <p id="hint"></p>
+            <div id="result" style="font-weight:600"></div>
+            <div id="picked"></div>
+            <div id="grid" style="max-height:220px;overflow:auto"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        // Each way to find parcels by the name the server knows it by, what it is called here,
+        // and what the visitor draws for it.
+        const relations = [
+            ['within-distance', 'Within a distance of a click', null],
+            ['crossing', 'Crossing a line', 'line'],
+            ['intersecting', 'Intersecting an area', 'polygon'],
+            ['sql', 'By SQL over the table', null],
+        ];
+
+        const map = tg.createMap({ center: [-10778500, 3914500], zoom: 14.2 });
+        await tg.ready(map);
+        map.addSource('zoning', { type: 'vector', url: `${tg.root}samples/spatial-queries/tiles.json` });
+        map.addLayer({ id: 'zoning', type: 'fill', source: 'zoning', 'source-layer': 'zoning', paint: { 'fill-color': 'rgba(147,112,219,0.25)', 'fill-outline-color': '#6A4FA3' } });
+        const empty = { type: 'FeatureCollection', features: [] };
+        map.addSource('matches', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'matches', type: 'fill', source: 'matches', paint: { 'fill-color': 'rgba(25,25,112,0.4)' } });
+        map.addLayer({ id: 'matches-line', type: 'line', source: 'matches', paint: { 'line-color': '#191970', 'line-width': 2 } });
+        map.addSource('query', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'query-line', type: 'line', source: 'query', paint: { 'line-color': '#000000', 'line-width': 2 } });
+        map.addLayer({ id: 'query-point', type: 'circle', source: 'query', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#000000', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 } });
+        map.addSource('picked', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'picked', type: 'line', source: 'picked', paint: { 'line-color': '#FF6F00', 'line-width': 4 } });
+
+        const show = (id) => document.getElementById(id);
+        const escape = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        let relation = relations[0], last = null, drawing = null, asked = 0, clicked = 0;
+        // What the draw button says: draw a line or an area, or another one once drawn.
+        const drawLabel = (another) => relation[2] === 'line' ? (another ? 'Draw another line' : 'Draw a line') : (another ? 'Draw another area' : 'Draw an area');
+
+        // A click asks the server what parcel is under it, within a few pixels at the map's zoom:
+        // the parcel is outlined, and its record and its area on the ground go in the panel - in
+        // every mode, as long as no shape is being drawn.
+        const identify = async (e) => {
+            const mine = ++clicked;
+            const r = await tg.get(`samples/spatial-queries/identify?lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom().toFixed(2)}`);
+            if (mine !== clicked) return;
+            map.getSource('picked').setData(r.found ? { type: 'Feature', geometry: r.geometry, properties: {} } : empty);
+            show('picked').innerHTML = '';
+            if (!r.found) return;
+            const rows = r.attributes.map(a => `<tr><td style="color:#666;padding-right:8px">${escape(a.name)}</td><td>${escape(a.value)}</td></tr>`).join('');
+            // The area the server measured on the ground, and what Web Mercator would have said.
+            show('picked').innerHTML = `<h2 style="margin-top:8px">The parcel you clicked</h2><table>${rows}</table>`
+                + `Area: ${r.acres.toLocaleString(undefined, { maximumFractionDigits: 2 })} acres, ${Math.round(r.squareMeters).toLocaleString()} m²<br>`
+                + `<span style="color:#777">Measured in Web Mercator it would be ${Math.round(r.mercatorSquareMeters).toLocaleString()} m², ${Math.round((r.mercatorSquareMeters / r.squareMeters - 1) * 100)}% too large.</span>`;
+        };
+
+        // The relation and the shape go to the server, which runs the query with QueryTools on
+        // the shapefile. Only the answer to the latest question is shown.
+        const run = async (geometry) => {
+            const mine = ++asked;
+            const r = await tg.post('samples/spatial-queries/relation', { relation: relation[0], geometry, radius: +show('radius').value });
+            if (mine !== asked) return;
+            last = r.query;
+            map.getSource('query').setData({ type: 'Feature', geometry: r.query, properties: {} });
+            map.getSource('matches').setData(r.matches);
+            show('result').textContent = r.result;
+        };
+        const sql = async () => {
+            const mine = ++asked;
+            const r = await tg.get('samples/spatial-queries/sql?query=' + show('sql').value);
+            if (mine !== asked) return;
+            show('sql-text').textContent = r.sql;
+            show('grid').innerHTML = `<table><tr>${r.columns.map(c => `<th>${escape(c)}</th>`).join('')}</tr>${r.rows.map(row => `<tr>${row.map(v => `<td>${escape(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+            map.getSource('query').setData(empty);
+            map.getSource('matches').setData(r.matches);
+            show('result').textContent = r.result;
+        };
+
+        map.on('click', (e) => {
+            if (drawing) return;
+            identify(e);
+            if (relation[0] === 'within-distance') run({ type: 'Point', coordinates: [e.lngLat.lng, e.lngLat.lat] });
+        });
+
+        // A line or an area is drawn after the button, and the clicks go back to identifying
+        // once it is finished.
+        show('draw').addEventListener('click', () => {
+            if (drawing) { drawing(); drawing = null; show('draw').textContent = drawLabel(false); return; }
+            show('draw').textContent = 'Cancel';
+            drawing = tg.draw(map, relation[2], (feature) => {
+                drawing = null;
+                show('draw').textContent = drawLabel(true);
+                run(feature.geometry);
+            });
+        });
+
+        const choose = (picked) => {
+            relation = picked;
+            last = null;
+            clicked++;
+            if (drawing) { drawing(); drawing = null; }
+            const [name, , draws] = picked;
+            show('radius-box').style.display = name === 'within-distance' ? '' : 'none';
+            show('draw').style.display = draws ? '' : 'none';
+            show('draw').textContent = drawLabel(false);
+            show('sql-box').style.display = show('grid').style.display = name === 'sql' ? '' : 'none';
+            show('hint').textContent = {
+                'within-distance': 'Click the map: the server finds the parcels within the distance of the click, and the record of the one you clicked.',
+                crossing: 'Draw a line - click its points, then its last point again - and the server finds the parcels it crosses. Click a parcel for its record.',
+                intersecting: 'Draw an area - click its corners, then the first one again - and the server finds the parcels it touches or covers. Click a parcel for its record.',
+                sql: 'Pick a query: the rows are the table, and their FIDs light up the parcels. Click a parcel for its record.',
+            }[name];
+            map.getSource('picked').setData(empty);
+            show('picked').innerHTML = '';
+            map.getSource('query').setData(empty);
+            map.getSource('matches').setData(empty);
+            show('result').textContent = '';
+            if (name === 'sql') sql();
+            else run(null);
+        };
+        show('radius').addEventListener('input', () => { show('radius-value').textContent = show('radius').value; run(last); });
+        show('sql').addEventListener('change', sql);
+        relations.forEach((item, i) => {
+            const label = document.createElement('label');
+            const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'relation', checked: i === 0 });
+            radio.addEventListener('change', () => choose(item));
+            label.append(radio, item[1]);
+            show('relations').appendChild(label);
+        });
+        choose(relations[0]);
+    </script>
+</body>
+</html>

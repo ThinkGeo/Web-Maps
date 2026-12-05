@@ -11,36 +11,58 @@ namespace ThinkGeo.UI.WebApi.HowDoI
     /// </summary>
     public static class GeoJson
     {
-        private static readonly ProjectionConverter ToDegrees = Open(new ProjectionConverter(3857, 4326));
-        private static readonly ProjectionConverter ToMeters = Open(new ProjectionConverter(4326, 3857));
+        // A converter is not safe to use from two threads at once, and every request here runs on
+        // its own; so each conversion opens a converter of its own and closes it afterwards.
+        private static T ToDegrees<T>(Func<ProjectionConverter, T> convert) => WithConverter(3857, 4326, convert);
 
-        private static ProjectionConverter Open(ProjectionConverter converter)
+        private static T ToMeters<T>(Func<ProjectionConverter, T> convert) => WithConverter(4326, 3857, convert);
+
+        private static T WithConverter<T>(int fromSrid, int toSrid, Func<ProjectionConverter, T> convert)
         {
+            var converter = new ProjectionConverter(fromSrid, toSrid);
             converter.Open();
-            return converter;
+            try
+            {
+                return convert(converter);
+            }
+            finally
+            {
+                converter.Close();
+            }
         }
 
         /// <summary>A feature collection, as text.</summary>
         public static string Collection(IEnumerable<Feature> features)
         {
-            var text = new StringBuilder("{\"type\":\"FeatureCollection\",\"features\":[");
-            var first = true;
-            foreach (var feature in features)
+            // One converter for the whole collection rather than one per feature.
+            var toDegrees = new ProjectionConverter(3857, 4326);
+            toDegrees.Open();
+            try
             {
-                if (!first) text.Append(',');
-                first = false;
-                text.Append(One(feature));
+                var text = new StringBuilder("{\"type\":\"FeatureCollection\",\"features\":[");
+                var first = true;
+                foreach (var feature in features)
+                {
+                    if (!first) text.Append(',');
+                    first = false;
+                    text.Append(One(feature, toDegrees.ConvertToExternalProjection(feature.GetShape())));
+                }
+                return text.Append("]}").ToString();
             }
-            return text.Append("]}").ToString();
+            finally
+            {
+                toDegrees.Close();
+            }
         }
 
         /// <summary>A feature collection of bare shapes.</summary>
         public static string Collection(IEnumerable<BaseShape> shapes) => Collection(shapes.Select(shape => new Feature(shape)));
 
         /// <summary>One feature, as text: its shape in degrees and its column values as properties.</summary>
-        public static string One(Feature feature)
+        public static string One(Feature feature) => One(feature, ToDegrees(converter => converter.ConvertToExternalProjection(feature.GetShape())));
+
+        private static string One(Feature feature, BaseShape inDegrees)
         {
-            var inDegrees = ToDegrees.ConvertToExternalProjection(feature.GetShape());
             var geometry = inDegrees.GetGeoJson();
             var properties = new Dictionary<string, string>(feature.ColumnValues);
             var text = new StringBuilder("{\"type\":\"Feature\"");
@@ -57,26 +79,19 @@ namespace ThinkGeo.UI.WebApi.HowDoI
         public static BaseShape Shape(JsonElement geometry)
         {
             var inDegrees = BaseShape.CreateShapeFromGeoJson(geometry.GetRawText());
-            return ToMeters.ConvertToExternalProjection(inDegrees);
+            return ToMeters(converter => converter.ConvertToExternalProjection(inDegrees));
         }
 
         /// <summary>A point the browser sent as [lng, lat], in the map's meters.</summary>
-        public static PointShape Point(double lng, double lat) => (PointShape)ToMeters.ConvertToExternalProjection(new PointShape(lng, lat));
-
-        /// <summary>A point in the map's meters as [lng, lat].</summary>
-        public static double[] LngLat(PointShape point)
-        {
-            var degrees = (PointShape)ToDegrees.ConvertToExternalProjection(point);
-            return new[] { degrees.X, degrees.Y };
-        }
+        public static PointShape Point(double lng, double lat) => (PointShape)ToMeters(converter => converter.ConvertToExternalProjection(new PointShape(lng, lat)));
 
         /// <summary>A shape in the map's meters as GeoJSON geometry text, in degrees.</summary>
-        public static string Geometry(BaseShape shape) => ToDegrees.ConvertToExternalProjection(shape).GetGeoJson();
+        public static string Geometry(BaseShape shape) => ToDegrees(converter => converter.ConvertToExternalProjection(shape)).GetGeoJson();
 
         /// <summary>An extent in meters as [minx, miny, maxx, maxy] in degrees, the way the map's fitBounds takes it.</summary>
         public static double[] Bounds(RectangleShape extent)
         {
-            var box = (RectangleShape)ToDegrees.ConvertToExternalProjection(extent);
+            var box = (RectangleShape)ToDegrees(converter => converter.ConvertToExternalProjection(extent));
             return new[] { box.LowerLeftPoint.X, box.LowerLeftPoint.Y, box.UpperRightPoint.X, box.UpperRightPoint.Y };
         }
 
@@ -84,7 +99,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI
         public static RectangleShape Extent(string bbox)
         {
             var parts = bbox.Split(',').Select(part => double.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            return (RectangleShape)ToMeters.ConvertToExternalProjection(new RectangleShape(parts[0], parts[3], parts[2], parts[1]));
+            return (RectangleShape)ToMeters(converter => converter.ConvertToExternalProjection(new RectangleShape(parts[0], parts[3], parts[2], parts[1])));
         }
     }
 }

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tile Size and HiDPI</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        .meter { font: 12px Consolas, monospace; white-space: pre; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>The tiles the server draws</h2>
+            <label><input type="radio" name="size" value="256"> 256 pixels</label>
+            <label><input type="radio" name="size" value="512" checked> 512 pixels</label>
+            <label><input type="radio" name="size" value="hidpi"> 512 pixels for a 256 slot (HiDPI)</label>
+            <div class="meter" id="meter"></div>
+            <p>The red lines are the tile edges, each tile marked with its z/x/y. 512-pixel tiles cover the same map with a quarter as many requests, and cut fewer labels at their edges.</p>
+            <p>HiDPI tiles fill the same slots as 256-pixel tiles with four times the pixels, drawn with ScaleFactor 2, so lines and text stay sharp on a screen whose devicePixelRatio is 2. This screen's is <span id="dpr"></span>.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10779000, 3913500], zoom: 15, basemap: null, background: '#F4F2EE' });
+        await tg.ready(map);
+        document.getElementById('dpr').textContent = window.devicePixelRatio;
+
+        // The tile edges and each tile's z/x/y, drawn by the page for the tiles in view at the
+        // size picked. MapLibre picks a raster tile's zoom by rounding, one zoom deeper for
+        // 256-pixel tiles than for 512.
+        let tileSize = 512, maxzoom = 19;
+        map.addSource('grid', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'grid-lines', type: 'line', source: 'grid', paint: { 'line-color': '#d33', 'line-width': 1 } });
+        map.addLayer({
+            id: 'grid-labels', type: 'symbol', source: 'grid', filter: ['==', '$type', 'Point'],
+            layout: { 'text-field': ['get', 'id'], 'text-font': ['Noto Sans Bold'], 'text-size': 13 },
+            paint: { 'text-color': '#d33', 'text-halo-color': '#fff', 'text-halo-width': 2 },
+        });
+        const lng = (x, z) => x / 2 ** z * 360 - 180;
+        const lat = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
+        const grid = () => {
+            const z = Math.max(0, Math.min(maxzoom, Math.round(map.getZoom() + Math.log2(512 / tileSize)))), n = 2 ** z, b = map.getBounds();
+            const column = (l) => Math.floor((l + 180) / 360 * n);
+            const row = (a) => Math.floor((1 - Math.asinh(Math.tan(a * Math.PI / 180)) / Math.PI) / 2 * n);
+            const features = [];
+            for (let x = column(b.getWest()); x <= column(b.getEast()); x++) {
+                for (let y = row(b.getNorth()); y <= row(b.getSouth()); y++) {
+                    const w = lng(x, z), e = lng(x + 1, z), north = lat(y, z), south = lat(y + 1, z);
+                    features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[w, north], [e, north], [e, south], [w, south], [w, north]] } });
+                    features.push({ type: 'Feature', properties: { id: `${z}/${x}/${y}` }, geometry: { type: 'Point', coordinates: [(w + e) / 2, (north + south) / 2] } });
+                }
+            }
+            map.getSource('grid').setData({ type: 'FeatureCollection', features });
+        };
+        map.on('moveend', grid);
+
+        // The tiles fetched since the size was picked, and their bytes.
+        let count = 0, bytes = 0;
+        const meter = () => document.getElementById('meter').textContent = `${count} tiles  ${(bytes / 1024).toFixed(0)} KB`;
+        new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                if (!entry.name.includes('/samples/tile-size/tiles/')) continue;
+                count++; bytes += entry.encodedBodySize || 0;
+                meter();
+            }
+        }).observe({ type: 'resource' });
+
+        // The TileJSON of each size says the tileSize the map lays its tiles out at.
+        // A size picked while another is still being asked for overtakes it.
+        let asked = 0;
+        const show = async (size) => {
+            const mine = ++asked;
+            const tilejson = await tg.get(`samples/tile-size/tiles.json?size=${size}`);
+            if (mine !== asked) return;
+            if (map.getLayer('frisco')) { map.removeLayer('frisco'); map.removeSource('frisco'); }
+            count = bytes = 0; meter();
+            map.addSource('frisco', { type: 'raster', tiles: tilejson.tiles, tileSize: tilejson.tileSize, maxzoom: tilejson.maxzoom });
+            map.addLayer({ id: 'frisco', type: 'raster', source: 'frisco' }, 'grid-lines');
+            tileSize = tilejson.tileSize; maxzoom = tilejson.maxzoom;
+            grid();
+        };
+        for (const input of document.querySelectorAll('input[name=size]')) input.addEventListener('change', () => show(input.value));
+        show('512');
+    </script>
+</body>
+</html>

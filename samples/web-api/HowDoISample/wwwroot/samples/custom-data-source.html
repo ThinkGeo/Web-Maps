@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>From Your Own Data Format</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>A FeatureSource of your own</h2>
+            <p>SimpleCsvFeatureSource overrides one method, GetAllFeaturesCore, to read a CSV. The server cuts what it reads into vector tiles like any other source.</p>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap();
+        await tg.ready(map);
+
+        const url = `${tg.root}samples/custom-data-source/tiles.json`;
+        map.addSource('route', { type: 'vector', url });
+        map.addLayer({
+            id: 'route', type: 'circle', source: 'route', 'source-layer': 'route',
+            paint: { 'circle-color': '#0000FF', 'circle-radius': 5, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 },
+        });
+
+        const { bounds, description } = await (await fetch(url)).json();
+        map.fitBounds(bounds, { padding: 40, duration: 0 });
+        tg.say(document.getElementById('status'), description + ', a drive through Lower Manhattan.');
+    </script>
+</body>
+</html>

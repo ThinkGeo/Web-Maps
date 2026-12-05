@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Style It in the Browser</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Styled by the browser</h2>
+            <label><input type="radio" name="choice" value="plain" checked> Points, lines and polygons</label>
+            <label><input type="radio" name="choice" value="by-value"> By value: zoning by kind</label>
+            <label><input type="radio" name="choice" value="class-breaks"> Class breaks: hotels by rooms</label>
+            <p id="note"></p>
+            <p>The server only cuts the data into vector tiles. Every style here is a style.json layer the browser applies to the same tiles, so changing one is a change to this page.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        // The same place as Getting Started, for every style.
+        const map = tg.createMap({ center: [-10777290, 3908740], zoom: 15, basemap: null, background: '#EAE8E2' });
+        await tg.ready(map);
+        map.addSource('data', { type: 'vector', url: `${tg.root}samples/style-in-the-browser/tiles.json` });
+        const legend = Object.assign(document.createElement('div'), { className: 'legend', hidden: true });
+        map.getContainer().appendChild(legend);
+
+        // The zoning codes by kind, for the value style.
+        const kinds = [
+            ['Residential', '#F3D98B', ['SF', 'SF-7', 'SF-8.5', 'SF-10', 'SF-16', 'SF-8.5/SF-7', 'R', 'RE', 'TH', 'PH', '2F', 'MF', 'MF-15', 'MF-19']],
+            ['Commercial', '#E8857A', ['C-1', 'C-2', 'BC', 'OTC', 'C-1/O-2']],
+            ['Office', '#8FA8D8', ['O-1', 'O-2']],
+            ['Industrial', '#B39DDB', ['I']],
+            ['Agricultural', '#A5D6A7', ['AG']],
+        ];
+
+        // The hotels' rooms, in classes from a lower bound up: the style and the legend read the same list.
+        const rooms = [[0, '#FDD49E', 4], [110, '#FC8D59', 6], [150, '#E34A33', 8], [300, '#99000D', 11]];
+        const step = (i) => ['step', ['to-number', ['get', 'ROOMS']], ...rooms.flatMap((r, k) => k ? [r[0], r[i]] : [r[i]])];
+
+        // What every style shares: the streets and the names. Each style brings its own polygons
+        // and its own hotels.
+        const halo = { 'text-halo-color': 'white', 'text-halo-width': 1.5 };
+        const streets = [
+            { id: 'streets-casing', type: 'line', 'source-layer': 'streets', paint: { 'line-color': 'dimgray', 'line-width': ['step', ['zoom'], 4, 14, 7] } },
+            { id: 'streets', type: 'line', 'source-layer': 'streets', paint: { 'line-color': 'white', 'line-width': ['step', ['zoom'], 2, 14, 5] } },
+        ];
+        const names = [
+            { id: 'street-names', type: 'symbol', 'source-layer': 'streets', minzoom: 14, layout: { 'text-field': ['get', 'FULL_NAME'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line' }, paint: { 'text-color': 'black', 'text-halo-color': 'white', 'text-halo-width': 2 } },
+            { id: 'park-names', type: 'symbol', 'source-layer': 'parks', minzoom: 14, layout: { 'text-field': ['get', 'NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 12 }, paint: { 'text-color': '#1B5E20', ...halo } },
+            { id: 'hotel-names', type: 'symbol', 'source-layer': 'hotels', minzoom: 14, layout: { 'text-field': ['get', 'NAME'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top' }, paint: { 'text-color': '#9A4A00', ...halo } },
+        ];
+        const zoning = { id: 'zoning', type: 'fill', 'source-layer': 'zoning', paint: { 'fill-color': ['match', ['get', 'ZONING'], 'C-1', '#F2C9B4', 'I', '#CBC3D8', 'AG', '#D7E3BE', '#E9E4DA'] } };
+        const parks = { id: 'parks', type: 'fill', 'source-layer': 'parks', paint: { 'fill-color': 'rgba(76,175,80,0.6)', 'fill-outline-color': '#2E7D32' } };
+        const hotels = { id: 'hotels', type: 'circle', 'source-layer': 'hotels', paint: { 'circle-radius': 5, 'circle-color': '#E07B22', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 } };
+
+        const choices = {
+            plain: {
+                note: 'A fill for the zoning and the parks, lines for the streets, a circle for each hotel, and the names - the style Getting Started draws.',
+                polygons: [zoning, parks], points: [hotels], legend: null,
+            },
+            'by-value': {
+                note: 'A "match" on the ZONING column: each code its kind\'s colour, grey for the rest.',
+                polygons: [
+                    { id: 'zoning', type: 'fill', 'source-layer': 'zoning', paint: { 'fill-color': ['match', ['get', 'ZONING'], ...kinds.flatMap(([, color, codes]) => [codes, color]), '#D5D5D5'], 'fill-outline-color': 'white' } },
+                    parks,
+                ],
+                points: [hotels],
+                legend: '<b>Zoning</b>' + kinds.map(([name, color]) => `<div><span class="swatch" style="background:${color}"></span>${name}</div>`).join(''),
+            },
+            'class-breaks': {
+                note: 'A "step" on the hotels\' ROOMS: each class from its lower bound up, larger and darker as the hotel grows.',
+                polygons: [{ ...zoning, paint: { 'fill-color': '#E9E4DA' } }, parks],
+                points: [{ ...hotels, paint: { ...hotels.paint, 'circle-radius': step(2), 'circle-color': step(1) } }],
+                legend: '<b>Hotel rooms</b>' + rooms.map(([from, color], i) => `<div><span class="swatch" style="background:${color}"></span>${i === rooms.length - 1 ? `${from} and more` : `${from} to ${rooms[i + 1][0] - 1}`}</div>`).join(''),
+            },
+        };
+
+        let shown = [];
+        const show = (key) => {
+            const choice = choices[key];
+            for (const id of shown) map.removeLayer(id);
+            const layers = [...choice.polygons, ...streets, ...choice.points, ...names];
+            for (const layer of layers) map.addLayer({ ...layer, source: 'data' });
+            shown = layers.map(layer => layer.id);
+            document.getElementById('note').textContent = choice.note;
+            legend.hidden = !choice.legend;
+            legend.innerHTML = choice.legend || '';
+        };
+        for (const radio of document.querySelectorAll('input[name=choice]')) radio.addEventListener('change', () => show(radio.value));
+        show('plain');
+    </script>
+</body>
+</html>

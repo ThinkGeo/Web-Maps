@@ -18,6 +18,7 @@ html, body { height: 100%; margin: 0; font: 13px system-ui, sans-serif; color: #
 .btn { font: 12px system-ui, sans-serif; padding: 4px 10px; border: 1px solid #b5b5b5; border-radius: 3px; background: #fff; cursor: pointer; }
 .btn:hover { background: #eef2f8; }
 .btn.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+a.btn { display: inline-block; text-decoration: none; color: #222; }
 .btn.primary:hover { background: #1660c4; }
 .btn:disabled { opacity: .5; cursor: default; }
 .editor { display: flex; flex-direction: column; flex: 1; min-height: 240px; }
@@ -56,3 +57,7 @@ html, body { height: 100%; margin: 0; font: 13px system-ui, sans-serif; color: #
     .panel .list > div { padding: 8px 6px; }
     .panel input[type=text], .panel input[type=number], .panel select { padding: 6px 8px; }
 }
+
+/* A name and its value on one line, as the live panels show them. */
+.fact { display: flex; justify-content: space-between; gap: 8px; }
+.fact b { font-family: Consolas, monospace; }

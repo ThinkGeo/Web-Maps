@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>From WFS and OGC API Services</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Service</h2>
+            <p>The server asks the service for the features each tile needs and cuts them into vector tiles. The browser never calls the service.</p>
+            <label><input type="radio" name="service" value="wfs" checked> WFS 2.0 - parcels, PDOK</label>
+            <label><input type="radio" name="service" value="ogc-api"> OGC API Features - places, IGN</label>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        // Each service is one source-layer, drawn by its own layers.
+        const layers = {
+            wfs: [
+                { type: 'fill', 'source-layer': 'parcels', paint: { 'fill-color': 'rgba(255,140,0,0.18)' } },
+                { type: 'line', 'source-layer': 'parcels', paint: { 'line-color': 'rgba(255,69,0,1)', 'line-width': 2 } },
+                { type: 'symbol', 'source-layer': 'parcels', layout: { 'text-field': ['get', 'perceelnummer'], 'text-font': ['Noto Sans Bold'], 'text-size': 11 },
+                  paint: { 'text-color': 'rgba(150,40,0,1)', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } },
+            ],
+            'ogc-api': [
+                { type: 'circle', 'source-layer': 'places', paint: { 'circle-radius': 5, 'circle-color': 'rgba(139,0,0,1)' } },
+                { type: 'symbol', 'source-layer': 'places', layout: { 'text-field': ['get', 'etiqueta'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, -0.9], 'text-anchor': 'bottom' },
+                  paint: { 'text-color': 'rgba(139,0,0,1)', 'text-halo-color': '#F5F5F5', 'text-halo-width': 2 } },
+            ],
+        };
+
+        const map = tg.createMap();
+        await tg.ready(map);
+        const status = document.getElementById('status');
+        let ids = [], tilejson = null, asked = 0, failed = false;
+
+        const show = async (service) => {
+            const mine = ++asked;
+            const answer = await tg.get(`samples/feature-services/${service}/tiles.json`);
+            if (mine !== asked) return;
+            for (const id of ids) map.removeLayer(id);
+            if (map.getSource('service')) map.removeSource('service');
+            tilejson = answer;
+            failed = false;
+            map.jumpTo({ center: tilejson.center.slice(0, 2), zoom: tilejson.center[2] });
+            map.addSource('service', { type: 'vector', tiles: tilejson.tiles, minzoom: tilejson.minzoom, maxzoom: tilejson.maxzoom });
+            ids = layers[service].map((layer, i) => { map.addLayer({ ...layer, id: `${service}-${i}`, source: 'service' }); return `${service}-${i}`; });
+            tg.say(status, `Asking the service for ${tilejson.name}...`);
+        };
+
+        // The service can be slow; the status says when the map has what it asked for.
+        map.on('idle', () => {
+            if (!tilejson || failed) return;
+            if (map.getZoom() < tilejson.minzoom) tg.say(status, `Zoom in: the tiles start at zoom ${tilejson.minzoom}.`);
+            else tg.say(status, `${tilejson.name}: ${map.queryRenderedFeatures({ layers: ids }).length} features drawn.`);
+        });
+        map.on('error', () => { failed = true; tg.say(status, 'The service did not answer the server; try again later.', false); });
+
+        for (const radio of document.querySelectorAll('input[name=service]')) {
+            radio.addEventListener('change', () => show(radio.value));
+        }
+        show('wfs');
+    </script>
+</body>
+</html>

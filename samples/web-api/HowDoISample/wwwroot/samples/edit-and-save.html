@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit and Save</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        .tools { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; gap: 2px; padding: 3px; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+        .tools button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 4px; background: none; color: #333; cursor: pointer; }
+        .tools button:hover { background: #eef2f8; }
+        .tools button.on { background: #1a73e8; color: #fff; }
+        .tools button:disabled { color: #bbb; cursor: default; background: none; }
+        .tools .gap { width: 1px; margin: 4px 3px; background: #ddd; }
+        .tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map">
+            <div class="tools">
+                <button id="select" title="Select, move and reshape"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5.5 1L10 19z"/></svg></button>
+                <button id="point" title="Draw a point"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg></button>
+                <button id="linestring" title="Draw a line"><svg viewBox="0 0 24 24"><path d="M4 18l6-9 5 5 5-9"/></svg></button>
+                <button id="polygon" title="Draw a polygon"><svg viewBox="0 0 24 24"><path d="M5 18L4 8l8-4 8 5-3 10z"/></svg></button>
+                <button id="delete" title="Delete the selected shape" disabled><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+                <span class="gap"></span>
+                <button id="save" title="Save to the server" disabled><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+                <button id="reset" title="Start over"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M5.5 15a8 8 0 1 0 1-8.5L4 10"/></svg></button>
+            </div>
+        </div>
+        <aside class="panel narrow">
+            <p>Draw points, lines and polygons. To change one, saved or not, pick the arrow and click it: drag it, drag its corners, or delete it. Save sends every change to the server, which writes them into your own SQLite database in one transaction, names the new shapes - Polygon 1, Line 1 - and cuts what it holds into the vector tiles you see.</p>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script src="../lib/terra-draw.js"></script>
+    <script src="../lib/terra-draw-maplibre-gl-adapter.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const { TerraDraw, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawSelectMode } = terraDraw;
+        const { TerraDrawMapLibreGLAdapter } = terraDrawMaplibreGlAdapter;
+
+        // Each visitor edits a database of their own on the server, found again by this id.
+        let visitor = null;
+        try { visitor = localStorage.getItem('howdoi-edit-and-save'); } catch { }
+        if (!visitor) {
+            visitor = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+            try { localStorage.setItem('howdoi-edit-and-save', visitor); } catch { }
+        }
+
+        const map = tg.createMap({ center: [-10778500, 3915500], zoom: 14 });
+        await tg.ready(map);
+        const status = document.getElementById('status');
+
+        // What the server holds, as the vector tiles it cuts from your database. A new number
+        // in the address after every save, so no tile from before it is shown again.
+        let version = Date.now();
+        const tiles = () => [`${tg.root}samples/edit-and-save/tiles/{z}/{x}/{y}.mvt?visitor=${visitor}&v=${version}`];
+        map.addSource('saved', { type: 'vector', tiles: tiles(), maxzoom: 18 });
+        const kind = (type) => ['==', ['geometry-type'], type];
+        const layers = [
+            { id: 'saved-fill', type: 'fill', filter: kind('Polygon'), paint: { 'fill-color': '#43A047', 'fill-opacity': 0.3 } },
+            { id: 'saved-outline', type: 'line', filter: kind('Polygon'), paint: { 'line-color': '#2E7D32', 'line-width': 2 } },
+            { id: 'saved-lines', type: 'line', filter: kind('LineString'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1565C0', 'line-width': 3.5 } },
+            { id: 'saved-points', type: 'circle', filter: kind('Point'), paint: { 'circle-radius': 6, 'circle-color': '#E65100', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 } },
+        ];
+        // Points and lines are named from the shapes; polygons from the one point the server
+        // gives each of them.
+        const text = { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 9 };
+        const halo = { 'text-color': '#263238', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 };
+        layers.push(
+            { id: 'saved-point-labels', type: 'symbol', filter: kind('Point'), layout: { ...text, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8 }, paint: halo },
+            { id: 'saved-line-labels', type: 'symbol', filter: kind('LineString'), layout: { ...text, 'symbol-placement': 'line' }, paint: halo },
+            { id: 'saved-area-labels', type: 'symbol', filter: kind('Point'), sourceLayer: 'labels', layout: text, paint: halo },
+        );
+        for (const { sourceLayer = 'shapes', ...layer } of layers) map.addLayer({ ...layer, source: 'saved', 'source-layer': sourceLayer });
+
+        // The saved shapes being edited or deleted are left out of the tiles until the save.
+        const hidden = new Set();
+        const hide = () => {
+            const out = ['!', ['in', ['id'], ['literal', [...hidden]]]];
+            for (const layer of layers) map.setFilter(layer.id, ['all', layer.filter, out]);
+        };
+
+        // Terra Draw does the drawing and the editing. A saved shape taken up for editing has
+        // the id "s" and its id on the server; a new one, "new-" and a number.
+        let created = 0;
+        const draw = new TerraDraw({
+            adapter: new TerraDrawMapLibreGLAdapter({ map }),
+            idStrategy: { isValidId: (id) => typeof id === 'string' && id.length > 0, getId: () => 'new-' + ++created },
+            modes: [
+                new TerraDrawPointMode({ styles: { pointColor: '#E65100', pointWidth: 6, pointOutlineColor: '#FFFFFF', pointOutlineWidth: 2 } }),
+                new TerraDrawLineStringMode({ styles: { lineStringColor: '#1565C0', lineStringWidth: 3.5 } }),
+                new TerraDrawPolygonMode({ styles: { fillColor: '#43A047', fillOpacity: 0.3, outlineColor: '#2E7D32', outlineWidth: 2 } }),
+                new TerraDrawSelectMode({
+                    // The page's Delete button deletes, so the deletion is saved; the Delete key would not be.
+                    keyEvents: { delete: null },
+                    flags: {
+                        point: { feature: { draggable: true } },
+                        linestring: { feature: { draggable: true, coordinates: { midpoints: true, draggable: true, deletable: true } } },
+                        polygon: { feature: { draggable: true, coordinates: { midpoints: true, draggable: true, deletable: true } } },
+                    },
+                    styles: { selectedPolygonColor: '#1a73e8', selectedPolygonOutlineColor: '#1a73e8', selectedLineStringColor: '#1a73e8', selectedPointColor: '#1a73e8', selectionPointColor: '#FFFFFF', selectionPointOutlineColor: '#1a73e8', midPointColor: '#1a73e8' },
+                }),
+            ],
+        });
+        draw.start();
+
+        // The changes since the last save: the shapes in Terra Draw, and the saved shapes deleted.
+        // The names of the saved shapes taken up, to say which one is selected.
+        const names = new Map();
+        const deleted = new Set();
+        let selected = null;
+        // The shapes in Terra Draw, without the handles it adds to a selected one.
+        const guides = ['selectionPoint', 'midPoint', 'coordinatePoint', 'closingPoint', 'snappingPoint'];
+        const shapes = () => draw.getSnapshot().filter(f => !guides.some(g => f.properties[g]));
+        // The status says what is selected while something is, and what is left to save.
+        const pending = () => {
+            const n = shapes().length + deleted.size;
+            document.getElementById('save').disabled = n === 0;
+            const unsaved = n ? `${n} unsaved change${n > 1 ? 's' : ''}.` : 'Everything is saved.';
+            tg.say(status, selected ? `${names.get(selected) || 'The new shape'} is selected: drag it, drag its corners, or delete it. ${unsaved}` : unsaved);
+        };
+        draw.on('change', pending);
+        draw.on('select', (id) => {
+            selected = id;
+            document.getElementById('delete').disabled = false;
+            pending();
+        });
+        draw.on('deselect', () => {
+            selected = null;
+            document.getElementById('delete').disabled = true;
+            pending();
+        });
+
+        const modes = ['select', 'point', 'linestring', 'polygon'];
+        const mode = (name) => {
+            draw.setMode(name);
+            for (const m of modes) document.getElementById(m).classList.toggle('on', m === name);
+        };
+        for (const m of modes) document.getElementById(m).addEventListener('click', () => mode(m));
+
+        // A shape just drawn is selected, so it can be changed at once.
+        draw.on('finish', (id, context) => {
+            if (context?.action !== 'draw') return;
+            setTimeout(() => { mode('select'); draw.selectFeature(id); });
+        });
+
+        // A click on a saved shape asks the server for it as stored, by the id the tile carries, and
+        // hands it to Terra Draw, which takes at most nine decimals. A shape in several parts cannot
+        // be edited here.
+        const single = (g) => g.type.startsWith('Multi') && g.coordinates.length === 1 ? { type: g.type.slice(5), coordinates: g.coordinates[0] } : g;
+        const round = (c) => Array.isArray(c[0]) ? c.map(round) : c.map(v => Math.round(v * 1e9) / 1e9);
+        map.on('click', async (e) => {
+            if (draw.getMode() !== 'select' || draw.getFeaturesAtLngLat(e.lngLat, { pointerDistance: 10 }).length) return;
+            // A finger is not a pixel: a line or a point within a dozen pixels of the tap counts.
+            const near = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
+            const hit = map.queryRenderedFeatures(near, { layers: layers.map(l => l.id) })[0];
+            if (!hit) return;
+            const response = await fetch(`${tg.root}samples/edit-and-save/shapes/${hit.id}?visitor=${visitor}`);
+            if (response.status !== 200) return;
+            const shape = await response.json();
+            const geometry = single(shape.geometry);
+            geometry.coordinates = round(geometry.coordinates);
+            const modeOf = { Point: 'point', LineString: 'linestring', Polygon: 'polygon' }[geometry.type];
+            if (!modeOf) return tg.say(status, `"${shape.properties.name}" is in several parts and cannot be edited here.`, false);
+            const id = 's' + shape.id;
+            if (!draw.addFeatures([{ id, type: 'Feature', geometry, properties: { mode: modeOf } }])[0].valid) return tg.say(status, 'This shape cannot be edited here.', false);
+            names.set(id, shape.properties.name || '');
+            hidden.add(+shape.id);
+            hide();
+            draw.selectFeature(id);
+            pending();
+        });
+
+        document.getElementById('delete').addEventListener('click', () => {
+            if (!selected) return;
+            const id = selected;
+            draw.deselectFeature(id);
+            draw.removeFeatures([id]);
+            names.delete(id);
+            if (id.startsWith('s')) deleted.add(id.slice(1));
+            pending();
+        });
+
+        // After a save or a start over the edits are cleared and the tiles asked for again.
+        const refresh = () => {
+            draw.clear();
+            names.clear();
+            deleted.clear();
+            hidden.clear();
+            hide();
+            version = Date.now();
+            map.getSource('saved').setTiles(tiles());
+        };
+
+        document.getElementById('save').addEventListener('click', async () => {
+            const changes = shapes()
+                .map(f => ({ id: f.id.startsWith('s') ? f.id.slice(1) : null, geometry: f.geometry }))
+                .concat([...deleted].map(id => ({ id, deleted: true })));
+            tg.say(status, 'Saving...');
+            try {
+                const result = await tg.post('samples/edit-and-save/save', { visitor, changes });
+                refresh();
+                mode('select');
+                tg.say(status, `${result.saved} change${result.saved === 1 ? '' : 's'} saved on the server` + (result.failed ? `, ${result.failed} failed` : '') + '.', !result.failed);
+            } catch (e) {
+                tg.say(status, 'Not saved: ' + e.message, false);
+            }
+        });
+        document.getElementById('reset').addEventListener('click', async () => {
+            try {
+                await tg.post('samples/edit-and-save/reset', { visitor });
+            } catch (e) {
+                return tg.say(status, 'Not started over: ' + e.message, false);
+            }
+            refresh();
+            mode('select');
+            tg.say(status, 'Your database starts over from the parks and schools.');
+        });
+
+        mode('select');
+        pending();
+    </script>
+</body>
+</html>

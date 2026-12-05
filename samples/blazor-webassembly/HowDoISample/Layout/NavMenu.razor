@@ -24,7 +24,6 @@
 
     async Task HandleOnMenuClick(MenuModel menu)
     {
-        currentMenu = menu;
         if (OnMenuClick.HasDelegate)
         {
             await OnMenuClick.InvokeAsync(menu);

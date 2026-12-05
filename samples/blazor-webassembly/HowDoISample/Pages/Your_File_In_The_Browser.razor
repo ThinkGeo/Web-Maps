@@ -1,0 +1,351 @@
+@page "/"
+@page "/your-file-in-the-browser"
+@using ThinkGeo.Core
+@using ThinkGeo.Core.Styling
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<div class="sample">
+    <div class="sample-map">
+        <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
+                 Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
+                 Center="@(new PointShape(-10780000, 3915000))" Zoom="13" OnClick="@OnMapClickAsync"
+                 IsRotationEnabled="false" IsTiltEnabled="false">
+            <OverlaysSetting>
+                <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
+                                                ApiKey="@GlobalSettings.ThinkGeoApiKey" />
+                @if (shown != null)
+                {
+                    <VectorTileOverlay Id="Data" FeatureSources="@shown" StyleJson="@DataStyle" />
+                    <VectorTileOverlay Id="Picked" @ref="pickedOverlay" FeatureSources="@pickedSources" StyleJson="@PickedStyle" />
+                }
+            </OverlaysSetting>
+            <MapToolsSetting>
+                <MapTools>
+                    <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true" />
+                </MapTools>
+            </MapToolsSetting>
+        </MapView>
+    </div>
+    <div class="sample-panel">
+        <h3>1. Open</h3>
+        <p>Frisco's parks and schools to start with, or a file of your own: GeoJSON, GPX, or a shapefile - its .shp, .shx, .dbf and .prj together. The file is read here, in the browser, and never leaves your computer.</p>
+        <InputFile OnChange="OpenFilesAsync" multiple accept=".geojson,.json,.gpx,.shp,.shx,.dbf,.prj" />
+        <div role="status">@status</div>
+
+        <h3>2. Click</h3>
+        <p>Click a feature for its attributes and its size, measured on the ground.</p>
+        @foreach (var line in pickedLines)
+        {
+            <div class="answer">@line</div>
+        }
+
+        <h3>3. Print</h3>
+        <p>The map as a vector PDF, made in the browser: lines and areas are paths and labels are text.</p>
+        <label>Title <input @bind="title" /></label>
+        <label>Paper
+            <select @bind="paper">
+                @foreach (var (size, name) in Papers)
+                {
+                    <option value="@size">@name</option>
+                }
+            </select>
+        </label>
+        <button type="button" @onclick="DownloadPdfAsync" disabled="@busy">Save as PDF</button>
+        <div>@printStatus</div>
+    </div>
+</div>
+
+@code {
+    // A file read in the browser holds up the page while it is read, so files stay small: a bigger
+    // one belongs on a server.
+    private const long MaxFileBytes = 5 * 1024 * 1024;
+
+    // A click picks the feature under it, or the nearest within this many pixels.
+    private const int TolerancePixels = 8;
+
+    // Landscape sheets.
+    private static readonly (PrinterPageSize Size, string Name)[] Papers =
+    {
+        (PrinterPageSize.AnsiA, "Letter, 11 x 8.5 in"), (PrinterPageSize.AnsiB, "Tabloid, 17 x 11 in"),
+        (PrinterPageSize.A4, "A4"), (PrinterPageSize.A3, "A3"),
+    };
+
+    // Margin, title band and scale band on the sheet, in inches.
+    private const double Margin = 0.5;
+    private const double TitleHeight = 0.5;
+    private const double ScaleHeight = 0.45;
+
+    // One style for any data: areas, lines and points by their geometry, named by NAME or name.
+    private const string DataStyle = """
+    {
+      "layers": [
+        { "type": "fill", "source-layer": "features", "filter": ["==", ["geometry-type"], "Polygon"],
+          "paint": { "fill-color": "rgba(46,139,87,0.3)", "fill-outline-color": "#2E8B57" } },
+        { "type": "line", "source-layer": "features", "filter": ["==", ["geometry-type"], "LineString"],
+          "paint": { "line-color": "#B8860B", "line-width": 2 } },
+        { "type": "circle", "source-layer": "features", "filter": ["==", ["geometry-type"], "Point"],
+          "paint": { "circle-radius": 5, "circle-color": "#3060C8", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 } },
+        { "type": "symbol", "source-layer": "features", "filter": ["==", ["geometry-type"], "Polygon"],
+          "layout": { "text-field": ["coalesce", ["get", "NAME"], ["get", "name"], ""], "text-font": ["Noto Sans Regular"], "text-size": 12 },
+          "paint": { "text-color": "#1E5631", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5 } }
+      ]
+    }
+    """;
+
+    private const string PickedStyle = """
+    {
+      "layers": [
+        { "type": "fill", "source-layer": "picked", "filter": ["==", ["geometry-type"], "Polygon"],
+          "paint": { "fill-color": "rgba(255,140,0,0.5)", "fill-outline-color": "#FF4500" } },
+        { "type": "line", "source-layer": "picked", "paint": { "line-color": "#FF4500", "line-width": 4 } },
+        { "type": "circle", "source-layer": "picked", "filter": ["==", ["geometry-type"], "Point"],
+          "paint": { "circle-radius": 9, "circle-color": "#FF4500", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 } }
+      ]
+    }
+    """;
+
+    private MapView map;
+    private VectorTileOverlay pickedOverlay;
+    private string folder;
+    private List<Feature> features;
+    private FeatureSourceColumn[] columns;
+    private GeoCollection<FeatureSource> shown;
+    private RectangleShape[] boxes;
+    private readonly InMemoryFeatureSource picked = new InMemoryFeatureSource();
+    private GeoCollection<FeatureSource> pickedSources;
+    private string status = "Downloading Frisco's parks and schools…";
+    private List<string> pickedLines = new List<string>();
+    private string title = "Frisco parks and schools";
+    private PrinterPageSize paper = PrinterPageSize.AnsiA;
+    private string printStatus = "";
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        folder = Path.Combine(Path.GetTempPath(), "frisco");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            foreach (var file in new[] { "Parks.shp", "Parks.shx", "Parks.dbf", "Schools.shp", "Schools.shx", "Schools.dbf" })
+            {
+                await File.WriteAllBytesAsync(Path.Combine(folder, file), await Http.GetByteArrayAsync("data/" + file));
+            }
+        }
+        catch (HttpRequestException e)
+        {
+            status = $"Frisco's data could not be downloaded (HTTP {(int?)e.StatusCode}).";
+            return;
+        }
+
+        // The Frisco shapefiles are in Texas North Central feet (EPSG:2276); the map is in Spherical Mercator.
+        pickedSources = new GeoCollection<FeatureSource> { { "picked", picked } };
+        Keep(new[] { Shapefile(Path.Combine(folder, "Parks.shp"), new ProjectionConverter(2276, 3857)), Shapefile(Path.Combine(folder, "Schools.shp"), new ProjectionConverter(2276, 3857)) });
+        status = $"{features.Count} parks and schools. Click one, or open a file of your own.";
+    }
+
+    // Every feature is read once and kept in memory in the map's Spherical Mercator: the map, the
+    // clicks and the PDF all work from it, and no file is read twice.
+    private void Keep(IEnumerable<FeatureSource> sources)
+    {
+        var all = new List<Feature>();
+        foreach (var source in sources)
+        {
+            source.Open();
+            try { all.AddRange(source.GetAllFeatures(ReturningColumnsType.AllColumns)); }
+            finally { source.Close(); }
+        }
+        // A GPX file hands back each track point as a point of its own; the track is its line.
+        all.RemoveAll(feature => feature.ColumnValues.TryGetValue("IsWayPoint", out var isWayPoint) && isWayPoint == "0");
+
+        // Numbered here: two files may well use the same ids.
+        features = all.Select((feature, i) => new Feature(feature.GetWellKnownBinary(), (i + 1).ToString(), feature.ColumnValues)).ToList();
+        columns = all.SelectMany(feature => feature.ColumnValues.Keys).Distinct().Select(name => new FeatureSourceColumn(name)).ToArray();
+        shown = new GeoCollection<FeatureSource> { { "features", new InMemoryFeatureSource(columns, features) } };
+        // Each feature's bounding box, worked out once: a click measures only the features whose box is near it.
+        boxes = features.Select(feature => feature.GetBoundingBox()).ToArray();
+        picked.InternalFeatures.Clear();
+        pickedLines = new List<string>();
+    }
+
+    // A shapefile read straight through, without the index it would want for queries: every
+    // feature is read once anyway.
+    private static ShapeFileFeatureSource Shapefile(string path, ProjectionConverter toMap) =>
+        new ShapeFileFeatureSource(path) { RequireIndex = false, ProjectionConverter = toMap };
+
+    private async Task OpenFilesAsync(InputFileChangeEventArgs e)
+    {
+        var files = e.GetMultipleFiles(10);
+        if (files.Sum(file => file.Size) > MaxFileBytes)
+        {
+            status = $"That is over {MaxFileBytes / 1024 / 1024} MB; a file that big is better read on a server.";
+            return;
+        }
+
+        var mine = Path.Combine(folder, "yours");
+        if (Directory.Exists(mine)) Directory.Delete(mine, true);
+        Directory.CreateDirectory(mine);
+        foreach (var file in files)
+        {
+            await using var from = file.OpenReadStream(MaxFileBytes);
+            await using var to = File.Create(Path.Combine(mine, file.Name));
+            await from.CopyToAsync(to, 1024 * 1024);
+        }
+
+        var main = files.Select(file => Path.Combine(mine, file.Name))
+            .FirstOrDefault(path => Path.GetExtension(path).ToLowerInvariant() is ".geojson" or ".json" or ".gpx" or ".shp");
+        if (main == null)
+        {
+            status = "Pick a .geojson, a .gpx, or a shapefile's .shp with its .shx and .dbf.";
+            return;
+        }
+
+        // Shown before the reading starts: the page waits while the file is read.
+        status = $"Reading {Path.GetFileName(main)}…";
+        StateHasChanged();
+        await Task.Delay(50);
+        try
+        {
+            Keep(new[] { Open(main) });
+        }
+        catch (Exception exception)
+        {
+            status = $"{Path.GetFileName(main)} could not be read: {exception.Message}";
+            return;
+        }
+        status = $"{Path.GetFileName(main)}: {features.Count} features, read in the browser.";
+        title = Path.GetFileNameWithoutExtension(main);
+        if (features.Count > 0) await map.ZoomToExtentAsync(MapUtil.GetBoundingBoxOfItems(features.Select(feature => feature.GetShape())));
+    }
+
+    // GeoJSON and GPX are always longitude and latitude; a shapefile says what it is in its .prj,
+    // and is taken as longitude and latitude without one.
+    private static FeatureSource Open(string path)
+    {
+        switch (Path.GetExtension(path).ToLowerInvariant())
+        {
+            case ".gpx":
+                return new GpxFeatureSource(path) { ProjectionConverter = new ProjectionConverter(4326, 3857) };
+            case ".shp":
+                if (!File.Exists(Path.ChangeExtension(path, ".shx")) || !File.Exists(Path.ChangeExtension(path, ".dbf")))
+                    throw new FileNotFoundException("open its .shx and .dbf with it.");
+                var prj = Path.ChangeExtension(path, ".prj");
+                return Shapefile(path, File.Exists(prj) ? new ProjectionConverter(Projection.ConvertWktToProjString(File.ReadAllText(prj)), 3857) : new ProjectionConverter(4326, 3857));
+            default:
+                return new GeoJsonFeatureSource(path) { ProjectionConverter = new ProjectionConverter(4326, 3857) };
+        }
+    }
+
+    // The feature under the click, or the nearest one within a few pixels; its attributes, and its
+    // area or length measured on the ground, not on the flat map.
+    private async Task OnMapClickAsync(ClickedMapViewEventArgs e)
+    {
+        if (features == null) return;
+        var click = new PointShape(e.WorldX, e.WorldY);
+        // The meters a few pixels span: two points that far apart on screen, taken to the map.
+        var here = await map.GetWorldCoordinateFromClientAsync(e.ScreenX, e.ScreenY);
+        var aside = await map.GetWorldCoordinateFromClientAsync(e.ScreenX + TolerancePixels, e.ScreenY);
+        var tolerance = Math.Abs(aside.X - here.X);
+
+        var near = new RectangleShape(click.X - tolerance, click.Y + tolerance, click.X + tolerance, click.Y - tolerance);
+        var hit = features.Where((_, i) => boxes[i].Intersects(near))
+            .Select(feature => (Feature: feature, Distance: feature.GetShape().GetDistanceTo(click, GeographyUnit.Meter, DistanceUnit.Meter)))
+            .Where(candidate => candidate.Distance <= tolerance)
+            .OrderBy(candidate => candidate.Distance)
+            .FirstOrDefault().Feature;
+
+        picked.InternalFeatures.Clear();
+        pickedLines = new List<string>();
+        if (hit != null)
+        {
+            picked.InternalFeatures.Add(hit);
+            pickedLines.Add(Size(hit.GetShape()));
+            pickedLines.AddRange(hit.ColumnValues.Where(pair => !string.IsNullOrWhiteSpace(pair.Value) && pair.Key != "IsWayPoint").Take(12).Select(pair => $"{pair.Key}: {pair.Value}"));
+        }
+        await pickedOverlay.RedrawAsync();
+    }
+
+    // GetArea and GetLength, given the shape's EPSG code, measure in the local UTM zone: Spherical
+    // Mercator itself makes Frisco's parks look about 40% bigger than they are.
+    private static string Size(BaseShape shape)
+    {
+        switch (shape)
+        {
+            case AreaBaseShape area:
+                return $"{area.GetArea(3857, AreaUnit.Acres):N1} acres ({area.GetArea(3857, AreaUnit.Hectares):N1} ha)";
+            case LineBaseShape line:
+                return $"{line.GetLength(3857, DistanceUnit.Mile):N2} mi ({line.GetLength(3857, DistanceUnit.Kilometer):N2} km)";
+            case PointShape point:
+                var degrees = ProjectionConverter.Convert(3857, 4326, point);
+                return $"Latitude {degrees.Y:N5}, longitude {degrees.X:N5}";
+            default:
+                return "";
+        }
+    }
+
+    // A printed page is flat and north up, so the map on screen cannot be turned or tilted.
+    // The browser draws the map on screen in WebGL, and a picture of it would be pixels. The page
+    // draws the same map a second time instead, in C#: the same vector tiles and style documents,
+    // through the canvas styles, onto a PDF.
+    private async Task DownloadPdfAsync()
+    {
+        busy = true;
+        printStatus = "Drawing the page…";
+        StateHasChanged();
+        try
+        {
+            using var stream = new MemoryStream();
+            await CreateDocument(await map.GetCurrentExtentAsync()).ExportPdfAsync(stream);
+            await JS.InvokeVoidAsync("howDoI.downloadFile", "map.pdf", "application/pdf", Convert.ToBase64String(stream.ToArray()));
+            printStatus = $"Saved map.pdf, {stream.Length / 1024} KB.";
+        }
+        catch (Exception e) { printStatus = "The PDF failed: " + e.Message; }
+        finally { busy = false; }
+    }
+
+    // One landscape sheet: the title, the map in a frame, and a scale line under it.
+    private PrinterLayoutDocument CreateDocument(RectangleShape extent)
+    {
+        var sheet = new PagePrinterLayoutAsyncLayer(paper, PrinterOrientation.Landscape);
+        var page = sheet.GetPosition(PrintingUnit.Inch);
+        var frameWidth = page.Width - (Margin * 2);
+        var frameHeight = page.Height - (Margin * 2) - TitleHeight - ScaleHeight;
+        var centerX = page.GetCenterPoint().X;
+        var top = page.UpperLeftPoint.Y - Margin;
+
+        var titleLayer = new LabelPrinterLayoutAsyncLayer(title, new GeoFont("Noto Sans", 16, DrawingFontStyles.Bold), GeoBrushes.Black);
+        titleLayer.SetPosition(frameWidth, TitleHeight, centerX, top - (TitleHeight / 2), PrintingUnit.Inch);
+
+        // The frame has a shape of its own, so the extent is widened to it the way the map widens
+        // one to the screen.
+        var mapLayer = new MapPrinterLayoutAsyncLayer(PrintableLayers(), MapUtil.GetDrawingExtent(extent, frameWidth, frameHeight), GeographyUnit.Meter);
+        mapLayer.SetPosition(frameWidth, frameHeight, centerX, top - TitleHeight - (frameHeight / 2), PrintingUnit.Inch);
+        mapLayer.BackgroundMask = new AreaStyle(new GeoPen(GeoColors.DimGray, 1));
+
+        var scale = new ScaleLinePrinterLayoutAsyncLayer(mapLayer);
+        scale.SetPosition(frameWidth / 2, ScaleHeight, centerX, page.LowerRightPoint.Y + Margin + (ScaleHeight / 2), PrintingUnit.Inch);
+
+        var layout = new PrinterLayoutPage(sheet);
+        layout.Layers.Add(mapLayer);
+        layout.Layers.Add(titleLayer);
+        layout.Layers.Add(scale);
+        var document = new PrinterLayoutDocument();
+        document.Pages.Add(layout);
+        return document;
+    }
+
+    // The map's layers, for the page: the published light style over ThinkGeo's vector tiles, and
+    // the data and the picked feature with the same style documents as on screen.
+    private IEnumerable<LayerBase> PrintableLayers()
+    {
+        var basemap = new MvtTilesAsyncLayer(ThinkGeoVectorStyles.Light);
+        // The published style's tile URL carries a {key} placeholder, filled in on the way out.
+        basemap.SendingHttpRequest += (_, e) => e.HttpRequestMessage.RequestUri = new Uri(e.HttpRequestMessage.RequestUri.OriginalString.Replace("{key}", GlobalSettings.ThinkGeoApiKey));
+        return new LayerBase[]
+        {
+            basemap,
+            new MapStyleFeatureAsyncLayer(new MapStyle(DataStyle), new GeoCollection<FeatureSource> { { "features", new InMemoryFeatureSource(columns, features) } }),
+            new MapStyleFeatureAsyncLayer(new MapStyle(PickedStyle), new GeoCollection<FeatureSource> { { "picked", new InMemoryFeatureSource(columns, picked.InternalFeatures) } }),
+        };
+    }
+}

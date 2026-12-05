@@ -1,11 +1,9 @@
 [
   {
-    "id": "query-and-print",
-    "title": "Query and Print in the Browser",
-    "description": "Frisco parks, schools and trails downloaded into the browser: click the map to query them there, then save the map as a vector PDF made there too. No server is involved.",
-    "href": "query-and-print",
-    "source": "Query_And_Print",
-    "preicon": "fas fa-search-location",
-    "group": "Your Data"
+    "id": "your-file-in-the-browser",
+    "title": "Your File in the Browser",
+    "description": "Your own GeoJSON, GPX or shapefile read, queried and printed to a vector PDF in the browser - never uploaded to a server.",
+    "href": "your-file-in-the-browser",
+    "source": "Your_File_In_The_Browser"
   }
 ]

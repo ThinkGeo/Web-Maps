@@ -6,12 +6,23 @@
     <title>Export and Print</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        #paper-view { flex: 1; min-width: 0; display: grid; place-items: center; padding: 16px; background: #8A8F96; overflow: auto; }
+        #sheet { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.45); }
+        #map { flex: none; height: 240px; border: 1px solid #ccc; }
+        /* On a phone the sheet keeps the top, and this map stays small under it. */
+        @media (max-width: 760px), (max-height: 460px) {
+            #paper-view { flex: 1 1 auto; min-height: 45%; padding: 8px; }
+            #map { flex: none !important; min-height: 0 !important; height: 200px; }
+        }
+    </style>
 </head>
 <body>
     <div class="page">
-        <div id="map"></div>
+        <div id="paper-view"><img id="sheet" alt="The sheet the server lays out"></div>
         <aside class="panel">
-            <p>Move the map to the area to print. The server lays out the sheet around it.</p>
+            <p>The sheet is what the server lays out and prints: the PDF is the same page, with the map, the zoning and the text kept as vectors. Move this map to the area to print.</p>
+            <div id="map"></div>
             <label>Title <input type="text" id="title" maxlength="80" value="City of Frisco, Texas - Zoning Plan" style="flex:1"></label>
             <div class="row">
                 <select id="paper"><option value="AnsiA">ANSI A - 8.5 x 11</option><option value="AnsiB">ANSI B - 11 x 17</option><option value="AnsiC">ANSI C - 17 x 22</option><option value="AnsiD">ANSI D - 22 x 34</option><option value="AnsiE">ANSI E - 34 x 44</option></select>
@@ -23,14 +34,13 @@
                 <a class="btn" id="png300" download="Frisco Zoning Plan.png">PNG, 300 dpi</a>
             </div>
             <div class="status" id="status"></div>
-            <img id="sheet" alt="The sheet" style="width:100%;box-shadow:0 1px 6px rgba(0,0,0,.3);background:#fff">
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const map = tg.createMap({ center: [-10778000, 3913500], zoom: 13 });
+        const map = tg.createMap({ center: [-10778000, 3913500], zoom: 12 });
         await tg.ready(map);
 
         const status = document.getElementById('status'), sheet = document.getElementById('sheet'), pdf = document.getElementById('pdf');
@@ -57,7 +67,7 @@
                 document.getElementById('png300').href = `${tg.root}samples/export-and-print/sheet.png?${q}&dpi=300`;
             }, 300);
         };
-        sheet.addEventListener('load', () => tg.say(status, `${sheet.naturalWidth} by ${sheet.naturalHeight} pixels.`));
+        sheet.addEventListener('load', () => tg.say(status, `The sheet as the server drew it: ${sheet.naturalWidth} by ${sheet.naturalHeight} pixels.`));
         sheet.addEventListener('error', () => tg.say(status, 'The server could not lay out the sheet.', false));
         map.on('moveend', update);
         for (const id of ['paper', 'orientation', 'title']) document.getElementById(id).addEventListener('change', update);

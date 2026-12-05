@@ -146,7 +146,7 @@
   {
     "id": "spatial-queries",
     "title": "Identify and Query",
-    "description": "Click a parcel and the server answers its record and its area on the ground; or find the parcels within a distance, crossing a line, intersecting an area, or by SQL over the table.",
+    "description": "Parcels found on the server within a distance, crossing a line, intersecting an area, or by SQL; click any parcel for its record and its area on the ground.",
     "source": "ComputedOnTheServer/SpatialQueriesController",
     "preicon": "fas fa-vector-square",
     "group": "Computed on the Server"

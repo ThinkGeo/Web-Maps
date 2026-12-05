@@ -23,7 +23,7 @@
             <div id="sql-box"><select id="sql" style="width:100%"><option value="agricultural">Agricultural parcels</option><option value="single-family">Single-family zoning</option><option value="planned-development">In a planned development</option><option value="special-use-permit">With a special use permit</option></select><code id="sql-text" style="display:block;margin-top:4px;font:12px Consolas,monospace"></code></div>
             <p id="hint"></p>
             <div id="result" style="font-weight:600"></div>
-            <div id="picked-area"></div>
+            <div id="picked"></div>
             <div id="grid" style="max-height:220px;overflow:auto"></div>
         </aside>
     </div>
@@ -34,7 +34,6 @@
         // Each way to find parcels by the name the server knows it by, what it is called here,
         // and what the visitor draws for it.
         const relations = [
-            ['identify', 'The parcel you click', null],
             ['within-distance', 'Within a distance of a click', null],
             ['crossing', 'Crossing a line', 'line'],
             ['intersecting', 'Intersecting an area', 'polygon'],
@@ -57,23 +56,21 @@
 
         const show = (id) => document.getElementById(id);
         const escape = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        let relation = relations[0], last = null, drawing = null, asked = 0, popup = null;
+        let relation = relations[0], last = null, drawing = null, asked = 0;
 
-        // A click asks the server what parcel is under it, within a few pixels at the map's zoom,
-        // and shows its record - in every mode, as long as no shape is being drawn.
+        // A click asks the server what parcel is under it, within a few pixels at the map's zoom:
+        // the parcel is outlined, and its record and its area on the ground go in the panel - in
+        // every mode, as long as no shape is being drawn.
         const identify = async (e) => {
             const r = await tg.get(`samples/spatial-queries/identify?lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom().toFixed(2)}`);
-            if (popup) popup.remove();
             map.getSource('picked').setData(r.found ? { type: 'Feature', geometry: r.geometry, properties: {} } : empty);
-            show('picked-area').innerHTML = '';
+            show('picked').innerHTML = '';
             if (!r.found) return;
+            const rows = r.attributes.map(a => `<tr><td style="color:#666;padding-right:8px">${escape(a.name)}</td><td>${escape(a.value)}</td></tr>`).join('');
             // The area the server measured on the ground, and what Web Mercator would have said.
-            const zoning = r.attributes.find(a => a.name === 'ZONING')?.value ?? '';
-            show('picked-area').innerHTML = `<b>The parcel you clicked${zoning ? ` (${escape(zoning)})` : ''}</b><br>`
+            show('picked').innerHTML = `<h2 style="margin-top:8px">The parcel you clicked</h2><table>${rows}</table>`
                 + `Area: ${r.acres.toLocaleString(undefined, { maximumFractionDigits: 2 })} acres, ${Math.round(r.squareMeters).toLocaleString()} m²<br>`
                 + `<span style="color:#777">Measured in Web Mercator it would be ${Math.round(r.mercatorSquareMeters).toLocaleString()} m², ${Math.round((r.mercatorSquareMeters / r.squareMeters - 1) * 100)}% too large.</span>`;
-            const rows = r.attributes.map(a => `<tr><td style="color:#666;padding-right:8px">${escape(a.name)}</td><td>${escape(a.value)}</td></tr>`).join('');
-            popup = tg.popup(map, e.lngLat, `<table>${rows}</table>`);
         };
 
         // The relation and the shape go to the server, which runs the query with QueryTools on
@@ -108,7 +105,6 @@
         // once it is finished.
         show('draw').addEventListener('click', () => {
             if (drawing) { drawing(); drawing = null; show('draw').textContent = `Draw ${relation[2] === 'line' ? 'a line' : 'an area'}`; return; }
-            if (popup) popup.remove();
             show('draw').textContent = 'Cancel';
             drawing = tg.draw(map, relation[2], (feature) => {
                 drawing = null;
@@ -120,26 +116,24 @@
         const choose = (picked) => {
             relation = picked;
             if (drawing) { drawing(); drawing = null; }
-            if (popup) popup.remove();
             const [name, , draws] = picked;
             show('radius-box').style.display = name === 'within-distance' ? '' : 'none';
             show('draw').style.display = draws ? '' : 'none';
             show('draw').textContent = `Draw ${draws === 'line' ? 'a line' : 'an area'}`;
             show('sql-box').style.display = show('grid').style.display = name === 'sql' ? '' : 'none';
             show('hint').textContent = {
-                identify: 'Click a parcel: the server finds the one under the click and answers its record.',
                 'within-distance': 'Click the map: the server finds the parcels within the distance of the click, and the record of the one you clicked.',
                 crossing: 'Draw a line - click its points, then its last point again - and the server finds the parcels it crosses. Click a parcel for its record.',
                 intersecting: 'Draw an area - click its corners, then the first one again - and the server finds the parcels it touches or covers. Click a parcel for its record.',
                 sql: 'Pick a query: the rows are the table, and their FIDs light up the parcels. Click a parcel for its record.',
             }[name];
             map.getSource('picked').setData(empty);
-            show('picked-area').innerHTML = '';
+            show('picked').innerHTML = '';
             map.getSource('query').setData(empty);
             map.getSource('matches').setData(empty);
             show('result').textContent = '';
             if (name === 'sql') sql();
-            else if (name !== 'identify') run(null);
+            else run(null);
         };
         show('radius').addEventListener('input', () => { show('radius-value').textContent = show('radius').value; run(last); });
         show('sql').addEventListener('change', sql);

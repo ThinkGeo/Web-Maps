@@ -30,7 +30,9 @@
     <div class="sample-panel">
         <h3>1. Open</h3>
         <p>Frisco's parks and schools to start with, or a file of your own: GeoJSON, GPX, or a shapefile - its .shp, .shx, .dbf and .prj together. The file is read here, in the browser, and never leaves your computer.</p>
-        <InputFile OnChange="OpenFilesAsync" multiple accept=".geojson,.json,.gpx,.shp,.shx,.dbf,.prj" />
+        <label class="open-file">Open your own file…
+            <InputFile OnChange="OpenFilesAsync" multiple accept=".geojson,.json,.gpx,.shp,.shx,.dbf,.prj" />
+        </label>
         <div role="status">@status</div>
 
         <h3>2. Click</h3>

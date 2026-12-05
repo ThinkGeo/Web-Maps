@@ -28,10 +28,14 @@
 .sample-panel p { margin: 0; line-height: 1.4; }
 .sample-panel input:not([type=file]), .sample-panel select { box-sizing: border-box; width: 100%; font: 13px system-ui; padding: 3px 6px; }
 .sample-panel button { width: 100%; border: 2px solid #8a8a8a; background: #f6f6f4; color: #222; padding: 4px 6px; cursor: pointer; font: 13px system-ui; }
+/* The file picker as a button of its own: the browser's file input stays inside it, out of sight. */
+.sample-panel .open-file { position: relative; display: block; padding: 8px; border-radius: 3px; background: #2f7bd8; color: #fff; font-weight: 600; text-align: center; cursor: pointer; }
+.sample-panel .open-file:hover { background: #2569bb; }
+.sample-panel .open-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .sample-panel .answer { padding: 4px 6px; background: rgba(255, 255, 255, .12); border-radius: 3px; overflow-wrap: anywhere; }
 
 @media (max-width: 767px) {
     .sample { flex-direction: column; }
-    .sample-map { min-height: 60vh; }
+    .sample-map { min-height: 50vh; }
     .sample-panel { flex: none; margin: 10px 0 0; }
 }

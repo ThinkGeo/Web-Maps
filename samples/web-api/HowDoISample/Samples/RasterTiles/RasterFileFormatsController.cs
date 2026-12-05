@@ -15,20 +15,19 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // projection gets a GdalProjectionConverter and is warped into Web Mercator as it is drawn.
         private static readonly Dictionary<string, Format> Formats = new Dictionary<string, Format>
         {
-            ["geotiff"] = new Format("GeoTIFF, a NAIP aerial", () => new GeoTiffRasterLayer(SampleData.Path("GeoTiff/m_3309650_sw_14_1_20160911_20161121.tif"))),
-            ["jpeg"] = new Format("JPEG with a world file", () => new GdalRasterLayer(SampleData.Path("Jpg/m_3309650_sw_14_1_20160911_20161121.jpg"))),
+            ["geotiff"] = new Format("GeoTIFF", "GeoTiff/m_3309650_sw_14_1_20160911_20161121.tif", "A NAIP aerial photo of part of Frisco, taken in September 2016.",
+                () => new GeoTiffRasterLayer(SampleData.Path("GeoTiff/m_3309650_sw_14_1_20160911_20161121.tif"))),
+            ["jpeg"] = new Format("JPEG with a world file", "Jpg/m_3309650_sw_14_1_20160911_20161121.jpg", "The same NAIP photo as a JPEG, placed on the map by its .jgw world file.",
+                () => new GdalRasterLayer(SampleData.Path("Jpg/m_3309650_sw_14_1_20160911_20161121.jpg"))),
             // The MrSID is in Texas state plane feet, which its .prj says.
-            ["mrsid"] = new Format("MrSID, in state plane feet", () => new MrSidGdalRasterLayer(SampleData.Path("MrSid/US380AndGeeRoad.sid"))
-            {
-                ImageSource = { ProjectionConverter = new GdalProjectionConverter(Projection.ConvertWktToProjString(System.IO.File.ReadAllText(SampleData.Path("MrSid/US380AndGeeRoad.prj"))), Projection.GetGoogleMapProjString()) },
-            }),
+            ["mrsid"] = new Format("MrSID", "MrSid/US380AndGeeRoad.sid", "An aerial photo where US 380 crosses Gee Road, stored in Texas state plane feet.",
+                () => new MrSidGdalRasterLayer(SampleData.Path("MrSid/US380AndGeeRoad.sid"))
+                {
+                    ImageSource = { ProjectionConverter = new GdalProjectionConverter(Projection.ConvertWktToProjString(System.IO.File.ReadAllText(SampleData.Path("MrSid/US380AndGeeRoad.prj"))), Projection.GetGoogleMapProjString()) },
+                }),
             // Placed by its world file, in Web Mercator meters already.
-            ["jpeg2000"] = new Format("JPEG 2000, the world", () => new Jpeg2000GdalRasterLayer(SampleData.Path("Jpeg2000/World.jp2"), SampleData.Path("Jpeg2000/World.j2w"))),
-            // Any other format GDAL reads goes through the base class; this one is in degrees.
-            ["gdal"] = new Format("Anything else GDAL reads", () => new GdalRasterLayer(SampleData.Path("GeoTiff/World.tif"))
-            {
-                ImageSource = { ProjectionConverter = new GdalProjectionConverter(4326, 3857) },
-            }),
+            ["jpeg2000"] = new Format("JPEG 2000", "Jpeg2000/World.jp2", "A picture of the whole world, placed by its .j2w world file.",
+                () => new Jpeg2000GdalRasterLayer(SampleData.Path("Jpeg2000/World.jp2"), SampleData.Path("Jpeg2000/World.j2w"))),
         };
 
         // One overlay per format, made the first time the format is asked for and kept. The
@@ -42,7 +41,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
         // The formats, for the page to list.
         [HttpGet("formats")]
-        public IActionResult GetFormats() => Ok(Formats.Select(pair => new { id = pair.Key, name = pair.Value.Name }));
+        public IActionResult GetFormats() => Ok(Formats.Select(pair => new { id = pair.Key, name = pair.Value.Name, file = pair.Value.File, about = pair.Value.About }));
 
         // One 512-pixel PNG tile of a format.
         [HttpGet("{format}/tiles/{z:int}/{x:int}/{y:int}.png")]
@@ -90,6 +89,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
         private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
-        private sealed record Format(string Name, Func<RasterLayer> Layer);
+        // A format: its name, the file the sample reads under Data/, what is in it, and the layer
+        // that draws it.
+        private sealed record Format(string Name, string File, string About, Func<RasterLayer> Layer);
     }
 }

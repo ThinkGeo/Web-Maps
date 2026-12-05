@@ -15,7 +15,11 @@
         <div id="map"></div>
         <aside class="panel narrow">
             <p>Ask for the same tiles again and see where each one comes from.</p>
-            <label><input type="checkbox" id="server" checked> Server cache (FileRasterTileCache)</label>
+            <h2>The tiles</h2>
+            <label><input type="radio" name="kind" value="raster" checked> Raster: PNG the server draws</label>
+            <label><input type="radio" name="kind" value="vector"> Vector: MVT the server cuts</label>
+            <h2>The server</h2>
+            <label><input type="checkbox" id="server" checked> Keeps the tiles it makes on disk</label>
             <h2>The browser</h2>
             <label><input type="radio" name="browser" value="no-store"> Keeps nothing (no-store)</label>
             <label><input type="radio" name="browser" value="no-cache" checked> Asks each time with the ETag (no-cache)</label>
@@ -32,26 +36,37 @@
         const map = tg.createMap({ center: [-10779000, 3913500], zoom: 14, basemap: null, background: '#EAE8E2' });
         await tg.ready(map);
 
-        // The tiles, through the TileJSON for the caches picked. Showing them again drops the
-        // map's own copies, so every tile is asked of the browser again.
+        // The tiles, through the TileJSON for the kind and the caches picked. Showing them again
+        // drops the map's own copies, so every tile is asked of the browser again. Vector tiles
+        // are drawn here with the colours the server draws the raster ones with.
         const show = async () => {
-            if (map.getLayer('frisco')) { map.removeLayer('frisco'); map.removeSource('frisco'); }
+            for (const id of ['streets', 'streets-casing', 'zoning', 'frisco']) if (map.getLayer(id)) map.removeLayer(id);
+            if (map.getSource('frisco')) map.removeSource('frisco');
+            const kind = document.querySelector('input[name=kind]:checked').value;
             const server = document.getElementById('server').checked;
             const browser = document.querySelector('input[name=browser]:checked').value;
-            map.addSource('frisco', { type: 'raster', url: `${tg.root}samples/cache-tiles/tiles.json?server=${server}&browser=${browser}`, tileSize: 512 });
-            map.addLayer({ id: 'frisco', type: 'raster', source: 'frisco' });
+            const url = `${tg.root}samples/cache-tiles/${kind}/tiles.json?server=${server}&browser=${browser}`;
+            if (kind === 'raster') {
+                map.addSource('frisco', { type: 'raster', url, tileSize: 512 });
+                map.addLayer({ id: 'frisco', type: 'raster', source: 'frisco' });
+                return;
+            }
+            map.addSource('frisco', { type: 'vector', url });
+            map.addLayer({ id: 'zoning', type: 'fill', source: 'frisco', 'source-layer': 'zoning', paint: { 'fill-color': ['match', ['get', 'ZONING'], 'C-1', '#F2C9B4', 'I', '#CBC3D8', 'AG', '#D7E3BE', '#E9E4DA'] } });
+            map.addLayer({ id: 'streets-casing', type: 'line', source: 'frisco', 'source-layer': 'streets', paint: { 'line-color': 'dimgray', 'line-width': 4 } });
+            map.addLayer({ id: 'streets', type: 'line', source: 'frisco', 'source-layer': 'streets', paint: { 'line-color': 'white', 'line-width': 2 } });
         };
 
         // Where each tile came from. A tile the browser kept never reaches the network; any
         // other answer carries the server's Server-Timing header, which says what it did.
-        const labels = { miss: 'drawn on the server', hit: 'from server cache', 'not-modified': '304, kept copy good', browser: 'from browser cache' };
+        const labels = { miss: 'made on the server', hit: 'from server cache', 'not-modified': '304, kept copy good', browser: 'from browser cache' };
         let stats;
         const meter = () => document.getElementById('meter').textContent = Object.entries(labels)
             .map(([key, label]) => `${label.padEnd(20)}${String(stats[key].count).padStart(4)} tiles ${stats[key].count ? (stats[key].ms / stats[key].count).toFixed(1).padStart(7) : '      -'} ms`).join('\n');
         const reset = () => { stats = Object.fromEntries(Object.keys(labels).map(key => [key, { count: 0, ms: 0 }])); meter(); };
         new PerformanceObserver((list) => {
             for (const entry of list.getEntries()) {
-                if (!entry.name.includes('/samples/cache-tiles/tiles/')) continue;
+                if (!/\/samples\/cache-tiles\/(raster|vector)\/tiles\//.test(entry.name)) continue;
                 const timing = entry.serverTiming && entry.serverTiming[0];
                 const key = entry.transferSize === 0 && entry.decodedBodySize > 0 ? 'browser' : timing && stats[timing.description] ? timing.description : null;
                 if (!key) continue;

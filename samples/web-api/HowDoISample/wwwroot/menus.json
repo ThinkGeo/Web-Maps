@@ -16,6 +16,14 @@
     "group": "Serving Tiles"
   },
   {
+    "id": "cache-tiles",
+    "title": "Cache Tiles",
+    "description": "Raster and vector tiles kept on the server's disk, and Cache-Control and ETag so the browser keeps them too.",
+    "source": "ServeTiles/CacheTilesController",
+    "preicon": "fas fa-hdd",
+    "group": "Serving Tiles"
+  },
+  {
     "id": "any-client",
     "title": "Any Client",
     "description": "The same server under MapLibre, Leaflet and OpenLayers.",
@@ -72,6 +80,14 @@
     "group": "Your Data as Vector Tiles"
   },
   {
+    "id": "style-in-the-browser",
+    "title": "Style It in the Browser",
+    "description": "Colours by value, class breaks, hatch patterns and label priority as style.json layers the browser applies to the server's vector tiles.",
+    "source": "VectorTiles/StyleInTheBrowserController",
+    "preicon": "fas fa-paint-brush",
+    "group": "Your Data as Vector Tiles"
+  },
+  {
     "id": "raster-file-formats",
     "title": "From Raster Files",
     "description": "GeoTIFF, MrSID, JPEG 2000 and more, read and drawn on the server as raster tiles.",
@@ -88,22 +104,6 @@
     "group": "Your Data as Raster Tiles"
   },
   {
-    "id": "nautical-charts",
-    "title": "Nautical Charts",
-    "description": "An S-57 chart drawn with S-52 symbology for a ship's draft, and the ship told at every step what the water holds: depth, water under the keel, hazards, aids and restricted areas.",
-    "source": "RasterTiles/NauticalChartsController",
-    "preicon": "fas fa-anchor",
-    "group": "Your Data as Raster Tiles"
-  },
-  {
-    "id": "classic-styles-on-the-server",
-    "title": "Classic Styles on the Server",
-    "description": "Area, line, point, value, class-break, hatch and label styles, drawn by the server into PNG tiles.",
-    "source": "RasterTiles/ClassicStylesOnTheServerController",
-    "preicon": "fas fa-paint-brush",
-    "group": "Your Data as Raster Tiles"
-  },
-  {
     "id": "any-projection",
     "title": "Any Projection",
     "description": "The world's countries projected on the server into Robinson, Mollweide or a regional projection and drawn by the browser as vectors; aerial imagery and a GeoTIFF warped into tiles in the same projections.",
@@ -117,14 +117,6 @@
     "description": "Raster tiles of 256 or 512 pixels, and 512-pixel tiles for a 256 slot on a high-DPI screen.",
     "source": "RasterTiles/TileSizeController",
     "preicon": "fas fa-th-large",
-    "group": "Your Data as Raster Tiles"
-  },
-  {
-    "id": "cache-tiles",
-    "title": "Cache Tiles",
-    "description": "Raster tiles kept in a cache on the server's disk, and Cache-Control and ETag so the browser keeps them too.",
-    "source": "RasterTiles/CacheTilesController",
-    "preicon": "fas fa-hdd",
     "group": "Your Data as Raster Tiles"
   },
   {
@@ -181,6 +173,14 @@
     "description": "A drive through Manhattan replayed by the server as GPS fixes, with the heading and the distance left worked out there; the map follows the vehicle.",
     "source": "ComputedOnTheServer/VehicleNavigationController",
     "preicon": "fas fa-location-arrow",
+    "group": "Computed on the Server"
+  },
+  {
+    "id": "nautical-charts",
+    "title": "Nautical Charts",
+    "description": "An S-57 chart drawn with S-52 symbology for a ship's draft, and the ship told at every step what the water holds: depth, water under the keel, hazards, aids and restricted areas.",
+    "source": "ComputedOnTheServer/NauticalChartsController",
+    "preicon": "fas fa-anchor",
     "group": "Computed on the Server"
   },
   {

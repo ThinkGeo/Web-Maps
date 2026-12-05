@@ -14,6 +14,8 @@
             <h2>File format</h2>
             <p>Each file is drawn on the server into PNG tiles; a file in another projection is warped as it is drawn.</p>
             <div id="formats"></div>
+            <h2>The file</h2>
+            <p id="about"></p>
             <div class="status" id="status"></div>
         </aside>
     </div>
@@ -29,6 +31,7 @@
             if (map.getLayer('raster')) map.removeLayer('raster');
             if (map.getSource('raster')) map.removeSource('raster');
             const url = `${tg.root}samples/raster-file-formats/${format.id}/tiles.json`;
+            document.getElementById('about').innerHTML = `<code>Data/${format.file}</code><br>${format.about}`;
             tg.say(status, `Opening ${format.name} on the server...`);
             map.addSource('raster', { type: 'raster', url, tileSize: 512 });
             map.addLayer({ id: 'raster', type: 'raster', source: 'raster' });

@@ -24,22 +24,47 @@
         const map = tg.createMap({ center: [-10779000, 3914000], zoom: 13 });
         await tg.ready(map);
 
-        // The TileJSON names the tiles of the current version.
-        map.addSource('vehicles', { type: 'vector', url: `${tg.root}samples/live-data/tiles.json` });
-        map.addLayer({
-            id: 'vehicles', type: 'circle', source: 'vehicles', 'source-layer': 'vehicles',
-            paint: { 'circle-radius': 6, 'circle-color': '#D32F2F', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 },
-        });
+        // A car seen from above, its nose to the east; the server says which way each one faces.
+        map.addImage('car', (await map.loadImage('../images/car.png')).data);
 
-        // Asks for the version every second; when it has moved on, the same tiles under the
-        // new number.
+        // Each version is a source and a layer of its own. The new one loads unseen over the
+        // old, and only when its tiles are in does it show and the old one go: swapping the
+        // tiles of one source instead would empty the map for a moment, and the cars blink.
+        let shown = null, loading = null;
+        const show = (version) => {
+            const id = `vehicles-${version}`;
+            loading = id;
+            map.addSource(id, { type: 'vector', tiles: [`${tg.root}samples/live-data/tiles/{z}/{x}/{y}.mvt?v=${version}`] });
+            map.addLayer({
+                id, type: 'symbol', source: id, 'source-layer': 'vehicles',
+                layout: {
+                    'icon-image': 'car', 'icon-size': 0.45, 'icon-allow-overlap': true,
+                    'icon-rotate': ['-', ['to-number', ['get', 'heading']], 90], 'icon-rotation-alignment': 'map',
+                },
+                paint: { 'icon-opacity': 0, 'icon-opacity-transition': { duration: 0 } },
+            });
+            const loaded = (e) => {
+                if (e.sourceId !== id || !map.isSourceLoaded(id)) return;
+                map.off('sourcedata', loaded);
+                // The new round shows over the old one, and the old one goes once the new one
+                // has been drawn: the cars have moved only meters, so for that moment they cover
+                // each other.
+                const old = shown;
+                map.setPaintProperty(id, 'icon-opacity', 1);
+                map.once('idle', () => { if (old) { map.removeLayer(old); map.removeSource(old); } loading = null; });
+                shown = id;
+            };
+            map.on('sourcedata', loaded);
+        };
+
+        // Asks for the version every second, and shows a new one once the last has loaded.
         const status = document.getElementById('status');
         let version = 0;
         setInterval(async () => {
             const now = await tg.get('samples/live-data/status');
-            if (now.version !== version) {
+            if (now.version !== version && !loading) {
                 version = now.version;
-                map.getSource('vehicles').setTiles([`${tg.root}samples/live-data/tiles/{z}/{x}/{y}.mvt?v=${version}`]);
+                show(version);
             }
             tg.say(status, `Version ${now.version}, updated ${new Date(now.updatedAt).toLocaleTimeString()}. ${now.vehicles} vehicles.`);
         }, 1000);

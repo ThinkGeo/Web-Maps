@@ -126,19 +126,31 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         {
             var features = vehicles.Select((vehicle, i) =>
             {
-                var percent = (float)(100 * vehicle.Along / vehicle.Length);
-                var position = vehicle.Street.GetPointOnALine(StartingPoint.FirstPoint, Math.Clamp(percent, 0f, 100f));
+                var position = PointAt(vehicle, vehicle.Along);
+                // The way the vehicle faces, in degrees clockwise from north: towards a point
+                // a few meters further on in the direction it is driving.
+                var ahead = PointAt(vehicle, vehicle.Along + vehicle.Direction * 5);
+                var heading = Math.Atan2(ahead.X - position.X, ahead.Y - position.Y) * 180 / Math.PI;
                 return new Feature(position, new Dictionary<string, string>
                 {
                     ["id"] = (i + 1).ToString(),
                     ["speed"] = Math.Round(vehicle.MetersPerSecond * 3.6).ToString(),
+                    ["heading"] = Math.Round((heading + 360) % 360).ToString(),
                 });
             });
-            var source = new InMemoryFeatureSource(new[] { new FeatureSourceColumn("id"), new FeatureSourceColumn("speed") }, features);
+            var columns = new[] { new FeatureSourceColumn("id"), new FeatureSourceColumn("speed"), new FeatureSourceColumn("heading") };
+            var source = new InMemoryFeatureSource(columns, features);
 
             var tileSource = new FeatureSourceVectorTileSource();
             tileSource.FeatureSources.Add("vehicles", source);
             return new Round(version, DateTime.UtcNow, new VectorTileOverlay(tileSource));
+        }
+
+        // The point a distance along the vehicle's street, kept on the street at its ends.
+        private static PointShape PointAt(Vehicle vehicle, double along)
+        {
+            var percent = (float)(100 * Math.Clamp(along, 0, vehicle.Length) / vehicle.Length);
+            return vehicle.Street.GetPointOnALine(StartingPoint.FirstPoint, percent);
         }
 
         // Forty vehicles on forty of Frisco's longer streets, each starting somewhere along it.

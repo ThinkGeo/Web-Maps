@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
@@ -7,166 +6,302 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// Edit features and save them: the browser draws a new park or moves one, and the server
-    /// writes the shapes into a shapefile in one transaction. Every visitor edits a copy of their
-    /// own, so nobody sees another's changes.
+    /// Edit features and save them: the browser draws points, lines and polygons, reshapes them
+    /// or deletes them, and the server writes every change into an SQLite database in one
+    /// transaction, then cuts what the database holds into the vector tiles the map shows. Every
+    /// visitor edits a database of their own, so nobody sees another's changes.
     /// </summary>
     [ApiController]
     [Route("samples/edit-and-save")]
     public class EditAndSaveController : ControllerBase
     {
-        private static readonly string Copies = Path.Combine(Path.GetTempPath(), "howdoi-edit-and-save");
-        private const int MaxCopies = 200;
-        private const int MaxParksPerSave = 50;
+        // One SQLite file a visitor. A file left alone for a day goes, and the oldest go while
+        // there are more than this many; Start over deletes the visitor's own at once.
+        private static readonly string Databases = Path.Combine(Path.GetTempPath(), "howdoi-edit-and-save");
+        private const int MaxDatabases = 200;
+        private const int MaxChangesPerSave = 50;
         private const int MaxGeometryLength = 200_000;
+        private const int MaxNameLength = 60;
+        private const int TolerancePixels = 8;
 
-        // A shapefile is written by one request at a time; one lock over all the copies keeps
-        // the sample simple, and a save takes milliseconds.
-        private static readonly object Gate = new object();
+        // One request at a time reads or writes the files: a save, a tile and a Start over never
+        // meet on the same file, and each takes milliseconds.
+        private static readonly SemaphoreSlim Gate = new SemaphoreSlim(1, 1);
 
-        // The visitor's parks, as GeoJSON in degrees.
-        [HttpGet("parks")]
-        public IActionResult GetParks(string visitor)
+        // One vector tile of what the visitor's database holds: the shapes, and one point inside
+        // each polygon to hang its name on - a polygon cut across tiles would otherwise get a
+        // name in every tile it crosses. The page adds the number of its last save to the
+        // address, so a tile from before the save is never shown again.
+        [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
+        public async Task<IActionResult> GetTile(int z, int x, int y, string visitor, CancellationToken cancellationToken)
         {
-            if (!IsVisitor(visitor)) return BadRequest();
+            if (!IsVisitor(visitor) || !OnGrid(z, x, y)) return BadRequest();
 
-            lock (Gate)
+            byte[] tile;
+            await Gate.WaitAsync(cancellationToken);
+            try
             {
-                var parks = Parks(visitor, FileAccess.Read);
-                parks.Open();
-                try
-                {
-                    return Content(GeoJson.Collection(parks.GetAllFeatures(new[] { "NAME" })), "application/json");
-                }
-                finally
-                {
-                    parks.Close();
-                }
+                var shapes = Shapes(visitor);
+                using var tiles = new FeatureSourceVectorTileSource();
+                tiles.FeatureSources.Add("shapes", shapes);
+                tiles.FeatureSources.Add("labels", LabelPoints(shapes));
+                tile = await new VectorTileOverlay(tiles).GetTileAsync(z, x, y, cancellationToken);
+            }
+            finally
+            {
+                Gate.Release();
+            }
+
+            Response.Headers.CacheControl = "no-cache";
+            if (tile == null) return NoContent();
+            Response.Headers.ContentEncoding = "gzip";
+            return File(tile, "application/vnd.mapbox-vector-tile");
+        }
+
+        // A point inside each polygon, with its id and name: its center, or where the polygon
+        // comes nearest its center when the center falls outside it.
+        private static InMemoryFeatureSource LabelPoints(SqliteFeatureSource shapes)
+        {
+            shapes.Open();
+            try
+            {
+                var points = shapes.GetAllFeatures(new[] { "name" })
+                    .Where(feature => feature.GetShape() is AreaBaseShape)
+                    .Select(feature =>
+                    {
+                        var area = (AreaBaseShape)feature.GetShape();
+                        var center = area.GetCenterPoint();
+                        var inside = area.Contains(center) ? center : area.GetClosestPointTo(center, GeographyUnit.Meter);
+                        return new Feature(inside, feature.ColumnValues) { Id = feature.Id };
+                    })
+                    .ToList();
+                return new InMemoryFeatureSource(new[] { new FeatureSourceColumn("name") }, points);
+            }
+            finally
+            {
+                shapes.Close();
             }
         }
 
-        // The parks the browser drew or moved, written in one transaction: a park with no id is
-        // added, a park with an id has its shape replaced. The shapes arrive in degrees; the
-        // source converts them to the file's state plane feet as it writes.
-        [HttpPost("save")]
-        public IActionResult Save(SaveRequest request)
+        // The shape nearest a click, within a few pixels at the map's zoom, exactly as stored: the
+        // tiles hold it cut and simplified, which is no shape to edit.
+        [HttpGet("at")]
+        public async Task<IActionResult> GetShapeAt(string visitor, double lng, double lat, double zoom)
         {
-            if (!IsVisitor(request?.Visitor) || request.Parks == null || request.Parks.Count == 0 || request.Parks.Count > MaxParksPerSave) return BadRequest();
+            if (!IsVisitor(visitor) || !double.IsFinite(lng) || !double.IsFinite(lat) || Math.Abs(lng) > 180 || Math.Abs(lat) > 85) return BadRequest();
+            zoom = double.IsFinite(zoom) ? Math.Clamp(zoom, 0, 22) : 0;
 
-            // Every shape is read before the file is touched: one that is not a polygon is
-            // refused, and so is the whole save.
-            var shapes = new List<AreaBaseShape>();
-            foreach (var park in request.Parks)
+            var scale = MapUtil.GetScale(zoom, new ZoomLevelSet().GetScales());
+            var tolerance = TolerancePixels * MapUtil.GetResolutionFromScale(scale, GeographyUnit.Meter);
+            var click = GeoJson.Point(lng, lat);
+
+            Feature nearest;
+            await Gate.WaitAsync();
+            try
             {
-                if (park.Geometry.ValueKind != JsonValueKind.Object || park.Geometry.GetRawText().Length > MaxGeometryLength) return BadRequest("A park's shape is missing or too large.");
+                var shapes = Shapes(visitor);
+                shapes.Open();
                 try
                 {
-                    if (GeoJson.Shape(park.Geometry) is not AreaBaseShape shape) return BadRequest("A park has to be a polygon.");
-                    shapes.Add(shape);
+                    nearest = shapes.GetFeaturesWithinDistanceOf(click, GeographyUnit.Meter, DistanceUnit.Meter, tolerance, ReturningColumnsType.AllColumns)
+                        .OrderBy(feature => feature.GetShape().GetDistanceTo(click, GeographyUnit.Meter, DistanceUnit.Meter))
+                        .FirstOrDefault();
+                }
+                finally
+                {
+                    shapes.Close();
+                }
+            }
+            finally
+            {
+                Gate.Release();
+            }
+
+            return nearest == null ? NoContent() : Content(GeoJson.One(nearest), "application/json");
+        }
+
+        // Every change since the last save, written in one transaction: a shape with no id is
+        // added; one with an id is replaced, or deleted. The shapes arrive in degrees and are
+        // stored in Web Mercator meters.
+        [HttpPost("save")]
+        public async Task<IActionResult> Save(SaveRequest request)
+        {
+            if (!IsVisitor(request?.Visitor) || request.Changes == null || request.Changes.Count == 0 || request.Changes.Count > MaxChangesPerSave) return BadRequest();
+
+            // Every change is read before the file is touched: one that cannot be read is
+            // refused, and so is the whole save.
+            var features = new List<Feature>();
+            foreach (var change in request.Changes)
+            {
+                if (change.Deleted)
+                {
+                    if (change.Id == null) return BadRequest("Only a saved shape can be deleted.");
+                    features.Add(null);
+                    continue;
+                }
+                if (change.Geometry.ValueKind != JsonValueKind.Object || change.Geometry.GetRawText().Length > MaxGeometryLength) return BadRequest("A shape is missing or too large.");
+                BaseShape shape;
+                try
+                {
+                    shape = GeoJson.Shape(change.Geometry);
                 }
                 catch (Exception)
                 {
-                    return BadRequest("A park's shape could not be read.");
+                    return BadRequest("A shape could not be read.");
                 }
+                var name = (change.Name ?? "").Trim();
+                features.Add(new Feature(shape, new Dictionary<string, string> { ["name"] = name.Length > MaxNameLength ? name.Substring(0, MaxNameLength) : name }) { Id = Guid.NewGuid().ToString() });
             }
 
-            lock (Gate)
+            await Gate.WaitAsync();
+            try
             {
-                var parks = Parks(request.Visitor, FileAccess.ReadWrite);
-                parks.Open();
+                var shapes = Shapes(request.Visitor);
+                shapes.Open();
                 try
                 {
-                    var ids = parks.GetAllFeatures(ReturningColumnsType.NoColumns).Select(feature => feature.Id).ToHashSet();
-                    if (request.Parks.Any(park => park.Id != null && !ids.Contains(park.Id))) return BadRequest("There is no park with that id.");
+                    var ids = shapes.GetAllFeatures(ReturningColumnsType.NoColumns).Select(feature => feature.Id).ToHashSet();
+                    if (request.Changes.Any(change => change.Id != null && !ids.Contains(change.Id))) return BadRequest("There is no shape with that id.");
 
-                    parks.BeginTransaction();
-                    for (var i = 0; i < shapes.Count; i++)
+                    shapes.BeginTransaction();
+                    for (var i = 0; i < features.Count; i++)
                     {
-                        var id = request.Parks[i].Id;
-                        if (id == null)
-                        {
-                            parks.AddFeature(new Feature(shapes[i], new Dictionary<string, string> { ["NAME"] = "New park", ["ACRES"] = Acres(parks, shapes[i]) }));
-                        }
-                        else
-                        {
-                            // The park keeps its other columns; its acres are measured again.
-                            var values = parks.GetFeatureById(id, ReturningColumnsType.AllColumns).ColumnValues;
-                            values["ACRES"] = Acres(parks, shapes[i]);
-                            parks.UpdateFeature(new Feature(shapes[i], values) { Id = id });
-                        }
+                        var id = request.Changes[i].Id;
+                        if (features[i] == null) shapes.DeleteFeature(id);
+                        else if (id == null) shapes.AddFeature(features[i]);
+                        else shapes.UpdateFeature(new Feature(features[i].GetShape(), features[i].ColumnValues) { Id = id });
                     }
-                    var result = parks.CommitTransaction();
+                    var result = shapes.CommitTransaction();
                     return Ok(new { saved = result.TotalSuccessCount, failed = result.TotalFailureCount });
                 }
                 finally
                 {
                     // A save that fails part way never leaves the file in a transaction: what was
                     // not committed is dropped, and the file is closed either way.
-                    if (parks.IsInTransaction) parks.RollbackTransaction();
-                    parks.Close();
+                    if (shapes.IsInTransaction) shapes.RollbackTransaction();
+                    shapes.Close();
                 }
+            }
+            finally
+            {
+                Gate.Release();
             }
         }
 
-        // The visitor's copy goes, and the next request makes a fresh one from the original.
+        // The visitor's database goes, and the next request makes a fresh one.
         [HttpPost("reset")]
-        public IActionResult Reset(ResetRequest request)
+        public async Task<IActionResult> Reset(ResetRequest request)
         {
             if (!IsVisitor(request?.Visitor)) return BadRequest();
 
-            lock (Gate)
+            await Gate.WaitAsync();
+            try
             {
-                var folder = Path.Combine(Copies, request.Visitor);
-                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                System.IO.File.Delete(DatabaseOf(request.Visitor));
+            }
+            finally
+            {
+                Gate.Release();
             }
             return Ok(new { reset = true });
         }
 
-        // Measured in the file's own state plane feet, not in Web Mercator, which stretches areas.
-        private static string Acres(FeatureSource parks, AreaBaseShape shape)
+        // The visitor's shapes: a table of any geometry with a name, in an SQLite file of their
+        // own, made the first time they come with Frisco's parks and schools near downtown to
+        // start from. Pooling is off, so a closed source leaves no handle on the file and Start
+        // over can delete it. Called inside the gate.
+        private static SqliteFeatureSource Shapes(string visitor)
         {
-            var feet = (AreaBaseShape)parks.ProjectionConverter.ConvertToInternalProjection(shape);
-            return feet.GetArea(GeographyUnit.Feet, AreaUnit.Acres).ToString("0.000", CultureInfo.InvariantCulture);
-        }
-
-        // The visitor's copy of Frisco's parks shapefile, made from the original the first time
-        // they come. Called under the lock.
-        private static ShapeFileFeatureSource Parks(string visitor, FileAccess access)
-        {
-            var folder = Path.Combine(Copies, visitor);
-            if (!Directory.Exists(folder))
+            var file = DatabaseOf(visitor);
+            var connection = $"Data Source={file};Pooling=False";
+            if (!System.IO.File.Exists(file))
             {
-                RemoveOldCopies();
-                Directory.CreateDirectory(folder);
-                foreach (var file in Directory.GetFiles(Path.GetDirectoryName(SampleData.Path("Shapefile/Parks.shp")), "Parks.*"))
+                RemoveOldDatabases();
+                Directory.CreateDirectory(Databases);
+
+                // Made under another name and moved into place once full, so a database that
+                // fails part way is never taken for a finished one.
+                var making = file + ".new";
+                var makingConnection = $"Data Source={making};Pooling=False";
+                System.IO.File.Delete(making);
+                try
                 {
-                    System.IO.File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+                    // Opening a connection makes the file; CreateDatabase would open a pooled one
+                    // that holds the file after it closes.
+                    SqliteFeatureSource.CreateTable(makingConnection, "shapes", new[] { new SqliteColumn("name", SqliteColumnType.Text) }, GeographyUnit.Meter);
+                    Fill(new SqliteFeatureSource(makingConnection, "shapes", "id", "geometry"));
+                    System.IO.File.Move(making, file);
+                }
+                finally
+                {
+                    System.IO.File.Delete(making);
                 }
             }
-            Directory.SetLastWriteTimeUtc(folder, DateTime.UtcNow);
-            return new ShapeFileFeatureSource(Path.Combine(folder, "Parks.shp"), access) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
+            System.IO.File.SetLastWriteTimeUtc(file, DateTime.UtcNow);
+            return new SqliteFeatureSource(connection, "shapes", "id", "geometry");
         }
 
-        // Copies left alone for a day go, and the oldest go while there are too many.
-        private static void RemoveOldCopies()
+        // The shapes a new database starts with: the parks and schools within two kilometers of
+        // downtown Frisco, read from their shapefiles in state plane feet into Web Mercator.
+        private static void Fill(SqliteFeatureSource shapes)
         {
-            if (!Directory.Exists(Copies)) return;
-            var copies = new DirectoryInfo(Copies).GetDirectories().OrderBy(folder => folder.LastWriteTimeUtc).ToList();
-            var left = copies.Count;
-            foreach (var copy in copies)
+            var downtown = new PointShape(-10778500, 3915500);
+            shapes.Open();
+            try
             {
-                if (copy.LastWriteTimeUtc >= DateTime.UtcNow.AddDays(-1) && left < MaxCopies) break;
-                copy.Delete(true);
+                shapes.BeginTransaction();
+                foreach (var file in new[] { "Parks.shp", "Schools.shp" })
+                {
+                    var source = SampleData.Frisco(file);
+                    source.Open();
+                    try
+                    {
+                        // The two shapefiles number their records the same way; the database
+                        // numbers its own, so each shape goes in under an id nothing else has.
+                        foreach (var feature in source.GetFeaturesWithinDistanceOf(downtown, GeographyUnit.Meter, DistanceUnit.Meter, 2000, new[] { "NAME" }))
+                        {
+                            shapes.AddFeature(new Feature(feature.GetShape(), new Dictionary<string, string> { ["name"] = feature.ColumnValues["NAME"] }) { Id = Guid.NewGuid().ToString() });
+                        }
+                    }
+                    finally
+                    {
+                        source.Close();
+                    }
+                }
+                shapes.CommitTransaction();
+            }
+            finally
+            {
+                if (shapes.IsInTransaction) shapes.RollbackTransaction();
+                shapes.Close();
+            }
+        }
+
+        private static string DatabaseOf(string visitor) => Path.Combine(Databases, visitor + ".sqlite");
+
+        // Files left alone for a day go, and the oldest go while there are too many.
+        private static void RemoveOldDatabases()
+        {
+            if (!Directory.Exists(Databases)) return;
+            var files = new DirectoryInfo(Databases).GetFiles("*.sqlite").OrderBy(file => file.LastWriteTimeUtc).ToList();
+            var left = files.Count;
+            foreach (var file in files)
+            {
+                if (file.LastWriteTimeUtc >= DateTime.UtcNow.AddDays(-1) && left < MaxDatabases) break;
+                file.Delete();
                 left--;
             }
         }
 
-        // The page makes up its own id: 32 hex digits, which is also a safe folder name.
+        // The page makes up its own id: 32 hex digits, which is also a safe file name.
         private static bool IsVisitor(string visitor) => visitor != null && Regex.IsMatch(visitor, "^[0-9a-f]{32}$");
 
-        public sealed record SaveRequest(string Visitor, List<ParkEdit> Parks);
+        // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.
+        private static bool OnGrid(int z, int x, int y) => z >= 0 && z <= 22 && x >= 0 && y >= 0 && x < 1 << z && y < 1 << z;
 
-        public sealed record ParkEdit(string Id, JsonElement Geometry);
+        public sealed record SaveRequest(string Visitor, List<Change> Changes);
+
+        public sealed record Change(string Id, string Name, JsonElement Geometry, bool Deleted);
 
         public sealed record ResetRequest(string Visitor);
     }

@@ -186,7 +186,7 @@
   {
     "id": "isolines",
     "title": "Isolines",
-    "description": "Contour lines interpolated on the server from scattered readings.",
+    "description": "Scattered readings interpolated onto a grid on the server, by kriging or inverse distance weighting; the browser colours the surface and traces the contours.",
     "source": "ComputedOnTheServer/IsolinesController",
     "preicon": "fas fa-water",
     "group": "Computed on the Server"
@@ -194,7 +194,7 @@
   {
     "id": "edit-and-save",
     "title": "Edit and Save",
-    "description": "Shapes drawn in the browser, written to a shapefile in one transaction on the server.",
+    "description": "Points, lines and polygons drawn and edited in the browser, saved in one transaction to your own SQLite database on the server, and shown as the vector tiles it cuts from it.",
     "source": "ComputedOnTheServer/EditAndSaveController",
     "preicon": "fas fa-pencil-alt",
     "group": "Computed on the Server"

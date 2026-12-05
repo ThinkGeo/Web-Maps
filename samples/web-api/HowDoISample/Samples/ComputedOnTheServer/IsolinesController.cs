@@ -7,17 +7,18 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// Contour lines from scattered readings: the server interpolates a grid across the points
-    /// by inverse distance weighting and traces the isolines through it. The browser gets the
-    /// lines as GeoJSON, each with its level, and draws them.
+    /// Contours from scattered readings, with the work split where each side is best at it: the
+    /// server interpolates the readings onto a grid - by kriging or by inverse distance
+    /// weighting - and answers only the numbers; the browser colours the surface and traces the
+    /// contour lines through it, so they are drawn as sharply as the screen allows, and a new
+    /// number of levels needs no new request.
     /// </summary>
     [ApiController]
     [Route("samples/isolines")]
     public class IsolinesController : ControllerBase
     {
-        // The interpolated grid is this many cells across; bands read a coarser grid, as closing
-        // the lines into polygons costs far more than tracing them.
-        private const int GridCells = 120;
+        // The interpolated grid is this many cells across.
+        private const int GridColumns = 180;
         private const int MaxPoints = 2000;
 
         // Mosquito counts at sixteen traps in Frisco, in Web Mercator meters: x, y, count.
@@ -33,48 +34,59 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return traps;
         });
 
-        // The isolines for the readings - the traps themselves, or up to 2,000 synthetic points
-        // drawn from them - at the number of levels and the weighting power asked for. Every
-        // input is held to a range, so no request can ask for an unbounded amount of work.
-        [HttpGet("isolines")]
-        public IActionResult GetIsolines(int points = 0, int levels = 20, bool bands = false, double power = 2)
+        // The interpolated values for the readings - the traps themselves, or up to 2,000 synthetic
+        // points drawn from them - on a grid laid over them and well past them, so the surface
+        // fills the map. Every input is held to a range, so no request can ask for an unbounded
+        // amount of work.
+        [HttpGet("grid")]
+        public IActionResult GetGrid(int points = 0, string model = "kriging")
         {
+            if (model != "kriging" && model != "idw") return BadRequest();
             points = Math.Clamp(points, 0, MaxPoints);
-            levels = Math.Clamp(levels, 2, 40);
-            power = double.IsFinite(power) ? Math.Clamp(power, 1, 4) : 2;
 
             var traps = Traps.Value;
             var readings = points == 0 ? traps : Synthetic(traps, points);
             var dataExtent = new RectangleShape(traps.Keys.Min(p => p.X), traps.Keys.Max(p => p.Y), traps.Keys.Max(p => p.X), traps.Keys.Min(p => p.Y));
-
-            // The grid reaches well past the readings, so the lines close around them.
             var gridExtent = (RectangleShape)dataExtent.CloneDeep();
-            gridExtent.ScaleUp(20);
-            var cells = bands ? GridCells / 2 : GridCells;
+            gridExtent.ScaleUp(60);
+            var cellSize = gridExtent.Width / GridColumns;
+
+            // Kriging weighs the nearest readings by how alike readings that far apart turn out
+            // to be, and draws a smooth surface; inverse distance weighting rings every reading.
+            GridInterpolationModel interpolation = model == "kriging"
+                ? new ExponentialKrigingGridInterpolationModel(readings, 8)
+                : new InverseDistanceWeightedGridInterpolationModel(2, double.MaxValue);
 
             var watch = Stopwatch.StartNew();
-            var grid = GridFeatureSource.GenerateGridMatrix(new GridDefinition(gridExtent, gridExtent.Width / cells, -9999, readings), new InverseDistanceWeightedGridInterpolationModel(power, double.MaxValue));
-            var levelValues = IsoLineLayer.GetIsoLineLevels(readings, levels).Distinct().OrderBy(level => level).ToList();
-            var isolines = IsoLineLayer.GetIsoFeatures(grid, levelValues, "level", bands ? IsoLineType.ClosedLinesAsPolygons : IsoLineType.LinesOnly, -9999);
+            var grid = GridFeatureSource.GenerateGridMatrix(new GridDefinition(gridExtent, cellSize, -9999, readings), interpolation);
             watch.Stop();
+            if (grid == null) return Problem("The grid could not be interpolated.");
 
-            // Each line carries its level as a number for the colour, and every second one a
-            // label to print along it.
-            foreach (var feature in isolines)
+            // The values row by row from the top, to two decimals: all the browser needs.
+            var rows = grid.GetLength(0);
+            var columns = grid.GetLength(1);
+            var values = new double[rows * columns];
+            for (var row = 0; row < rows; row++)
             {
-                var level = double.Parse(feature.ColumnValues["level"], CultureInfo.InvariantCulture);
-                var index = levelValues.FindIndex(candidate => Math.Abs(candidate - level) < 1e-9);
-                feature.ColumnValues["label"] = index % 2 == 0 ? level.ToString("0.#", CultureInfo.InvariantCulture) : "";
+                for (var column = 0; column < columns; column++)
+                {
+                    values[row * columns + column] = Math.Round(grid[row, column].Value, 2);
+                }
             }
 
             return Ok(new
             {
-                isolines = JsonDocument.Parse(GeoJson.Collection(isolines)).RootElement,
+                columns,
+                rows,
+                // The grid's top-left corner and the size of a cell, in Web Mercator meters.
+                left = gridExtent.UpperLeftPoint.X,
+                top = gridExtent.UpperLeftPoint.Y,
+                cellSize,
+                values,
+                min = readings.Values.Min(),
+                max = readings.Values.Max(),
                 points = JsonDocument.Parse(GeoJson.Collection(readings.Keys.Cast<BaseShape>())).RootElement,
-                min = levelValues.First(),
-                max = levelValues.Last(),
                 count = readings.Count,
-                lines = isolines.Count,
                 ms = watch.ElapsedMilliseconds,
                 bounds = GeoJson.Bounds(dataExtent),
             });

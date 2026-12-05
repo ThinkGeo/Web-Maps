@@ -13,47 +13,102 @@
         <aside class="panel narrow">
             <h2>Contours of mosquito counts</h2>
             <label>Readings <select id="points"><option value="0">16 traps</option><option value="500">500 synthetic points</option><option value="2000">2,000 synthetic points</option></select></label>
-            <label>Levels <input type="range" id="levels" min="2" max="40" value="20"> <span id="levels-value">20</span></label>
-            <label>Power <input type="range" id="power" min="1" max="4" step="0.5" value="2"> <span id="power-value">2</span></label>
-            <label><input type="checkbox" id="bands"> Closed into filled bands</label>
+            <label>Interpolation <select id="model"><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option></select></label>
+            <label>Levels <input type="range" id="levels" min="4" max="30" value="12"> <span id="levels-value">12</span></label>
             <div class="status" id="status"></div>
-            <p>The server interpolates a grid across the readings by inverse distance weighting, traces the isolines through it, and answers GeoJSON with each line's level. A higher power lets the nearest readings count for more.</p>
+            <p>The server interpolates the readings onto a grid and answers only the numbers. The browser colours the surface and traces the contour lines through it, so they stay sharp at any zoom, and changing the levels needs no new request.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
+    <script src="../lib/d3-array.js"></script>
+    <script src="../lib/d3-contour.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
         const map = tg.createMap({ center: [-10778000, 3912400], zoom: 12 });
         await tg.ready(map);
         const empty = { type: 'FeatureCollection', features: [] };
-        map.addSource('isolines', { type: 'geojson', data: empty });
-        map.addSource('points', { type: 'geojson', data: empty });
         const status = document.getElementById('status');
         const value = (id) => document.getElementById(id).value;
-        let asked = 0, framed = false;
+        let grid = null, asked = 0, framed = false;
 
-        const draw = async () => {
+        // Blue for the fewest mosquitoes, yellow, then red for the most.
+        const ramp = [[0, [43, 108, 176]], [0.5, [242, 201, 76]], [1, [192, 57, 43]]];
+        const colorAt = (t) => {
+            t = Math.min(1, Math.max(0, t));
+            const i = t <= 0.5 ? 0 : 1, [t0, c0] = ramp[i], [t1, c1] = ramp[i + 1], f = (t - t0) / (t1 - t0);
+            return c0.map((c, k) => Math.round(c + (c1[k] - c) * f));
+        };
+
+        // A point of the grid - in cells from its top-left corner - as longitude and latitude.
+        const lngLat = (x, y) => tg.toLngLat(grid.left + x * grid.cellSize, grid.top - y * grid.cellSize);
+
+        // The surface: one pixel a cell, coloured by its value, stretched over the grid's extent.
+        const surface = () => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: grid.columns, height: grid.rows });
+            const g = canvas.getContext('2d'), image = g.createImageData(grid.columns, grid.rows);
+            grid.values.forEach((v, i) => {
+                const [r, gr, b] = colorAt((v - grid.min) / (grid.max - grid.min));
+                image.data.set([r, gr, b, 255], i * 4);
+            });
+            g.putImageData(image, 0, 0);
+            const coordinates = [lngLat(0, 0), lngLat(grid.columns, 0), lngLat(grid.columns, grid.rows), lngLat(0, grid.rows)];
+            if (map.getSource('surface')) map.getSource('surface').updateImage({ url: canvas.toDataURL(), coordinates });
+            else {
+                map.addSource('surface', { type: 'image', url: canvas.toDataURL(), coordinates });
+                map.addLayer({ id: 'surface', type: 'raster', source: 'surface', paint: { 'raster-opacity': 0.55, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+            }
+        };
+
+        // The contour lines at round values between the lowest and highest reading. Each ring
+        // d3-contour traces is cut where it runs along the grid's edge, which is no contour.
+        const contours = () => {
+            const levels = d3.ticks(grid.min, grid.max, +value('levels'));
+            const edge = (x, y) => x < 1 || y < 1 || x > grid.columns - 1 || y > grid.rows - 1;
+            const features = [];
+            for (const contour of d3.contours().size([grid.columns, grid.rows]).thresholds(levels)(grid.values)) {
+                for (const polygon of contour.coordinates) for (const ring of polygon) {
+                    let line = [];
+                    const flush = () => { if (line.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties: { level: contour.value } }); line = []; };
+                    for (const [x, y] of ring) edge(x, y) ? flush() : line.push(lngLat(x, y));
+                    flush();
+                }
+            }
+            map.getSource('lines').setData({ type: 'FeatureCollection', features });
+            return levels.length;
+        };
+
+        map.addSource('lines', { type: 'geojson', data: empty });
+        map.addSource('points', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'lines', type: 'line', source: 'lines', layout: { 'line-join': 'round' }, paint: { 'line-color': '#5B4636', 'line-opacity': 0.75, 'line-width': 1.2 } });
+        map.addLayer({
+            id: 'labels', type: 'symbol', source: 'lines',
+            layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['to-string', ['get', 'level']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
+            paint: { 'text-color': '#3A2C20', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 },
+        });
+        map.addLayer({ id: 'points', type: 'circle', source: 'points', paint: { 'circle-color': '#222222', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 3] } });
+
+        const show = (ms) => {
+            const levels = contours();
+            tg.say(status, `${grid.count.toLocaleString()} readings onto ${grid.columns} x ${grid.rows} cells in ${ms.toLocaleString()} ms on the server; ${levels} levels traced in the browser.`);
+        };
+        const ask = async () => {
             const mine = ++asked;
             tg.say(status, 'interpolating on the server...');
-            const r = await tg.get(`samples/isolines/isolines?points=${value('points')}&levels=${value('levels')}&power=${value('power')}&bands=${document.getElementById('bands').checked}`);
+            const r = await tg.get(`samples/isolines/grid?points=${value('points')}&model=${value('model')}`);
             if (mine !== asked) return;
-
-            // Blue for the lowest level, red for the highest.
-            const color = ['interpolate', ['linear'], ['to-number', ['get', 'level']], r.min, '#2B6CB0', (r.min + r.max) / 2, '#F2C94C', r.max, '#C0392B'];
-            for (const id of ['bands', 'lines', 'labels', 'points']) if (map.getLayer(id)) map.removeLayer(id);
-            map.getSource('isolines').setData(r.isolines);
+            grid = r;
+            surface();
             map.getSource('points').setData(r.points);
-            if (document.getElementById('bands').checked) map.addLayer({ id: 'bands', type: 'fill', source: 'isolines', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': 0.35 } });
-            map.addLayer({ id: 'lines', type: 'line', source: 'isolines', paint: { 'line-color': color, 'line-width': 2 } });
-            map.addLayer({ id: 'labels', type: 'symbol', source: 'isolines', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
-            map.addLayer({ id: 'points', type: 'circle', source: 'points', paint: { 'circle-color': '#333333', 'circle-radius': 2.5 } });
-            tg.say(status, `${r.count.toLocaleString()} readings, ${r.lines.toLocaleString()} isolines in ${r.ms.toLocaleString()} ms`);
+            show(r.ms);
             if (!framed) { framed = true; tg.fit(map, r.bounds, 30); }
         };
-        for (const id of ['points', 'levels', 'power', 'bands']) document.getElementById(id).addEventListener('change', draw);
-        for (const id of ['levels', 'power']) document.getElementById(id).addEventListener('input', () => document.getElementById(id + '-value').textContent = value(id));
-        draw();
+        for (const id of ['points', 'model']) document.getElementById(id).addEventListener('change', ask);
+        document.getElementById('levels').addEventListener('input', () => {
+            document.getElementById('levels-value').textContent = value('levels');
+            if (grid) show(grid.ms);
+        });
+        ask();
     </script>
 </body>
 </html>

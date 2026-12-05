@@ -22,9 +22,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             ["kml"] = new Format("KML", () => new KmlGdalFeatureSource(SampleData.Path("Kml/Frisco.kml")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
             ["gpx"] = new Format("GPX", () => new GpxFeatureSource(SampleData.Path("Gpx/Hike_Bike.gpx")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
             ["tab"] = new Format("MapInfo TAB", () => new TabFeatureSource(SampleData.Path("Tab/City_ETJ.tab")) { ProjectionConverter = new ProjectionConverter(2276, 3857) }),
-            ["tinygeo"] = new Format("TinyGeo", () => new TinyGeoFeatureSource(SampleData.Path("TinyGeo/Zoning.tgeo")) { ProjectionConverter = new ProjectionConverter(2276, 3857) }),
-            // The US states, written in Web Mercator meters already.
-            ["wkb"] = new Format("WKB", () => new WkbFileFeatureSource(SampleData.Path("Wkb/USStates.wkb"))),
             ["in-memory"] = new Format("In memory, from a CSV", MosquitoTraps),
         };
 

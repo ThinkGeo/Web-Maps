@@ -146,15 +146,15 @@
   {
     "id": "spatial-queries",
     "title": "Identify and Query",
-    "description": "Click a parcel and the server answers its record; or find the parcels within a distance, crossing a line, intersecting an area, or by SQL over the table.",
+    "description": "Click a parcel and the server answers its record and its area on the ground; or find the parcels within a distance, crossing a line, intersecting an area, or by SQL over the table.",
     "source": "ComputedOnTheServer/SpatialQueriesController",
     "preicon": "fas fa-vector-square",
     "group": "Computed on the Server"
   },
   {
     "id": "geometry-analysis",
-    "title": "Geometry Analysis and Measurement",
-    "description": "Buffer, simplify, union and intersection run on the server, and Greenland's area measured right beside what Web Mercator would say.",
+    "title": "Geometry Analysis",
+    "description": "Buffer, simplify, union and intersection run on the server, in the data's own state plane feet.",
     "source": "ComputedOnTheServer/GeometryAnalysisController",
     "preicon": "fas fa-ruler-combined",
     "group": "Computed on the Server"

@@ -61,6 +61,14 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         };
         private const string OtherColour = "#E9E4DA";
 
+        // The zoning as vector tiles, for the page's map to show what the sheet will.
+        private static readonly Lazy<VectorTileOverlay> ZoningTiles = new Lazy<VectorTileOverlay>(() =>
+        {
+            var tileSource = new FeatureSourceVectorTileSource();
+            tileSource.FeatureSources.Add("zoning", new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) });
+            return new VectorTileOverlay(tileSource);
+        });
+
         // What each class covers, read once from the shapefile in its own state plane feet so
         // the acres are the county's own.
         private static readonly Lazy<DataTable> Parcels = new Lazy<DataTable>(() =>
@@ -79,6 +87,27 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 table.Rows.Add(code, name, mine.Count.ToString(CultureInfo.InvariantCulture), acres.ToString("N0", CultureInfo.InvariantCulture));
             }
             return table;
+        });
+
+        // One vector tile of the zoning, gzipped as the overlay hands it out.
+        [HttpGet("zoning/{z:int}/{x:int}/{y:int}.mvt")]
+        public async Task<IActionResult> GetZoningTile(int z, int x, int y, CancellationToken cancellationToken)
+        {
+            if (z < 0 || z > 22 || x < 0 || y < 0 || x >= 1L << z || y >= 1L << z) return BadRequest();
+
+            var tile = await ZoningTiles.Value.GetTileAsync(z, x, y, cancellationToken);
+            if (tile == null) return NoContent();
+
+            Response.Headers.ContentEncoding = "gzip";
+            return File(tile, "application/vnd.mapbox-vector-tile");
+        }
+
+        // The colours the sheet gives each zoning class, for the page's map to give the same.
+        [HttpGet("zoning/classes")]
+        public IActionResult GetClasses() => Ok(new
+        {
+            classes = Classes.Select(c => new { code = c.Code, colour = c.Colour }),
+            other = OtherColour,
         });
 
         // The sheet as a picture: at 72 dpi, one pixel per point, for the page to preview; at

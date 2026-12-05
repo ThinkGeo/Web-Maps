@@ -23,6 +23,7 @@
             <div id="sql-box"><select id="sql" style="width:100%"><option value="agricultural">Agricultural parcels</option><option value="single-family">Single-family zoning</option><option value="planned-development">In a planned development</option><option value="special-use-permit">With a special use permit</option></select><code id="sql-text" style="display:block;margin-top:4px;font:12px Consolas,monospace"></code></div>
             <p id="hint"></p>
             <div id="result" style="font-weight:600"></div>
+            <div id="picked-area"></div>
             <div id="grid" style="max-height:220px;overflow:auto"></div>
         </aside>
     </div>
@@ -64,7 +65,13 @@
             const r = await tg.get(`samples/spatial-queries/identify?lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom().toFixed(2)}`);
             if (popup) popup.remove();
             map.getSource('picked').setData(r.found ? { type: 'Feature', geometry: r.geometry, properties: {} } : empty);
+            show('picked-area').innerHTML = '';
             if (!r.found) return;
+            // The area the server measured on the ground, and what Web Mercator would have said.
+            const zoning = r.attributes.find(a => a.name === 'ZONING')?.value ?? '';
+            show('picked-area').innerHTML = `<b>The parcel you clicked${zoning ? ` (${escape(zoning)})` : ''}</b><br>`
+                + `Area: ${r.acres.toLocaleString(undefined, { maximumFractionDigits: 2 })} acres, ${Math.round(r.squareMeters).toLocaleString()} m²<br>`
+                + `<span style="color:#777">Measured in Web Mercator it would be ${Math.round(r.mercatorSquareMeters).toLocaleString()} m², ${Math.round((r.mercatorSquareMeters / r.squareMeters - 1) * 100)}% too large.</span>`;
             const rows = r.attributes.map(a => `<tr><td style="color:#666;padding-right:8px">${escape(a.name)}</td><td>${escape(a.value)}</td></tr>`).join('');
             popup = tg.popup(map, e.lngLat, `<table>${rows}</table>`);
         };
@@ -127,6 +134,7 @@
                 sql: 'Pick a query: the rows are the table, and their FIDs light up the parcels. Click a parcel for its record.',
             }[name];
             map.getSource('picked').setData(empty);
+            show('picked-area').innerHTML = '';
             map.getSource('query').setData(empty);
             map.getSource('matches').setData(empty);
             show('result').textContent = '';

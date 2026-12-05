@@ -7,8 +7,6 @@
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
     <style>
-        .facts td { padding: 2px 8px 2px 0; }
-        .facts td:last-child { font: 13px Consolas, monospace; text-align: right; }
     </style>
 </head>
 <body>
@@ -23,13 +21,6 @@
             <label id="amount-box">By <input type="number" id="amount" min="10" max="3000" step="50" value="500"> m</label>
             <div class="status" id="operation-result"></div>
             <p>The server runs every operation in the data's own state plane feet, where a meter is a meter on the ground.</p>
-            <h2 style="margin-top:10px">Measure it right: Greenland</h2>
-            <table class="facts">
-                <tr><td>Measured in Web Mercator</td><td id="naive"></td></tr>
-                <tr><td>Measured right</td><td id="right"></td></tr>
-                <tr><td>Web Mercator's stretch</td><td id="ratio"></td></tr>
-            </table>
-            <p>Measured in Web Mercator, the projection the map is drawn in, an area grows by 1/cos(latitude) squared - so far north, many times too big. The SDK measures a shape in the UTM zone around it, and gets it right.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
@@ -60,13 +51,6 @@
             map.getSource('result').setData(feature(r.result));
             tg.say(show('operation-result'), `The input is ${r.inputArea} km²; the result is ${r.area} km².`);
         };
-
-        // Greenland measured both ways, once.
-        const greenland = await tg.get('samples/geometry-analysis/measure');
-        const km2 = (value) => `${Math.round(value).toLocaleString()} km²`;
-        show('naive').textContent = km2(greenland.onMap);
-        show('right').textContent = km2(greenland.measured);
-        show('ratio').textContent = `${greenland.ratio.toFixed(1)}x`;
 
         for (const radio of document.querySelectorAll('input[name=operation]')) radio.addEventListener('change', operate);
         show('amount').addEventListener('change', operate);

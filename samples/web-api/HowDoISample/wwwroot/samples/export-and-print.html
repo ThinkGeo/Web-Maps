@@ -42,6 +42,16 @@
 
         const map = tg.createMap({ center: [-10778000, 3913500], zoom: 12 });
         await tg.ready(map);
+        // On a map this small the attribution starts folded; its button opens it.
+        map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+
+        // The zoning in the colours the sheet uses, so this map shows what will be printed.
+        const { classes, other } = await tg.get('samples/export-and-print/zoning/classes');
+        map.addSource('zoning', { type: 'vector', tiles: [`${tg.root}samples/export-and-print/zoning/{z}/{x}/{y}.mvt`] });
+        map.addLayer({
+            id: 'zoning', type: 'fill', source: 'zoning', 'source-layer': 'zoning',
+            paint: { 'fill-color': ['match', ['get', 'ZONING'], ...classes.flatMap(c => [c.code, c.colour]), other], 'fill-opacity': 150 / 255, 'fill-outline-color': '#8C8C8C' },
+        });
 
         const status = document.getElementById('status'), sheet = document.getElementById('sheet'), pdf = document.getElementById('pdf');
         // Everything the sheet needs goes in the address: the view as a north-up box in

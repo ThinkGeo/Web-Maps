@@ -7,9 +7,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
     /// Geometry done on the server: buffer, simplify, union and intersection run on Frisco's city
-    /// limits; and Greenland's area measured the right way, beside what a naive measurement in
-    /// Web Mercator - the projection the map is drawn in - would say. Web Mercator stretches
-    /// areas by 1/cos(latitude) squared: little at the equator, enormously in Greenland.
+    /// limits, in the data's own state plane feet, and the areas measured there.
     /// </summary>
     [ApiController]
     [Route("samples/geometry-analysis")]
@@ -78,39 +76,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             finally
             {
                 converter.Close();
-            }
-        }
-
-        // Greenland's area measured twice: naively, in the Web Mercator meters the map is drawn in,
-        // and properly, by the SDK, which measures a shape in the local UTM zone of its own
-        // projection. The ratio between them is Web Mercator's stretch that far north.
-        [HttpGet("measure")]
-        public IActionResult Measure()
-        {
-            // Greenland, from the world shapefile, in degrees (EPSG:4326).
-            var countries = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Countries02.shp"));
-            countries.Open();
-            AreaBaseShape greenland;
-            try
-            {
-                greenland = (AreaBaseShape)countries.GetAllFeatures(new[] { "CNTRY_NAME" }).First(feature => feature.ColumnValues["CNTRY_NAME"].Trim() == "Greenland").GetShape();
-            }
-            finally
-            {
-                countries.Close();
-            }
-
-            var toMercator = new ProjectionConverter(4326, 3857);
-            toMercator.Open();
-            try
-            {
-                var naive = ((AreaBaseShape)toMercator.ConvertToExternalProjection(greenland)).GetArea(GeographyUnit.Meter, AreaUnit.SquareKilometers);
-                var right = greenland.GetArea(4326, AreaUnit.SquareKilometers);
-                return Ok(new { onMap = naive, measured = right, ratio = naive / right });
-            }
-            finally
-            {
-                toMercator.Close();
             }
         }
     }

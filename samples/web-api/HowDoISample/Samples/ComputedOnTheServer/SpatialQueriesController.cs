@@ -57,7 +57,10 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             vector_layers = new[] { new { id = "zoning" } },
         });
 
-        // The parcel under a click, within the tolerance, with its record and its shape.
+        // The parcel under a click, within the tolerance, with its record, its shape and its area.
+        // The area is the SDK's: measured in the UTM zone around the parcel, so it is the area on
+        // the ground. Measured in the Web Mercator meters the map is drawn in, it would be about
+        // 40% too large this far north - the figure is sent too, to show the difference.
         [HttpGet("identify")]
         public IActionResult Identify(double lng, double lat, double zoom)
         {
@@ -85,11 +88,15 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             }
             if (nearest == null) return Ok(new { found = false });
 
+            var parcel = (AreaBaseShape)nearest.GetShape();
             return Ok(new
             {
                 found = true,
                 attributes = nearest.ColumnValues.Select(column => new { name = column.Key, value = column.Value.Trim() }),
-                geometry = JsonDocument.Parse(GeoJson.Geometry(nearest.GetShape())).RootElement,
+                geometry = JsonDocument.Parse(GeoJson.Geometry(parcel)).RootElement,
+                acres = parcel.GetArea(3857, AreaUnit.Acres),
+                squareMeters = parcel.GetArea(3857, AreaUnit.SquareMeters),
+                mercatorSquareMeters = parcel.GetArea(GeographyUnit.Meter, AreaUnit.SquareMeters),
             });
         }
 

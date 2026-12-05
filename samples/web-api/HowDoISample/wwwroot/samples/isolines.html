@@ -16,7 +16,7 @@
             <label>Interpolation <select id="model"><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option></select></label>
             <label>Levels <input type="range" id="levels" min="4" max="30" value="12"> <span id="levels-value">12</span></label>
             <div class="status" id="status"></div>
-            <p>The server interpolates the readings onto a grid and answers only the numbers. The browser colours the surface and traces the contour lines through it, so they stay sharp at any zoom, and changing the levels needs no new request.</p>
+            <p>The server interpolates the readings onto a grid and answers only the numbers. The browser colours the surface and traces the contour lines through it, so they stay sharp at any zoom. Zoom in and the browser asks for just the part it shows, on a grid as fine as the screen, and draws finer levels between the labelled ones.</p>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
@@ -30,7 +30,9 @@
         const empty = { type: 'FeatureCollection', features: [] };
         const status = document.getElementById('status');
         const value = (id) => document.getElementById(id).value;
-        let grid = null, asked = 0, framed = false;
+
+        // The whole grid, and the finer one over the part the map shows once it is zoomed in.
+        let whole = null, part = null, wholeZoom = 0, asked = 0, pending = null;
 
         // Blue for the fewest mosquitoes, yellow, then red for the most.
         const ramp = [[0, [43, 108, 176]], [0.5, [242, 201, 76]], [1, [192, 57, 43]]];
@@ -40,75 +42,126 @@
             return c0.map((c, k) => Math.round(c + (c1[k] - c) * f));
         };
 
-        // A point of the grid - in cells from its top-left corner - as longitude and latitude.
-        const lngLat = (x, y) => tg.toLngLat(grid.left + x * grid.cellSize, grid.top - y * grid.cellSize);
+        // A point of a grid - in cells from its top-left corner - as longitude and latitude.
+        const lngLat = (grid, x, y) => tg.toLngLat(grid.left + x * grid.cellSize, grid.top - y * grid.cellSize);
 
-        // The surface: one pixel a cell, coloured by its value, stretched over the grid's extent.
-        const surface = () => {
+        // A grid's surface: one pixel a cell, coloured by its value, stretched over its extent.
+        // The colours run over the whole grid's range, so a part matches the whole around it.
+        const surface = (id, grid) => {
+            // Two half-clear surfaces over each other would darken the colours: while the finer
+            // one is up, the whole one steps aside.
+            if (id === 'detail' && map.getLayer('surface')) map.setPaintProperty('surface', 'raster-opacity', grid ? 0 : 0.55);
+            if (!grid) {
+                if (map.getLayer(id)) { map.removeLayer(id); map.removeSource(id); }
+                return;
+            }
             const canvas = Object.assign(document.createElement('canvas'), { width: grid.columns, height: grid.rows });
             const g = canvas.getContext('2d'), image = g.createImageData(grid.columns, grid.rows);
-            grid.values.forEach((v, i) => {
-                const [r, gr, b] = colorAt((v - grid.min) / (grid.max - grid.min));
-                image.data.set([r, gr, b, 255], i * 4);
-            });
+            grid.values.forEach((v, i) => image.data.set([...colorAt((v - whole.min) / (whole.max - whole.min)), 255], i * 4));
             g.putImageData(image, 0, 0);
-            const coordinates = [lngLat(0, 0), lngLat(grid.columns, 0), lngLat(grid.columns, grid.rows), lngLat(0, grid.rows)];
-            if (map.getSource('surface')) map.getSource('surface').updateImage({ url: canvas.toDataURL(), coordinates });
+            const coordinates = [lngLat(grid, 0, 0), lngLat(grid, grid.columns, 0), lngLat(grid, grid.columns, grid.rows), lngLat(grid, 0, grid.rows)];
+            if (map.getSource(id)) map.getSource(id).updateImage({ url: canvas.toDataURL(), coordinates });
             else {
-                map.addSource('surface', { type: 'image', url: canvas.toDataURL(), coordinates });
-                map.addLayer({ id: 'surface', type: 'raster', source: 'surface', paint: { 'raster-opacity': 0.55, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+                map.addSource(id, { type: 'image', url: canvas.toDataURL(), coordinates });
+                map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0.55, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } }, 'lines');
             }
         };
 
-        // The contour lines at round values between the lowest and highest reading. Each ring
-        // d3-contour traces is cut where it runs along the grid's edge, which is no contour.
+        // The contour lines, at round values between the lowest and highest reading: the levels
+        // asked for, labelled, and - zoomed in - finer ones between them, halving the step at each
+        // zoom level, from the finer grid. Each ring d3-contour traces is cut where it runs along
+        // the grid's edge, which is no contour.
         const contours = () => {
-            const levels = d3.ticks(grid.min, grid.max, +value('levels'));
+            const grid = part || whole;
+            const major = d3.ticks(whole.min, whole.max, +value('levels'));
+            const finer = part ? Math.min(3, Math.floor(map.getZoom() - wholeZoom)) : 0;
+            const levels = finer > 0 ? d3.ticks(whole.min, whole.max, major.length * 2 ** finer) : major;
             const edge = (x, y) => x < 1 || y < 1 || x > grid.columns - 1 || y > grid.rows - 1;
             const features = [];
             for (const contour of d3.contours().size([grid.columns, grid.rows]).thresholds(levels)(grid.values)) {
+                const properties = { level: contour.value, major: major.some(m => Math.abs(m - contour.value) < 1e-9) };
                 for (const polygon of contour.coordinates) for (const ring of polygon) {
                     let line = [];
-                    const flush = () => { if (line.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties: { level: contour.value } }); line = []; };
-                    for (const [x, y] of ring) edge(x, y) ? flush() : line.push(lngLat(x, y));
+                    const flush = () => { if (line.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties }); line = []; };
+                    for (const [x, y] of ring) edge(x, y) ? flush() : line.push(lngLat(grid, x, y));
                     flush();
                 }
             }
             map.getSource('lines').setData({ type: 'FeatureCollection', features });
-            return levels.length;
+            const cells = `${grid.columns} x ${grid.rows} cells${part ? ' for the part in view' : ''}`;
+            tg.say(status, `${whole.count.toLocaleString()} readings onto ${cells} in ${grid.ms.toLocaleString()} ms on the server; ${levels.length} levels traced in the browser.`);
         };
 
         map.addSource('lines', { type: 'geojson', data: empty });
         map.addSource('points', { type: 'geojson', data: empty });
-        map.addLayer({ id: 'lines', type: 'line', source: 'lines', layout: { 'line-join': 'round' }, paint: { 'line-color': '#5B4636', 'line-opacity': 0.75, 'line-width': 1.2 } });
         map.addLayer({
-            id: 'labels', type: 'symbol', source: 'lines',
+            id: 'lines', type: 'line', source: 'lines', layout: { 'line-join': 'round' },
+            paint: { 'line-color': '#5B4636', 'line-opacity': ['case', ['get', 'major'], 0.8, 0.45], 'line-width': ['case', ['get', 'major'], 1.4, 0.7] },
+        });
+        map.addLayer({
+            id: 'labels', type: 'symbol', source: 'lines', filter: ['get', 'major'],
             layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['to-string', ['get', 'level']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
             paint: { 'text-color': '#3A2C20', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 },
         });
         map.addLayer({ id: 'points', type: 'circle', source: 'points', paint: { 'circle-color': '#222222', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 3] } });
 
-        const show = (ms) => {
-            const levels = contours();
-            tg.say(status, `${grid.count.toLocaleString()} readings onto ${grid.columns} x ${grid.rows} cells in ${ms.toLocaleString()} ms on the server; ${levels} levels traced in the browser.`);
-        };
-        const ask = async () => {
+        const query = () => `points=${value('points')}&model=${value('model')}`;
+
+        // The whole grid, for new readings or a new interpolation.
+        const askWhole = async () => {
             const mine = ++asked;
+            pending?.abort();
             tg.say(status, 'interpolating on the server...');
-            const r = await tg.get(`samples/isolines/grid?points=${value('points')}&model=${value('model')}`);
+            const r = await tg.get(`samples/isolines/grid?${query()}`);
             if (mine !== asked) return;
-            grid = r;
-            surface();
+            whole = r;
+            part = null;
             map.getSource('points').setData(r.points);
-            show(r.ms);
-            if (!framed) { framed = true; tg.fit(map, r.bounds, 30); }
+            if (!wholeZoom) {
+                const moved = new Promise(resolve => map.once('moveend', resolve));
+                tg.fit(map, r.bounds, 30);
+                await moved;
+                wholeZoom = map.getZoom();
+            }
+            surface('surface', whole);
+            surface('detail', null);
+            contours();
+            askPart();
         };
-        for (const id of ['points', 'model']) document.getElementById(id).addEventListener('change', ask);
+
+        // Zoomed in past the whole grid's view, a finer grid over what the map shows and a
+        // quarter around it, a cell for every four of the screen's pixels. A newer view cancels
+        // the request for an older one.
+        const askPart = async () => {
+            pending?.abort();
+            if (!whole || map.getZoom() < wholeZoom + 0.5) {
+                if (part) { part = null; surface('detail', null); contours(); }
+                return;
+            }
+            const b = map.getBounds(), w = b.getEast() - b.getWest(), h = b.getNorth() - b.getSouth();
+            const bbox = [b.getWest() - w / 4, b.getSouth() - h / 4, b.getEast() + w / 4, b.getNorth() + h / 4].map(v => v.toFixed(6)).join(',');
+            const columns = Math.round(map.getCanvas().clientWidth * 1.5 / 4);
+            const mine = asked;
+            pending = new AbortController();
+            tg.say(status, 'interpolating the part in view on the server...');
+            try {
+                const response = await fetch(`${tg.root}samples/isolines/grid?${query()}&bbox=${bbox}&columns=${columns}`, { signal: pending.signal });
+                if (response.status !== 200 || mine !== asked) return;
+                part = await response.json();
+                surface('detail', part);
+                contours();
+            } catch (e) {
+                if (e.name !== 'AbortError') tg.say(status, e.message, false);
+            }
+        };
+
+        for (const id of ['points', 'model']) document.getElementById(id).addEventListener('change', askWhole);
         document.getElementById('levels').addEventListener('input', () => {
             document.getElementById('levels-value').textContent = value('levels');
-            if (grid) show(grid.ms);
+            if (whole) contours();
         });
-        ask();
+        map.on('moveend', () => { if (wholeZoom) askPart(); });
+        askWhole();
     </script>
 </body>
 </html>

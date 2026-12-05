@@ -5,8 +5,10 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
     /// Pictures from an OGC image service - a WMS or a WMTS - fetched by the server and served
-    /// as this site's own PNG tiles. MapLibre has no WMS or WMTS client: the server is the one
-    /// that reads the service's capabilities and asks it the right questions.
+    /// as this site's own PNG tiles. The browser only ever asks this site: the service's address,
+    /// and any key it needs, stay on the server, the service does not have to allow the browser's
+    /// origin, and a WMS that draws on demand and a WMTS cut on its own matrix set come out as
+    /// the same 512-pixel tiles.
     /// </summary>
     [ApiController]
     [Route("samples/imagery-services")]

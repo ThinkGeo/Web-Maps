@@ -122,7 +122,7 @@
   {
     "id": "imagery-services",
     "title": "From WMS and WMTS Services",
-    "description": "A WMS or a WMTS fetched by the server, reprojected where needed, and served as raster tiles.",
+    "description": "A WMS or a WMTS fetched by the server and served as raster tiles; the browser never calls them.",
     "source": "ServerDrawnMaps/ImageryServicesController",
     "preicon": "fas fa-images",
     "group": "Server-Drawn Maps"
@@ -130,7 +130,7 @@
   {
     "id": "nautical-charts",
     "title": "Nautical Charts",
-    "description": "An S-57 chart drawn with S-52 symbology, and what the chart says at a point.",
+    "description": "An S-57 chart drawn with S-52 symbology for a ship's draft, and the ship told at every step what the water holds: depth, water under the keel, hazards, aids and restricted areas.",
     "source": "ServerDrawnMaps/NauticalChartsController",
     "preicon": "fas fa-anchor",
     "group": "Server-Drawn Maps"

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using ThinkGeo.Core;
@@ -6,9 +7,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
     /// An S-57 chart of Chicago Harbor, drawn on the server with its S-52 symbology into raster
-    /// tiles, and read by the server to say what the chart holds at a point: the charted depth,
-    /// the clearance under a ship's keel, the hazards and aids to navigation nearby. The browser
-    /// only has the picture; the chart's objects and their attributes stay on the server.
+    /// tiles with the water colored for a ship's draft, and read by the server at every step of
+    /// the ship's route to say what the water there holds for it: the charted depth, the water
+    /// under the keel, the hazards and aids to navigation nearby, any restricted area, and from
+    /// those whether the water is clear, calls for caution, or grounds the ship. The browser only
+    /// has the picture; the chart's objects and their attributes stay on the server.
     /// </summary>
     [ApiController]
     [Route("samples/nautical-charts")]
@@ -20,8 +23,14 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private static readonly HashSet<string> Aids = new HashSet<string> { "LIGHTS", "BOYLAT", "BOYSAW", "BOYSPP", "BOYCAR", "BOYISD", "BCNLAT", "BCNSPP", "BCNCAR", "BCNISD", "DAYMAR", "LNDMRK" };
         private static readonly HashSet<string> Hazards = new HashSet<string> { "UWTROC", "WRECKS", "OBSTRN" };
 
-        // The chart drawn as the S-52 presentation library has it, made once and kept.
-        private static readonly Lazy<LayerOverlay> Chart = new Lazy<LayerOverlay>(() =>
+        // The water under the keel that a ship should keep, in meters: less than this is caution.
+        private const double ClearanceInMeters = 2;
+
+        // The chart drawn as the S-52 presentation library has it, one for each draft asked for,
+        // made the first time and kept. The draft is taken in half meters, so there are few.
+        private static readonly ConcurrentDictionary<double, Lazy<LayerOverlay>> Charts = new ConcurrentDictionary<double, Lazy<LayerOverlay>>();
+
+        private static LayerOverlay Chart(double draft) => Charts.GetOrAdd(draft, _ => new Lazy<LayerOverlay>(() =>
         {
             var chart = new NauticalChartsFeatureLayer(ChartFile)
             {
@@ -36,18 +45,19 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 IsLightDescriptionVisible = true,
                 IsFullLightLineVisible = true,
                 IsMetaObjectsVisible = false,
-                // The depths, in meters, that decide the colour of the water.
-                ShallowDepthInMeter = 3,
-                SafetyContourDepthInMeter = 10,
-                DeepDepthInMeter = 10,
-                SafetyDepthInMeter = 28,
+                // The water is colored for this ship: shallower than its draft is where it grounds,
+                // shallower than the draft and the clearance is where it should not go.
+                ShallowDepthInMeter = draft,
+                SafetyDepthInMeter = draft + ClearanceInMeters,
+                SafetyContourDepthInMeter = draft + ClearanceInMeters,
+                DeepDepthInMeter = 2 * (draft + ClearanceInMeters),
             };
             // The chart is in latitude and longitude; the tiles are in Web Mercator meters.
             chart.FeatureSource.ProjectionConverter = new ProjectionConverter(4326, 3857);
             var overlay = new LayerOverlay();
             overlay.Layers.Add(chart);
             return overlay;
-        });
+        })).Value;
 
         // The chart again, as a source to ask questions of, opened once. It answers one
         // question at a time, so the questions take turns.
@@ -59,19 +69,21 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         });
         private static readonly object Asking = new object();
 
-        // One 512-pixel PNG tile of the chart.
+        // One 512-pixel PNG tile of the chart, its water colored for a ship of the draft given.
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.png")]
-        public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken, double draft = 6.5)
         {
-            if (!OnGrid(z, x, y)) return BadRequest();
+            if (!OnGrid(z, x, y) || !DraftIsValid(draft)) return BadRequest();
 
-            return File(await Chart.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+            return File(await Chart(Math.Round(draft * 2) / 2).GetTileImageAsync(z, x, y, cancellationToken), "image/png");
         }
 
-        // TileJSON: the tile address, and the waters the chart covers.
+        // TileJSON: the tile address for the draft given, and the waters the chart covers.
         [HttpGet("tiles.json")]
-        public IActionResult GetTileJson()
+        public IActionResult GetTileJson(double draft = 6.5)
         {
+            if (!DraftIsValid(draft)) return BadRequest();
+
             RectangleShape extent;
             lock (Asking)
             {
@@ -83,23 +95,26 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return Ok(new
             {
                 tilejson = "3.0.0",
-                tiles = new[] { site + "/samples/nautical-charts/tiles/{z}/{x}/{y}.png" },
+                tiles = new[] { site + "/samples/nautical-charts/tiles/{z}/{x}/{y}.png?draft=" + (Math.Round(draft * 2) / 2).ToString(CultureInfo.InvariantCulture) },
                 bounds = new[] { degrees.LowerLeftPoint.X, degrees.LowerLeftPoint.Y, degrees.UpperRightPoint.X, degrees.UpperRightPoint.Y },
             });
         }
 
-        // What the chart says about one point, for a ship of the draft given in meters: the depth
-        // area the point is in and the water that leaves under the keel, the hazards within 500 m
-        // and the aids to navigation within 800 m, nearest first.
+        // What the chart says about where the ship is, for its draft in meters: the depth area it
+        // is in and the water that leaves under the keel, the hazards within 500 m and the aids to
+        // navigation within 800 m, nearest first, and any restricted area it is in. From those,
+        // the status: "danger" where it grounds, "caution" with less than the clearance under the
+        // keel or a hazard within 300 m, "ok" otherwise, and "unknown" where no depth is charted.
         [HttpGet("here")]
         public IActionResult GetHere(double lng, double lat, double draft = 6.5)
         {
-            if (lng < -180 || lng > 180 || lat < -85 || lat > 85 || draft < 0 || draft > 30) return BadRequest();
+            if (lng < -180 || lng > 180 || lat < -85 || lat > 85 || !DraftIsValid(draft)) return BadRequest();
 
             var here = (PointShape)ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(new PointShape(lng, lat));
             double? shallowest = null, deepest = null;
             var aids = new List<Nearby>();
             var hazards = new List<Nearby>();
+            var restricted = new List<string>();
             lock (Asking)
             {
                 var chart = Source.Value;
@@ -113,6 +128,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                         if (Number(feature, "DRVAL1") is double low && (shallowest == null || low < shallowest)) shallowest = low;
                         if (Number(feature, "DRVAL2") is double high && (deepest == null || high > deepest)) deepest = high;
                     }
+                    else if (kind == "RESARE" && shape is AreaBaseShape zone && zone.Contains(here))
+                    {
+                        var details = Details(chart, feature);
+                        restricted.Add(details.Length == 0 ? Name(chart, feature) : Name(chart, feature) + " - " + details);
+                    }
                     else if (Aids.Contains(kind) || Hazards.Contains(kind))
                     {
                         var distance = Math.Round(here.GetDistanceTo(shape, GeographyUnit.Meter, DistanceUnit.Meter));
@@ -123,17 +143,34 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             }
 
             var underKeel = shallowest == null ? (double?)null : Math.Round(shallowest.Value - draft, 1);
+            var nearestHazard = hazards.Count == 0 ? double.MaxValue : hazards.Min(hazard => hazard.Distance);
+            var status = underKeel == null ? "unknown"
+                : underKeel < 0 ? "danger"
+                : underKeel < ClearanceInMeters || nearestHazard < 300 ? "caution" : "ok";
             return Ok(new
             {
+                status,
                 depth = shallowest == null ? null : new { min = shallowest, max = deepest },
                 underKeel,
-                hazards = hazards.OrderBy(hazard => hazard.Distance).Take(5),
-                aids = aids.OrderBy(aid => aid.Distance).Take(5),
+                hazards = hazards.OrderBy(hazard => hazard.Distance).Take(3),
+                aids = aids.OrderBy(aid => aid.Distance).Take(3),
+                restricted,
             });
         }
 
+        private static bool DraftIsValid(double draft) => draft >= 0 && draft <= 30;
+
         private static double? Number(Feature feature, string column) =>
             feature.ColumnValues.TryGetValue(column, out var text) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+        // What a restricted area restricts, and the rule behind it, in the catalogue's words.
+        private static string Details(NauticalChartsFeatureSource chart, Feature feature)
+        {
+            var description = chart.GetFeatureDescription(feature);
+            if (description == null) return "";
+            var told = new[] { "CATREA", "RESTRN", "INFORM" };
+            return string.Join("; ", description.Attributes.Where(attribute => told.Contains(attribute.Acronym) && !string.IsNullOrWhiteSpace(attribute.Value)).Select(attribute => attribute.Name + ": " + attribute.Value));
+        }
 
         // The object's class name from the S-57 catalogue - "Light", "Lateral buoy", "Underwater
         // rock" - and its own name when the chart gives it one.

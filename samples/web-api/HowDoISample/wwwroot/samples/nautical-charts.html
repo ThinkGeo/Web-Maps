@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="../css/samples.css">
     <style>
         .fact { display: flex; justify-content: space-between; gap: 8px; } .fact b { font-family: Consolas, monospace; }
+        .pill { padding: 2px 10px; border-radius: 10px; color: #fff; font-weight: 600; background: #888; }
         ul { margin: 0; padding-left: 18px; color: #444; }
     </style>
 </head>
@@ -15,47 +16,138 @@
     <div class="page">
         <div id="map"></div>
         <aside class="panel narrow">
-            <p>The S-57 chart is drawn on the server with S-52 symbology. Click the water: the server reads the chart there.</p>
-            <label>Draft <input type="number" id="draft" min="0" max="30" step="0.5" value="6.5"> m</label>
+            <p>The S-57 chart is drawn on the server with S-52 symbology, its water colored for the ship's draft. At every step the ship asks the server what the chart holds where it is.</p>
+            <div class="row">
+                <label>Draft <input type="number" id="draft" min="0" max="30" step="0.5" value="6.5"> m</label>
+                <button class="btn" id="sail">Stop</button>
+                <button class="btn" id="draw">Draw a route</button>
+            </div>
+            <div class="fact"><span>Status</span><span class="pill" id="pill">docked</span></div>
             <div class="fact"><span>Charted depth</span><b id="depth">-</b></div>
             <div class="fact"><span>Under the keel</span><b id="under-keel">-</b></div>
+            <h2>Aids to navigation nearby</h2>
+            <ul id="aids"><li>-</li></ul>
             <h2>Hazards within 500 m</h2>
             <ul id="hazards"><li>-</li></ul>
-            <h2>Aids to navigation within 800 m</h2>
-            <ul id="aids"><li>-</li></ul>
-            <div class="status" id="status"></div>
+            <h2>Restricted areas here</h2>
+            <ul id="restricted"><li>-</li></ul>
+            <div class="status" id="status">Draw a route: click the vertices, double-click to finish; the ship sails it in a loop.</div>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const map = tg.createMap({ center: [-9752000, 5137000], zoom: 13 });
+        const map = tg.createMap({ center: [-9749138, 5143021], zoom: 13.5 });
         await tg.ready(map);
+        const draftBox = document.getElementById('draft');
         const status = document.getElementById('status');
 
-        const tilejson = `${tg.root}samples/nautical-charts/tiles.json`;
-        map.addSource('chart', { type: 'raster', url: tilejson, tileSize: 512 });
+        // The chart, drawn by the server for the draft in the box.
+        const chartUrl = () => `${tg.root}samples/nautical-charts/tiles.json?draft=${draftBox.value}`;
+        map.addSource('chart', { type: 'raster', url: chartUrl(), tileSize: 512 });
         map.addLayer({ id: 'chart', type: 'raster', source: 'chart' });
+        draftBox.addEventListener('change', () => map.getSource('chart').setUrl(chartUrl()));
 
-        // A click asks the server what the chart holds there; the answer fills the panel.
-        const marker = new maplibregl.Marker({ color: '#1F3A93' });
-        const list = (items, none) => items.length ? items.map(item => `<li>${item.name} - ${item.distance} m</li>`).join('') : `<li>${none}</li>`;
-        map.on('click', async (e) => {
-            marker.setLngLat(e.lngLat).addTo(map);
-            tg.say(status, 'Reading the chart...');
+        // The route, the wake colored by what the server said at each step, and the ship.
+        const colors = { ok: '#2E7D32', caution: '#E69100', danger: '#C62828', unknown: '#888888' };
+        const empty = { type: 'FeatureCollection', features: [] };
+        map.addSource('route', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#1F3A93', 'line-opacity': 0.55, 'line-width': 2, 'line-dasharray': [3, 2] } });
+        map.addSource('wake', { type: 'geojson', data: empty });
+        map.addLayer({
+            id: 'wake', type: 'line', source: 'wake', layout: { 'line-cap': 'round' },
+            paint: { 'line-width': 4, 'line-color': ['match', ['get', 'status'], 'ok', colors.ok, 'caution', colors.caution, 'danger', colors.danger, colors.unknown] },
+        });
+        map.addImage('ship', ship());
+        map.addSource('ship', { type: 'geojson', data: empty });
+        map.addLayer({
+            id: 'ship', type: 'symbol', source: 'ship',
+            layout: { 'icon-image': 'ship', 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true },
+        });
+
+        // The ship moves 60 m along the route every quarter second, and at each step asks the
+        // server about the water there. One question at a time: a step whose answer is late is
+        // not asked twice.
+        const stepInMeters = 60;
+        let route = [], leg = 0, along = 0, last = null, asking = false, timer = null;
+        const wake = [];
+        const metersBetween = (a, b) => {
+            const [ax, ay] = tg.toMeters(...a), [bx, by] = tg.toMeters(...b);
+            return Math.hypot(bx - ax, by - ay) * Math.cos(a[1] * Math.PI / 180);
+        };
+        const setRoute = (vertices) => {
+            route = vertices; leg = 0; along = 0; last = null; wake.length = 0;
+            map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route }, properties: {} });
+            map.getSource('wake').setData(empty);
+        };
+        const tick = async () => {
+            if (asking) return;
+            const from = route[leg], to = route[(leg + 1) % route.length];
+            const length = metersBetween(from, to);
+            along += stepInMeters;
+            if (along >= length) { along = 0; leg = (leg + 1) % route.length; return; }
+
+            const t = along / length;
+            const here = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+            const heading = Math.atan2((to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180), to[1] - from[1]) * 180 / Math.PI;
+            map.getSource('ship').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: here }, properties: { heading } });
+
+            asking = true;
             try {
-                const draft = document.getElementById('draft').value;
-                const r = await tg.get(`samples/nautical-charts/here?lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&draft=${draft}`);
-                document.getElementById('depth').textContent = r.depth ? `${r.depth.min} - ${r.depth.max} m` : 'not charted';
-                document.getElementById('under-keel').textContent = r.underKeel == null ? '-' : `${r.underKeel >= 0 ? '+' : ''}${r.underKeel} m`;
-                document.getElementById('hazards').innerHTML = list(r.hazards, 'none');
-                document.getElementById('aids').innerHTML = list(r.aids, 'none');
-                tg.say(status, r.underKeel != null && r.underKeel < 0 ? 'Too shallow for this draft.' : 'Read from the chart.', !(r.underKeel < 0));
+                const r = await tg.get(`samples/nautical-charts/here?lng=${here[0]}&lat=${here[1]}&draft=${draftBox.value}`);
+                show(r);
+                wake.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [last || here, here] }, properties: { status: r.status } });
+                if (wake.length > 400) wake.shift();
+                map.getSource('wake').setData({ type: 'FeatureCollection', features: wake });
+                last = here;
             } catch (error) {
                 tg.say(status, error.message, false);
             }
+            asking = false;
+        };
+
+        // What the server said, in the panel.
+        const words = { ok: 'clear water', caution: 'caution', danger: 'grounding', unknown: 'no depth charted' };
+        const list = (id, items, none) => document.getElementById(id).innerHTML = (items.length ? items : [none]).map(item => `<li>${item}</li>`).join('');
+        const show = (r) => {
+            const pill = document.getElementById('pill');
+            pill.textContent = words[r.status];
+            pill.style.background = colors[r.status];
+            document.getElementById('depth').textContent = r.depth ? `${r.depth.min} - ${r.depth.max} m` : '-';
+            document.getElementById('under-keel').textContent = r.underKeel == null ? '-' : `${r.underKeel >= 0 ? '+' : ''}${r.underKeel} m`;
+            list('aids', r.aids.map(aid => `${aid.name} - ${aid.distance} m`), 'none within 800 m');
+            list('hazards', r.hazards.map(hazard => `${hazard.name} - ${hazard.distance} m`), 'none');
+            list('restricted', r.restricted, '-');
+        };
+
+        // Sail and stop; draw a route of your own, which the ship then sails in a loop.
+        const sail = document.getElementById('sail');
+        const start = () => { timer = setInterval(tick, 250); sail.textContent = 'Stop'; };
+        const stop = () => { clearInterval(timer); timer = null; sail.textContent = 'Sail'; };
+        sail.addEventListener('click', () => timer ? stop() : start());
+        document.getElementById('draw').addEventListener('click', () => {
+            stop();
+            tg.say(status, 'Click the vertices, double-click to finish.');
+            tg.draw(map, 'line', (line) => {
+                setRoute(line.geometry.coordinates.concat([line.geometry.coordinates[0]]));
+                tg.say(status, 'Sailing your route in a loop.');
+                start();
+            });
         });
+
+        setRoute([[-87.597, 41.893], [-87.575, 41.897], [-87.558, 41.882], [-87.560, 41.864], [-87.586, 41.871], [-87.597, 41.893]]);
+        start();
+
+        // A ship seen from above, its bow to the north: a navy triangle with a white edge.
+        function ship() {
+            const size = 26, canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const g = canvas.getContext('2d');
+            g.beginPath(); g.moveTo(size / 2, 2); g.lineTo(size - 5, size - 3); g.lineTo(5, size - 3); g.closePath();
+            g.fillStyle = '#1F3A93'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fill(); g.stroke();
+            return g.getImageData(0, 0, size, size);
+        }
     </script>
 </body>
 </html>

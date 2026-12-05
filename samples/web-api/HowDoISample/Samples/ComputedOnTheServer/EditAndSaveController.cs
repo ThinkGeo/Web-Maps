@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
@@ -21,8 +22,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private const int MaxDatabases = 200;
         private const int MaxChangesPerSave = 50;
         private const int MaxGeometryLength = 200_000;
-        private const int MaxNameLength = 60;
-        private const int TolerancePixels = 8;
+        private const int TolerancePixels = 12;
 
         // One request at a time reads or writes the files: a save, a tile and a Start over never
         // meet on the same file, and each takes milliseconds.
@@ -121,8 +121,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         }
 
         // Every change since the last save, written in one transaction: a shape with no id is
-        // added; one with an id is replaced, or deleted. The shapes arrive in degrees and are
-        // stored in Web Mercator meters.
+        // added, named by its kind and the next number - Polygon 3, Line 1 - and one with an id
+        // is reshaped, keeping its name, or deleted. The shapes arrive in degrees and are stored
+        // in Web Mercator meters.
         [HttpPost("save")]
         public async Task<IActionResult> Save(SaveRequest request)
         {
@@ -149,8 +150,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 {
                     return BadRequest("A shape could not be read.");
                 }
-                var name = (change.Name ?? "").Trim();
-                features.Add(new Feature(shape, new Dictionary<string, string> { ["name"] = name.Length > MaxNameLength ? name.Substring(0, MaxNameLength) : name }) { Id = Guid.NewGuid().ToString() });
+                features.Add(new Feature(shape) { Id = Guid.NewGuid().ToString() });
             }
 
             await Gate.WaitAsync();
@@ -160,16 +160,39 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 shapes.Open();
                 try
                 {
-                    var ids = shapes.GetAllFeatures(ReturningColumnsType.NoColumns).Select(feature => feature.Id).ToHashSet();
-                    if (request.Changes.Any(change => change.Id != null && !ids.Contains(change.Id))) return BadRequest("There is no shape with that id.");
+                    var saved = shapes.GetAllFeatures(new[] { "name" }).ToDictionary(feature => feature.Id, feature => feature.ColumnValues["name"]);
+                    if (request.Changes.Any(change => change.Id != null && !saved.ContainsKey(change.Id))) return BadRequest("There is no shape with that id.");
+
+                    // The highest number each kind has been given so far.
+                    var numbers = new Dictionary<string, int>();
+                    foreach (var name in saved.Values)
+                    {
+                        var parts = (name ?? "").Split(' ');
+                        if (parts.Length == 2 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+                        {
+                            numbers[parts[0]] = Math.Max(numbers.GetValueOrDefault(parts[0]), number);
+                        }
+                    }
 
                     shapes.BeginTransaction();
                     for (var i = 0; i < features.Count; i++)
                     {
                         var id = request.Changes[i].Id;
-                        if (features[i] == null) shapes.DeleteFeature(id);
-                        else if (id == null) shapes.AddFeature(features[i]);
-                        else shapes.UpdateFeature(new Feature(features[i].GetShape(), features[i].ColumnValues) { Id = id });
+                        if (features[i] == null)
+                        {
+                            shapes.DeleteFeature(id);
+                        }
+                        else if (id == null)
+                        {
+                            var kind = KindOf(features[i].GetShape());
+                            numbers[kind] = numbers.GetValueOrDefault(kind) + 1;
+                            features[i].ColumnValues["name"] = $"{kind} {numbers[kind]}";
+                            shapes.AddFeature(features[i]);
+                        }
+                        else
+                        {
+                            shapes.UpdateFeature(new Feature(features[i].GetShape(), new Dictionary<string, string> { ["name"] = saved[id] }) { Id = id });
+                        }
                     }
                     var result = shapes.CommitTransaction();
                     return Ok(new { saved = result.TotalSuccessCount, failed = result.TotalFailureCount });
@@ -187,6 +210,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 Gate.Release();
             }
         }
+
+        private static string KindOf(BaseShape shape) => shape switch
+        {
+            AreaBaseShape => "Polygon",
+            LineBaseShape => "Line",
+            _ => "Point",
+        };
 
         // The visitor's database goes, and the next request makes a fresh one.
         [HttpPost("reset")]
@@ -301,7 +331,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
         public sealed record SaveRequest(string Visitor, List<Change> Changes);
 
-        public sealed record Change(string Id, string Name, JsonElement Geometry, bool Deleted);
+        public sealed record Change(string Id, JsonElement Geometry, bool Deleted);
 
         public sealed record ResetRequest(string Visitor);
     }

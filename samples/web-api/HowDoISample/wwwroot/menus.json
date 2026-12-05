@@ -80,14 +80,6 @@
     "group": "Your Data as Vector Tiles"
   },
   {
-    "id": "live-data",
-    "title": "Data That Changes",
-    "description": "Vehicles the server moves every two seconds, served as vector tiles the browser asks for again only when they change.",
-    "source": "VectorTiles/LiveDataController",
-    "preicon": "fas fa-sync-alt",
-    "group": "Your Data as Vector Tiles"
-  },
-  {
     "id": "raster-file-formats",
     "title": "From Raster Files",
     "description": "GeoTIFF, MrSID, JPEG 2000 and more, read and drawn on the server as raster tiles.",
@@ -189,6 +181,14 @@
     "description": "Scattered readings interpolated onto a grid on the server, by kriging or inverse distance weighting; the browser colours the surface and traces the contours.",
     "source": "ComputedOnTheServer/IsolinesController",
     "preicon": "fas fa-water",
+    "group": "Computed on the Server"
+  },
+  {
+    "id": "vehicle-navigation",
+    "title": "Vehicle Navigation",
+    "description": "A drive through Manhattan replayed by the server as GPS fixes, with the heading and the distance left worked out there; the map follows the vehicle.",
+    "source": "ComputedOnTheServer/VehicleNavigationController",
+    "preicon": "fas fa-location-arrow",
     "group": "Computed on the Server"
   },
   {

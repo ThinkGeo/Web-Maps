@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vehicle Navigation</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+    <style>
+        .fact { display: flex; justify-content: space-between; gap: 8px; } .fact b { font-family: Consolas, monospace; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <p>The server replays a drive through lower Manhattan as GPS fixes, one a second, and works out the heading and the distance left. The map follows the vehicle, turned the way it drives.</p>
+            <div class="row"><button class="btn" id="overview">Overview</button></div>
+            <div class="fact"><span>Heading</span><b id="heading">-</b></div>
+            <div class="fact"><span>Distance to go</span><b id="remaining">-</b></div>
+            <div class="fact"><span>GPS fix</span><b id="fix">-</b></div>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const plan = await tg.get('samples/vehicle-navigation/route');
+        const start = plan.route[0];
+        const map = tg.createMap({ center: tg.toMeters(start[0], start[1]), zoom: 17, basemap: 'dark', pitch: 60 });
+        await tg.ready(map);
+        const status = document.getElementById('status');
+
+        // The route ahead in yellow, the part driven in green, and the destination.
+        const line = (coordinates) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: {} });
+        map.addSource('route', { type: 'geojson', data: line(plan.route) });
+        map.addSource('driven', { type: 'geojson', data: line([start, start]) });
+        map.addSource('destination', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: plan.destination }, properties: {} } });
+        map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFD400', 'line-width': 6 } });
+        map.addLayer({ id: 'driven', type: 'line', source: 'driven', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2ECC71', 'line-width': 6 } });
+        map.addLayer({ id: 'destination', type: 'circle', source: 'destination', paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, 3, 18, 120], 'circle-color': 'rgba(0,150,60,0.3)', 'circle-pitch-alignment': 'map' } });
+
+        // The vehicle, an arrow lying flat on the map and turned to its heading.
+        map.addImage('vehicle', (await map.loadImage('../images/vehicle_location.png')).data);
+        map.addSource('vehicle', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: start }, properties: { heading: 0 } } });
+        map.addLayer({
+            id: 'vehicle', type: 'symbol', source: 'vehicle',
+            layout: { 'icon-image': 'vehicle', 'icon-size': 0.6, 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true },
+        });
+
+        // Following: the camera turns so the road ahead is up, with the vehicle low on the screen
+        // so more of what is coming is in view. Overview: the whole route from above.
+        let following = true;
+        const follow = (position, heading, duration) => map.easeTo({
+            center: position, bearing: heading, pitch: 60, zoom: 16.5, offset: [0, map.getCanvas().clientHeight * 0.2], duration, easing: (t) => t,
+        });
+        document.getElementById('overview').addEventListener('click', (e) => {
+            following = !following;
+            e.target.textContent = following ? 'Overview' : 'Follow the vehicle';
+            if (following) follow(position, heading, 800);
+            else map.fitBounds([[plan.bounds[0], plan.bounds[1]], [plan.bounds[2], plan.bounds[3]]], { padding: 40, bearing: 0, pitch: 0, duration: 800 });
+        });
+
+        // Each fix the server sends, the vehicle moves to it over a second, and the camera with it.
+        let position = start, heading = 0, last = 0, moving = null;
+        const glide = (from, to, toHeading, fix) => {
+            cancelAnimationFrame(moving);
+            const began = performance.now(), duration = plan.everySeconds * 1000;
+            const step = (now) => {
+                const t = Math.min(1, (now - began) / duration);
+                position = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+                map.getSource('vehicle').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: position }, properties: { heading: toHeading } });
+                map.getSource('driven').setData(line(plan.route.slice(0, fix).concat([position])));
+                if (t < 1) moving = requestAnimationFrame(step);
+            };
+            moving = requestAnimationFrame(step);
+            heading = toHeading;
+            if (following) follow(to, toHeading, duration);
+        };
+
+        const ask = async () => {
+            try {
+                const f = await tg.get('samples/vehicle-navigation/fix');
+                document.getElementById('heading').textContent = `${Math.round(f.heading)}°`;
+                document.getElementById('remaining').textContent = f.remaining >= 1000 ? `${(f.remaining / 1000).toFixed(1)} km` : `${f.remaining} m`;
+                document.getElementById('fix').textContent = `${f.fix} of ${f.fixes}`;
+                tg.say(status, f.arrived ? 'Arrived at the Empire State Building; the drive starts again in a moment.' : 'Driving.');
+                if (f.fix === last) return;
+                // A new drive, or a fix missed: jump there rather than glide across the city.
+                const to = [f.lng, f.lat];
+                const from = f.fix === last + 1 ? position : to;
+                last = f.fix;
+                glide(from, to, f.heading, f.fix - 1);
+            } catch (e) {
+                tg.say(status, e.message, false);
+            }
+        };
+        await ask();
+        setInterval(ask, plan.everySeconds * 1000);
+    </script>
+</body>
+</html>

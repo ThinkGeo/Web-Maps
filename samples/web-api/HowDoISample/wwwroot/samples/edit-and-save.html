@@ -14,7 +14,6 @@
         .tools button:disabled { color: #bbb; cursor: default; background: none; }
         .tools .gap { width: 1px; margin: 4px 3px; background: #ddd; }
         .tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        #name { width: 100%; box-sizing: border-box; }
     </style>
 </head>
 <body>
@@ -32,9 +31,7 @@
             </div>
         </div>
         <aside class="panel narrow">
-            <p>Draw points, lines and polygons, or click a saved shape to move it, reshape it or delete it. Save sends every change to the server, which writes them into your own SQLite database in one transaction and cuts what it holds into the vector tiles you see.</p>
-            <label for="name">Name of the selected shape</label>
-            <input type="text" id="name" maxlength="60" disabled placeholder="Select or draw a shape">
+            <p>Draw points, lines and polygons. To change one, saved or not, pick the arrow and click it: drag it, drag its corners, or delete it. Save sends every change to the server, which writes them into your own SQLite database in one transaction, names the new shapes - Polygon 1, Line 1 - and cuts what it holds into the vector tiles you see.</p>
             <div class="status" id="status"></div>
         </aside>
     </div>
@@ -58,7 +55,6 @@
         const map = tg.createMap({ center: [-10778500, 3915500], zoom: 14 });
         await tg.ready(map);
         const status = document.getElementById('status');
-        const nameBox = document.getElementById('name');
 
         // What the server holds, as the vector tiles it cuts from your database. A new number
         // in the address after every save, so no tile from before it is shown again.
@@ -112,33 +108,32 @@
         });
         draw.start();
 
-        // The changes since the last save: the shapes in Terra Draw, the names typed for them,
-        // and the saved shapes deleted.
+        // The changes since the last save: the shapes in Terra Draw, and the saved shapes deleted.
+        // The names of the saved shapes taken up, to say which one is selected.
         const names = new Map();
         const deleted = new Set();
         let selected = null;
         // The shapes in Terra Draw, without the handles it adds to a selected one.
         const guides = ['selectionPoint', 'midPoint', 'coordinatePoint', 'closingPoint', 'snappingPoint'];
         const shapes = () => draw.getSnapshot().filter(f => !guides.some(g => f.properties[g]));
+        // The status says what is selected while something is, and what is left to save.
         const pending = () => {
             const n = shapes().length + deleted.size;
             document.getElementById('save').disabled = n === 0;
-            tg.say(status, n ? `${n} unsaved change${n > 1 ? 's' : ''}` : 'Everything is saved.');
+            const unsaved = n ? `${n} unsaved change${n > 1 ? 's' : ''}.` : 'Everything is saved.';
+            tg.say(status, selected ? `${names.get(selected) || 'The new shape'} is selected: drag it, drag its corners, or delete it. ${unsaved}` : unsaved);
         };
         draw.on('change', pending);
         draw.on('select', (id) => {
             selected = id;
-            nameBox.disabled = false;
-            nameBox.value = names.get(id) || '';
             document.getElementById('delete').disabled = false;
+            pending();
         });
         draw.on('deselect', () => {
             selected = null;
-            nameBox.disabled = true;
-            nameBox.value = '';
             document.getElementById('delete').disabled = true;
+            pending();
         });
-        nameBox.addEventListener('input', () => { if (selected) { names.set(selected, nameBox.value); pending(); } });
 
         const modes = ['select', 'point', 'linestring', 'polygon'];
         const mode = (name) => {
@@ -147,10 +142,10 @@
         };
         for (const m of modes) document.getElementById(m).addEventListener('click', () => mode(m));
 
-        // A shape just drawn is selected, so it can be named at once.
+        // A shape just drawn is selected, so it can be changed at once.
         draw.on('finish', (id, context) => {
             if (context?.action !== 'draw') return;
-            setTimeout(() => { mode('select'); draw.selectFeature(id); nameBox.focus(); });
+            setTimeout(() => { mode('select'); draw.selectFeature(id); });
         });
 
         // A click on a saved shape asks the server for it as stored, and hands it to Terra Draw,
@@ -159,8 +154,10 @@
         const round = (c) => Array.isArray(c[0]) ? c.map(round) : c.map(v => Math.round(v * 1e9) / 1e9);
         map.on('click', async (e) => {
             if (draw.getMode() !== 'select' || draw.getFeaturesAtLngLat(e.lngLat, { pointerDistance: 10 }).length) return;
-            if (!map.queryRenderedFeatures(e.point, { layers: layers.map(l => l.id) }).length) return;
-            const response = await fetch(`${tg.root}samples/edit-and-save/at?visitor=${visitor}&lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom() + 1}`);
+            // A finger is not a pixel: a line or a point within a dozen pixels of the tap counts.
+            const near = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
+            if (!map.queryRenderedFeatures(near, { layers: layers.map(l => l.id) }).length) return;
+            const response = await fetch(`${tg.root}samples/edit-and-save/at?visitor=${visitor}&lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom()}`);
             if (response.status !== 200) return;
             const shape = await response.json();
             const geometry = single(shape.geometry);
@@ -199,7 +196,7 @@
 
         document.getElementById('save').addEventListener('click', async () => {
             const changes = shapes()
-                .map(f => ({ id: f.id.startsWith('s') ? f.id.slice(1) : null, name: names.get(f.id) || '', geometry: f.geometry }))
+                .map(f => ({ id: f.id.startsWith('s') ? f.id.slice(1) : null, geometry: f.geometry }))
                 .concat([...deleted].map(id => ({ id, deleted: true })));
             tg.say(status, 'Saving...');
             try {

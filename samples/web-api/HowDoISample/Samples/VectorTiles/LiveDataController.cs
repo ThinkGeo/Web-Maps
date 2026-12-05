@@ -4,56 +4,56 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// Data that changes on the server, and a browser that follows. The server reads NOAA's
-    /// weather stations and asks NOAA again on a timer; when what it has changed, it moves a
-    /// version number on. The page asks for that number now and then, and when it moves, asks
-    /// for the tiles again under the new number.
+    /// Data that changes on the server while the site runs - vehicle positions, sensor readings,
+    /// a table another system keeps writing to - served as vector tiles that are never stale.
+    /// Here forty vehicles drive along Frisco's streets, moved by the server every two seconds.
+    /// Each round of positions is a new version: the tiles are cut from that round, and the
+    /// version is part of the tile address, so a browser asks again only when the data has
+    /// changed, and no cache can hand it a tile from an earlier round.
     /// </summary>
     [ApiController]
     [Route("samples/live-data")]
     public class LiveDataController : ControllerBase
     {
-        // NOAA adds observations through the hour, so most refreshes find something new.
-        private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(5);
+        private const int VehicleCount = 40;
+        private static readonly TimeSpan MoveEvery = TimeSpan.FromSeconds(2);
 
-        // The stations and what each is reading now, in latitude and longitude. The source is
-        // safe to read from several requests at once, and to update while they read.
-        private static readonly NoaaWeatherStationFeatureSource Stations = new NoaaWeatherStationFeatureSource
+        // Nobody watching for a minute and the vehicles stop: the timer keeps ticking, but a
+        // round costs nothing until a page asks again.
+        private static readonly TimeSpan IdleAfter = TimeSpan.FromMinutes(1);
+
+        // One round of positions and the tiles cut from it. A round is never changed once
+        // made; the next one replaces it whole, so a tile being cut while the vehicles move
+        // reads one consistent set of positions.
+        private sealed record Round(int Version, DateTime At, VectorTileOverlay Tiles);
+
+        private static readonly object Gate = new object();
+        private static Round current;
+        private static Vehicle[] vehicles;
+        private static Timer mover;
+        private static DateTime lastAsked;
+
+        // A vehicle: the street it is on, how far along it is, which way it is going and how fast.
+        private sealed class Vehicle
         {
-            ProjectionConverter = new ProjectionConverter(4326, 3857),
-        };
+            public LineShape Street;
+            public double Length;
+            public double Along;
+            public int Direction;
+            public double MetersPerSecond;
+        }
 
-        // The timer is kept in a field so that it is not collected while it runs.
-        private static Timer refresher;
-        private static int refreshing;
-        private static int version;
-        private static int fingerprint;
-        private static DateTime checkedAt;
-        private static DateTime changedAt;
-
-        // Made once, on the first request: the stations are read, and the timer that reads
-        // them again is started.
-        private static readonly Lazy<VectorTileOverlay> Overlay = new Lazy<VectorTileOverlay>(() =>
-        {
-            Stations.Open();
-            Remember();
-            refresher = new Timer(_ => Refresh(), null, RefreshEvery, RefreshEvery);
-
-            // A tile is cut from the stations as they are now, never kept from an earlier cut.
-            // Past zoom 8 the browser enlarges the zoom 8 tiles itself.
-            var tileSource = new FeatureSourceVectorTileSource { MaxCachedCutTiles = 0, MaxDataZoom = 8 };
-            tileSource.FeatureSources.Add("stations", Stations);
-            return new VectorTileOverlay(tileSource);
-        });
-
-        // One vector tile. The version in its address is the browser's, to tell one round of
-        // data from the next; the tile is always cut from the data as it is now.
+        // One vector tile of the round named in the address. Its address is unique to that
+        // round, so it can be cached for long; a tile asked for under an older version is cut
+        // from the current round and not cached at all.
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
-        public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetTile(int z, int x, int y, int v, CancellationToken cancellationToken)
         {
             if (!OnGrid(z, x, y)) return BadRequest();
 
-            var tile = await Overlay.Value.GetTileAsync(z, x, y, cancellationToken);
+            var round = Current();
+            var tile = await round.Tiles.GetTileAsync(z, x, y, cancellationToken);
+            Response.Headers.CacheControl = v == round.Version ? "public, max-age=3600" : "no-store";
             if (tile == null) return NoContent();
 
             Response.Headers.ContentEncoding = "gzip";
@@ -64,58 +64,110 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles.json")]
         public IActionResult GetTileJson()
         {
-            // The first request waits for the first read of NOAA, so the version is a real one.
-            _ = Overlay.Value;
+            var round = Current();
             var site = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
             return Ok(new
             {
                 tilejson = "3.0.0",
-                tiles = new[] { $"{site}/samples/live-data/tiles/{{z}}/{{x}}/{{y}}.mvt?v={version}" },
-                maxzoom = 8,
-                vector_layers = new[] { new { id = "stations" } },
+                tiles = new[] { $"{site}/samples/live-data/tiles/{{z}}/{{x}}/{{y}}.mvt?v={round.Version}" },
+                vector_layers = new[] { new { id = "vehicles" } },
             });
         }
 
-        // What the page polls: the version, when NOAA was last asked, and when the answer last
-        // differed from the one before.
+        // What the page polls: the version of the data, and when it changed.
         [HttpGet("status")]
         public IActionResult GetStatus()
         {
-            _ = Overlay.Value;
+            var round = Current();
             Response.Headers.CacheControl = "no-store";
-            return Ok(new { version, checkedAt, changedAt, refreshMinutes = RefreshEvery.TotalMinutes, stations = Stations.GetCount() });
+            return Ok(new { version = round.Version, updatedAt = round.At, vehicles = VehicleCount, everySeconds = MoveEvery.TotalSeconds });
         }
 
-        // Asks NOAA for the latest observations. A refresh still running when the timer comes
-        // round again is left to finish; one that fails leaves the last good data in place.
-        private static void Refresh()
+        // The current round, starting the vehicles on the first request.
+        private static Round Current()
         {
-            if (Interlocked.Exchange(ref refreshing, 1) == 1) return;
-            try
+            lastAsked = DateTime.UtcNow;
+            lock (Gate)
             {
-                Stations.UpdateWeatherStations();
-                Remember();
-            }
-            finally
-            {
-                Interlocked.Exchange(ref refreshing, 0);
+                if (current == null)
+                {
+                    vehicles = PlaceVehicles();
+                    current = Cut(1);
+                    mover = new Timer(_ => Move(), null, MoveEvery, MoveEvery);
+                }
+                return current;
             }
         }
 
-        // Notes the time, and moves the version on when the readings differ from the last ones.
-        private static void Remember()
+        // Moves every vehicle on by two seconds of driving, turning back at the end of its
+        // street, and makes the next round.
+        private static void Move()
         {
-            var readings = Stations.GetStationFeatures().Values
-                .Select(feature => feature.ColumnValues["StationId"] + ":" + feature.ColumnValues["Temperature"] + ":" + feature.ColumnValues["Description"])
-                .OrderBy(reading => reading, StringComparer.Ordinal);
-            var latest = string.Join("|", readings).GetHashCode();
-            checkedAt = DateTime.UtcNow;
-            if (latest != fingerprint || version == 0)
+            if (DateTime.UtcNow - lastAsked > IdleAfter) return;
+            lock (Gate)
             {
-                fingerprint = latest;
-                changedAt = checkedAt;
-                Interlocked.Increment(ref version);
+                foreach (var vehicle in vehicles)
+                {
+                    vehicle.Along += vehicle.Direction * vehicle.MetersPerSecond * MoveEvery.TotalSeconds;
+                    if (vehicle.Along <= 0 || vehicle.Along >= vehicle.Length)
+                    {
+                        vehicle.Direction = -vehicle.Direction;
+                        vehicle.Along = Math.Clamp(vehicle.Along, 0, vehicle.Length);
+                    }
+                }
+                current = Cut(current.Version + 1);
             }
+        }
+
+        // The vehicles where they are now, as a source of their own, cut into tiles. Each
+        // round gets a new source and a new overlay rather than changing the old ones, which
+        // a request may still be reading.
+        private static Round Cut(int version)
+        {
+            var features = vehicles.Select((vehicle, i) =>
+            {
+                var percent = (float)(100 * vehicle.Along / vehicle.Length);
+                var position = vehicle.Street.GetPointOnALine(StartingPoint.FirstPoint, Math.Clamp(percent, 0f, 100f));
+                return new Feature(position, new Dictionary<string, string>
+                {
+                    ["id"] = (i + 1).ToString(),
+                    ["speed"] = Math.Round(vehicle.MetersPerSecond * 3.6).ToString(),
+                });
+            });
+            var source = new InMemoryFeatureSource(new[] { new FeatureSourceColumn("id"), new FeatureSourceColumn("speed") }, features);
+
+            var tileSource = new FeatureSourceVectorTileSource();
+            tileSource.FeatureSources.Add("vehicles", source);
+            return new Round(version, DateTime.UtcNow, new VectorTileOverlay(tileSource));
+        }
+
+        // Forty vehicles on forty of Frisco's longer streets, each starting somewhere along it.
+        // The streets are in Texas state plane feet (EPSG:2276) and read in Web Mercator meters.
+        private static Vehicle[] PlaceVehicles()
+        {
+            var streets = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Streets.shp"))
+            {
+                ProjectionConverter = new ProjectionConverter(2276, 3857),
+            };
+            streets.Open();
+            var lines = streets.GetAllFeatures(ReturningColumnsType.NoColumns)
+                .Select(feature => feature.GetShape())
+                .Select(shape => shape as LineShape ?? (shape as MultilineShape)?.Lines.FirstOrDefault())
+                .Where(line => line != null && line.Vertices.Count > 1)
+                .Select(line => (Line: line, Length: line.GetLength(GeographyUnit.Meter, DistanceUnit.Meter)))
+                .Where(street => street.Length > 800)
+                .ToList();
+            streets.Close();
+
+            var random = new Random(7);
+            return lines.OrderBy(_ => random.Next()).Take(VehicleCount).Select(street => new Vehicle
+            {
+                Street = street.Line,
+                Length = street.Length,
+                Along = random.NextDouble() * street.Length,
+                Direction = random.Next(2) == 0 ? 1 : -1,
+                MetersPerSecond = 10 + random.NextDouble() * 15,
+            }).ToArray();
         }
 
         // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.

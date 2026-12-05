@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Live Data</title>
+    <title>Data That Changes</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
 </head>
@@ -11,9 +11,9 @@
     <div class="page">
         <div id="map"></div>
         <aside class="panel narrow">
-            <h2>NOAA weather stations, live</h2>
-            <p>The server reads the stations' latest observations from NOAA and asks again every few minutes. When the readings change, the page asks for its tiles again.</p>
-            <div class="status" id="updated"></div>
+            <h2>Vehicles the server moves</h2>
+            <p>The server keeps forty vehicles in memory and moves them every two seconds, standing in for a table another system keeps writing to.</p>
+            <p>Each round of positions is a new version. The page asks the server for the version, and when it has moved on, asks for the tiles again under the new number: the tiles are cut from that round, and no cache can hand back one from before.</p>
             <div class="status" id="status"></div>
         </aside>
     </div>
@@ -21,44 +21,28 @@
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const map = tg.createMap({ center: [-10807050, 5045070], zoom: 4 });
+        const map = tg.createMap({ center: [-10779000, 3914000], zoom: 13 });
         await tg.ready(map);
+
+        // The TileJSON names the tiles of the current version.
+        map.addSource('vehicles', { type: 'vector', url: `${tg.root}samples/live-data/tiles.json` });
+        map.addLayer({
+            id: 'vehicles', type: 'circle', source: 'vehicles', 'source-layer': 'vehicles',
+            paint: { 'circle-radius': 6, 'circle-color': '#D32F2F', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 },
+        });
+
+        // Asks for the version every second; when it has moved on, the same tiles under the
+        // new number.
         const status = document.getElementById('status');
-        tg.say(status, 'Reading NOAA on the server...');
-
-        // The first read of NOAA happens on the server before the TileJSON answers.
-        const tilejson = `${tg.root}samples/live-data/tiles.json`;
-        let { version } = await tg.get('samples/live-data/status');
-        map.addSource('stations', { type: 'vector', url: tilejson });
-        map.addLayer({
-            id: 'stations', type: 'circle', source: 'stations', 'source-layer': 'stations',
-            paint: { 'circle-radius': 4.5, 'circle-color': ['step', ['to-number', ['get', 'Temperature']], '#4575B4', 32, '#91BFDB', 50, '#FFFFBF', 70, '#FC8D59', 85, '#D73027'],
-                     'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.5 },
-        });
-        map.addLayer({
-            id: 'temperatures', type: 'symbol', source: 'stations', 'source-layer': 'stations', minzoom: 6,
-            layout: { 'text-field': ['concat', ['get', 'Temperature'], '°F'], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-offset': [0, 1.1] },
-            paint: { 'text-color': '#333333', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1 },
-        });
-
-        // The server says when the data last changed. A new version is new tiles: the source is
-        // given the address with the new number, and the map asks for every tile again.
-        const time = (iso) => new Date(iso).toLocaleTimeString();
-        const poll = async () => {
-            try {
-                const now = await tg.get('samples/live-data/status');
-                if (now.version !== version) {
-                    version = now.version;
-                    map.getSource('stations').setTiles([`${tg.root}samples/live-data/tiles/{z}/{x}/{y}.mvt?v=${version}`]);
-                }
-                document.getElementById('updated').textContent = `Last updated ${time(now.changedAt)} (version ${now.version}); NOAA last asked ${time(now.checkedAt)}, every ${now.refreshMinutes} minutes.`;
-                tg.say(status, now.stations ? `${now.stations} stations reporting.` : 'NOAA has not answered yet; the server will ask again.', now.stations > 0);
-            } catch (e) {
-                tg.say(status, 'The server did not answer.', false);
+        let version = 0;
+        setInterval(async () => {
+            const now = await tg.get('samples/live-data/status');
+            if (now.version !== version) {
+                version = now.version;
+                map.getSource('vehicles').setTiles([`${tg.root}samples/live-data/tiles/{z}/{x}/{y}.mvt?v=${version}`]);
             }
-        };
-        await poll();
-        setInterval(poll, 30000);
+            tg.say(status, `Version ${now.version}, updated ${new Date(now.updatedAt).toLocaleTimeString()}. ${now.vehicles} vehicles.`);
+        }, 1000);
     </script>
 </body>
 </html>

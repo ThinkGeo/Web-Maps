@@ -75,12 +75,15 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return File(tile, "application/vnd.mapbox-vector-tile");
         }
 
+        // The five layers' names, read once.
+        private static readonly Lazy<string[]> LayerNames = new Lazy<string[]>(() => ClassicLayers().Select(layer => layer.Name).ToArray());
+
         [HttpGet("translated/tiles.json")]
         public IActionResult GetTranslatedTileJson() => Ok(new
         {
             tilejson = "3.0.0",
             tiles = new[] { Site() + "/samples/migrate-a-classic-layer/translated/tiles/{z}/{x}/{y}.mvt" },
-            vector_layers = ClassicLayers().Select(layer => new { id = layer.Name }),
+            vector_layers = LayerNames.Value.Select(id => new { id }),
         });
 
         // The style.json the translator wrote, made whole: its source points at the vector tiles

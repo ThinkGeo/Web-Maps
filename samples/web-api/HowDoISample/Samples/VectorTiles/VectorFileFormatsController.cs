@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using ThinkGeo.Core;
 
@@ -22,7 +21,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             ["kml"] = new Format("KML", () => new KmlGdalFeatureSource(SampleData.Path("Kml/Frisco.kml")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
             ["gpx"] = new Format("GPX", () => new GpxFeatureSource(SampleData.Path("Gpx/Hike_Bike.gpx")) { ProjectionConverter = new ProjectionConverter(4326, 3857) }),
             ["tab"] = new Format("MapInfo TAB", () => new TabFeatureSource(SampleData.Path("Tab/City_ETJ.tab")) { ProjectionConverter = new ProjectionConverter(2276, 3857) }),
-            ["in-memory"] = new Format("In memory, from a CSV", MosquitoTraps),
         };
 
         // One overlay per format, made the first time the format is asked for and kept: the
@@ -81,22 +79,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 bounds = new[] { degrees.LowerLeftPoint.X, degrees.LowerLeftPoint.Y, degrees.UpperRightPoint.X, degrees.UpperRightPoint.Y },
                 vector_layers = new[] { new { id = "features" } },
             });
-        }
-
-        // Features built in memory are a source like any file: here a count of mosquitoes per
-        // trap, read from "x,y,count" lines in Web Mercator meters.
-        private static FeatureSource MosquitoTraps()
-        {
-            var features = new List<Feature>();
-            foreach (var line in System.IO.File.ReadLines(SampleData.Path("Csv/Frisco_Mosquitos.csv")))
-            {
-                var parts = line.Split(',');
-                if (parts.Length < 3) continue;
-                var x = double.Parse(parts[0], CultureInfo.InvariantCulture);
-                var y = double.Parse(parts[1], CultureInfo.InvariantCulture);
-                features.Add(new Feature(new PointShape(x, y), new Dictionary<string, string> { ["Count"] = parts[2] }));
-            }
-            return new InMemoryFeatureSource(new[] { new FeatureSourceColumn("Count") }, features);
         }
 
         // A tile on the grid: a zoom from 0 to 22, and a column and row inside it.

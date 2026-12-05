@@ -81,7 +81,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // ("not-modified").
         private async Task<IActionResult> Serve(int z, int x, int y, string browser, Func<Task<(byte[] Tile, bool Hit)>> make, string contentType)
         {
-            if (!IsTile(z, x, y) || !BrowserCaching.TryGetValue(browser, out var cacheControl)) return BadRequest();
+            if (!IsTile(z, x, y) || browser == null || !BrowserCaching.TryGetValue(browser, out var cacheControl)) return BadRequest();
 
             var watch = Stopwatch.StartNew();
             Response.Headers.CacheControl = cacheControl;
@@ -108,18 +108,12 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{kind}/tiles.json")]
         public IActionResult GetTileJson(string kind, bool server = true, string browser = "no-cache")
         {
-            if ((kind != "raster" && kind != "vector") || !BrowserCaching.ContainsKey(browser)) return BadRequest();
+            if ((kind != "raster" && kind != "vector") || browser == null || !BrowserCaching.ContainsKey(browser)) return BadRequest();
 
             var site = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
-            var extension = kind == "raster" ? "png" : "mvt";
-            return Ok(new
-            {
-                tilejson = "3.0.0",
-                tiles = new[] { $"{site}/samples/cache-tiles/{kind}/tiles/{{z}}/{{x}}/{{y}}.{extension}?server={(server ? "true" : "false")}&browser={browser}" },
-                maxzoom = MaxZoom,
-                tileSize = 512,
-                vector_layers = kind == "vector" ? new[] { new { id = "zoning" }, new { id = "streets" } } : null,
-            });
+            var tiles = new[] { $"{site}/samples/cache-tiles/{kind}/tiles/{{z}}/{{x}}/{{y}}.{(kind == "raster" ? "png" : "mvt")}?server={(server ? "true" : "false")}&browser={browser}" };
+            if (kind == "raster") return Ok(new { tilejson = "3.0.0", tiles, maxzoom = MaxZoom, tileSize = 512 });
+            return Ok(new { tilejson = "3.0.0", tiles, maxzoom = MaxZoom, vector_layers = new[] { new { id = "zoning" }, new { id = "streets" } } });
         }
 
         // Empties both server caches and starts a new version of the tiles.

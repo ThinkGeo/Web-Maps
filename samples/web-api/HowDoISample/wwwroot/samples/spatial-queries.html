@@ -56,13 +56,17 @@
 
         const show = (id) => document.getElementById(id);
         const escape = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        let relation = relations[0], last = null, drawing = null, asked = 0;
+        let relation = relations[0], last = null, drawing = null, asked = 0, clicked = 0;
+        // What the draw button says: draw a line or an area, or another one once drawn.
+        const drawLabel = (another) => relation[2] === 'line' ? (another ? 'Draw another line' : 'Draw a line') : (another ? 'Draw another area' : 'Draw an area');
 
         // A click asks the server what parcel is under it, within a few pixels at the map's zoom:
         // the parcel is outlined, and its record and its area on the ground go in the panel - in
         // every mode, as long as no shape is being drawn.
         const identify = async (e) => {
+            const mine = ++clicked;
             const r = await tg.get(`samples/spatial-queries/identify?lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom().toFixed(2)}`);
+            if (mine !== clicked) return;
             map.getSource('picked').setData(r.found ? { type: 'Feature', geometry: r.geometry, properties: {} } : empty);
             show('picked').innerHTML = '';
             if (!r.found) return;
@@ -104,22 +108,24 @@
         // A line or an area is drawn after the button, and the clicks go back to identifying
         // once it is finished.
         show('draw').addEventListener('click', () => {
-            if (drawing) { drawing(); drawing = null; show('draw').textContent = `Draw ${relation[2] === 'line' ? 'a line' : 'an area'}`; return; }
+            if (drawing) { drawing(); drawing = null; show('draw').textContent = drawLabel(false); return; }
             show('draw').textContent = 'Cancel';
             drawing = tg.draw(map, relation[2], (feature) => {
                 drawing = null;
-                show('draw').textContent = `Draw another ${relation[2] === 'line' ? 'line' : 'area'}`;
+                show('draw').textContent = drawLabel(true);
                 run(feature.geometry);
             });
         });
 
         const choose = (picked) => {
             relation = picked;
+            last = null;
+            clicked++;
             if (drawing) { drawing(); drawing = null; }
             const [name, , draws] = picked;
             show('radius-box').style.display = name === 'within-distance' ? '' : 'none';
             show('draw').style.display = draws ? '' : 'none';
-            show('draw').textContent = `Draw ${draws === 'line' ? 'a line' : 'an area'}`;
+            show('draw').textContent = drawLabel(false);
             show('sql-box').style.display = show('grid').style.display = name === 'sql' ? '' : 'none';
             show('hint').textContent = {
                 'within-distance': 'Click the map: the server finds the parcels within the distance of the click, and the record of the one you clicked.',

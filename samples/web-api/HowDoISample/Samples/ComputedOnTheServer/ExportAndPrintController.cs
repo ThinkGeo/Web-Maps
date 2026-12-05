@@ -217,10 +217,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             zoning.FeatureSource.ProjectionConverter = new ProjectionConverter(2276, 3857);
             var outline = new GeoPen(GeoColor.FromHtml("#8C8C8C"), 0.5f);
             var styles = zoning.ZoomLevelSet.ZoomLevel01.CustomStyles;
-            styles.Add(new AreaStyle(outline, new GeoSolidBrush(GeoColor.FromArgb(150, GeoColor.FromHtml(OtherColour)))));
+            // Each parcel drawn once: in its class's colour, or the "other" colour.
             styles.Add(new ValueStyle("ZONING", new Collection<ValueItem>(Classes
                 .Select(c => new ValueItem(c.Code, new AreaStyle(outline, new GeoSolidBrush(GeoColor.FromArgb(150, GeoColor.FromHtml(c.Colour))))))
-                .ToList())));
+                .ToList()))
+            {
+                DefaultStyle = new AreaStyle(outline, new GeoSolidBrush(GeoColor.FromArgb(150, GeoColor.FromHtml(OtherColour)))),
+            });
             zoning.ZoomLevelSet.ZoomLevel01.ApplyUntilZoomLevel = ApplyUntilZoomLevel.Level20;
 
             var layers = new LayerBase[] { Basemap(), zoning };

@@ -85,13 +85,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI
         /// <summary>A point the browser sent as [lng, lat], in the map's meters.</summary>
         public static PointShape Point(double lng, double lat) => (PointShape)ToMeters(converter => converter.ConvertToExternalProjection(new PointShape(lng, lat)));
 
-        /// <summary>A point in the map's meters as [lng, lat].</summary>
-        public static double[] LngLat(PointShape point)
-        {
-            var degrees = (PointShape)ToDegrees(converter => converter.ConvertToExternalProjection(point));
-            return new[] { degrees.X, degrees.Y };
-        }
-
         /// <summary>A shape in the map's meters as GeoJSON geometry text, in degrees.</summary>
         public static string Geometry(BaseShape shape) => ToDegrees(converter => converter.ConvertToExternalProjection(shape)).GetGeoJson();
 

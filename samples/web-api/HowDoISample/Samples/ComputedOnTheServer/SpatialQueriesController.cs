@@ -16,8 +16,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     {
         private const int MaxGeometryLength = 50_000;
 
-        private static readonly string[] Relations = { "crossing", "intersecting", "within-distance" };
-
         // How near a click has to be, on screen: a finger or a mouse is not exact.
         private const int TolerancePixels = 8;
 
@@ -113,7 +111,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpPost("relation")]
         public IActionResult PostRelation([FromBody] RelationQuery query)
         {
-            if (query == null || !Relations.Contains(query.Relation)) return BadRequest("Unknown relation.");
+            if (query == null) return BadRequest("Unknown relation.");
             var radius = double.IsFinite(query.Radius) ? Math.Clamp(query.Radius, 10, 2000) : 500;
 
             BaseShape drawn = null;
@@ -131,21 +129,50 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             }
 
             var shape = drawn ?? Seed(query.Relation);
+            switch (query.Relation)
+            {
+                case "crossing": return Answer(shape, Query(tools => tools.GetFeaturesCrossing(shape, ReturningColumnsType.NoColumns)), "crossing");
+                case "intersecting": return Answer(shape, Query(tools => tools.GetFeaturesIntersecting(shape, ReturningColumnsType.NoColumns)), "intersecting");
+                case "within-distance": return Answer(shape, WithinDistance(shape, radius), $"within {radius:0} m of");
+                default: return BadRequest("Unknown relation.");
+            }
+        }
+
+        // A query with QueryTools on the zoning, in the map's Web Mercator meters.
+        private static List<Feature> Query(Func<QueryTools, IEnumerable<Feature>> ask)
+        {
             var zoning = Zoning();
             zoning.Open();
             try
             {
-                var tools = new QueryTools(zoning);
-                switch (query.Relation)
-                {
-                    case "crossing": return Answer(shape, tools.GetFeaturesCrossing(shape, ReturningColumnsType.NoColumns), "crossing");
-                    case "intersecting": return Answer(shape, tools.GetFeaturesIntersecting(shape, ReturningColumnsType.NoColumns), "intersecting");
-                    default: return Answer(shape, tools.GetFeaturesWithinDistanceOf(shape, GeographyUnit.Meter, DistanceUnit.Meter, radius, ReturningColumnsType.NoColumns), $"within {radius:0} m of");
-                }
+                return ask(new QueryTools(zoning)).ToList();
             }
             finally
             {
                 zoning.Close();
+            }
+        }
+
+        // The parcels within a distance of a shape, measured in the shapefile's own state plane
+        // feet, where a meter is a meter on the ground; measured in the map's Web Mercator meters,
+        // 500 would be about 420 on the ground here. The shape goes in, and the parcels come out,
+        // through the converter.
+        private static List<Feature> WithinDistance(BaseShape shape, double meters)
+        {
+            var converter = new ProjectionConverter(2276, 3857);
+            converter.Open();
+            var zoning = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Zoning.shp"));
+            zoning.Open();
+            try
+            {
+                return zoning.GetFeaturesWithinDistanceOf(converter.ConvertToInternalProjection(shape), GeographyUnit.Feet, DistanceUnit.Meter, meters, ReturningColumnsType.NoColumns)
+                    .Select(feature => converter.ConvertToExternalProjection(feature))
+                    .ToList();
+            }
+            finally
+            {
+                zoning.Close();
+                converter.Close();
             }
         }
 

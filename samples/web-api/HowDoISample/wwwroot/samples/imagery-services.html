@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Imagery Services</title>
+    <title>From WMS and WMTS Services</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
 </head>
@@ -14,7 +14,7 @@
             <h2>Service</h2>
             <p>The server reads the service's capabilities, asks it for each tile, and hands the picture on as a PNG tile of its own. The browser never calls the service.</p>
             <label><input type="radio" name="service" value="wms" checked> WMS - OpenStreetMap Europe, mundialis</label>
-            <label><input type="radio" name="service" value="wmts"> WMTS - Swiss national map, swisstopo</label>
+            <label><input type="radio" name="service" value="wmts"> WMTS - national map of Switzerland, swisstopo</label>
             <div class="status" id="status"></div>
         </aside>
     </div>
@@ -26,18 +26,23 @@
         await tg.ready(map);
         const status = document.getElementById('status');
 
+        // A service picked while another is still loading overtakes it; a tile the service did
+        // not answer leaves its message up.
+        let asked = 0, failed = false;
         const show = async (service) => {
+            const mine = ++asked;
+            const tilejson = await tg.get(`samples/imagery-services/${service}/tiles.json`);
+            if (mine !== asked) return;
             if (map.getLayer('imagery')) map.removeLayer('imagery');
             if (map.getSource('imagery')) map.removeSource('imagery');
-            const url = `${tg.root}samples/imagery-services/${service}/tiles.json`;
-            const tilejson = await (await fetch(url)).json();
+            failed = false;
             map.jumpTo({ center: tilejson.center.slice(0, 2), zoom: tilejson.center[2] });
-            map.addSource('imagery', { type: 'raster', url, tileSize: 512 });
+            map.addSource('imagery', { type: 'raster', tiles: tilejson.tiles, bounds: tilejson.bounds, tileSize: 512 });
             map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery' });
             tg.say(status, `Asking ${tilejson.name}...`);
-            map.once('idle', () => tg.say(status, tilejson.name));
+            map.once('idle', () => { if (mine === asked && !failed) tg.say(status, tilejson.name); });
         };
-        map.on('error', () => tg.say(status, 'The service did not answer the server; try again later.', false));
+        map.on('error', () => { failed = true; tg.say(status, 'The service did not answer the server; try again later.', false); });
 
         for (const radio of document.querySelectorAll('input[name=service]')) {
             radio.addEventListener('change', () => show(radio.value));

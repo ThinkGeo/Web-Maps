@@ -22,7 +22,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private const int MaxDatabases = 200;
         private const int MaxChangesPerSave = 50;
         private const int MaxGeometryLength = 200_000;
-        private const int TolerancePixels = 12;
 
         // One request at a time reads or writes the files: a save, a tile and a Start over never
         // meet on the same file, and each takes milliseconds.
@@ -83,19 +82,14 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             }
         }
 
-        // The shape nearest a click, within a few pixels at the map's zoom, exactly as stored: the
-        // tiles hold it cut and simplified, which is no shape to edit.
-        [HttpGet("at")]
-        public async Task<IActionResult> GetShapeAt(string visitor, double lng, double lat, double zoom)
+        // One shape exactly as stored, by the id its tile feature carries: the tiles hold it cut
+        // and simplified, which is no shape to edit.
+        [HttpGet("shapes/{id}")]
+        public async Task<IActionResult> GetShape(string visitor, string id)
         {
-            if (!IsVisitor(visitor) || !double.IsFinite(lng) || !double.IsFinite(lat) || Math.Abs(lng) > 180 || Math.Abs(lat) > 85) return BadRequest();
-            zoom = double.IsFinite(zoom) ? Math.Clamp(zoom, 0, 22) : 0;
+            if (!IsVisitor(visitor) || !int.TryParse(id, out _)) return BadRequest();
 
-            var scale = MapUtil.GetScale(zoom, new ZoomLevelSet().GetScales());
-            var tolerance = TolerancePixels * MapUtil.GetResolutionFromScale(scale, GeographyUnit.Meter);
-            var click = GeoJson.Point(lng, lat);
-
-            Feature nearest;
+            Feature shape;
             await Gate.WaitAsync();
             try
             {
@@ -103,9 +97,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 shapes.Open();
                 try
                 {
-                    nearest = shapes.GetFeaturesWithinDistanceOf(click, GeographyUnit.Meter, DistanceUnit.Meter, tolerance, ReturningColumnsType.AllColumns)
-                        .OrderBy(feature => feature.GetShape().GetDistanceTo(click, GeographyUnit.Meter, DistanceUnit.Meter))
-                        .FirstOrDefault();
+                    shape = shapes.GetFeatureById(id, ReturningColumnsType.AllColumns);
                 }
                 finally
                 {
@@ -117,7 +109,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 Gate.Release();
             }
 
-            return nearest == null ? NoContent() : Content(GeoJson.One(nearest), "application/json");
+            return shape == null ? NotFound() : Content(GeoJson.One(shape), "application/json");
         }
 
         // Every change since the last save, written in one transaction: a shape with no id is
@@ -127,7 +119,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpPost("save")]
         public async Task<IActionResult> Save(SaveRequest request)
         {
-            if (!IsVisitor(request?.Visitor) || request.Changes == null || request.Changes.Count == 0 || request.Changes.Count > MaxChangesPerSave) return BadRequest();
+            if (!IsVisitor(request?.Visitor) || request.Changes == null || request.Changes.Count == 0 || request.Changes.Count > MaxChangesPerSave || request.Changes.Contains(null)) return BadRequest();
 
             // Every change is read before the file is touched: one that cannot be read is
             // refused, and so is the whole save.

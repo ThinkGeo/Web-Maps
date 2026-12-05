@@ -24,7 +24,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         private const int MaxColumns = 256;
         private const int MaxPoints = 2000;
 
-        // Mosquito counts at sixteen traps in Frisco, in Web Mercator meters: x, y, count.
+        // Mosquito counts at fifteen traps in Frisco, in Web Mercator meters: x, y, count.
         private static readonly Lazy<Dictionary<PointShape, double>> Traps = new Lazy<Dictionary<PointShape, double>>(() =>
         {
             var traps = new Dictionary<PointShape, double>();
@@ -73,8 +73,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
             // Kriging weighs the nearest readings by how alike readings that far apart turn out
             // to be, and draws a smooth surface; inverse distance weighting rings every reading.
-            // Sixteen of them: with fewer, the set of nearest readings changes from one cell to
-            // the next and leaves a seam, which a fine grid draws as a kink in the lines.
+            // Kriging takes the sixteen nearest - every trap, when the traps are all there is:
+            // with fewer, the set of nearest readings changes from one cell to the next and
+            // leaves a seam, which a fine grid draws as a kink in the lines.
             GridInterpolationModel interpolation = model == "kriging"
                 ? new ExponentialKrigingGridInterpolationModel(readings, 16)
                 : new InverseDistanceWeightedGridInterpolationModel(2, double.MaxValue);

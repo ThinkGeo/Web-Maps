@@ -23,7 +23,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // Where there is data: a tile outside it is not worth drawing.
         private static readonly Lazy<RectangleShape> DataExtent = new Lazy<RectangleShape>(() =>
         {
-            var streets = Frisco("Streets.shp");
+            var streets = new ShapeFileFeatureSource(SampleData.Path("Shapefile/Streets.shp")) { ProjectionConverter = new ProjectionConverter(2276, 3857) };
             streets.Open();
             var extent = streets.GetBoundingBox();
             streets.Close();
@@ -137,11 +137,5 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // A tile address on the grid at a zoom this sample serves; anything else is a bad request.
         private static bool IsTile(int z, int x, int y) =>
             z >= 0 && z <= MaxZoom && x >= 0 && y >= 0 && x < (1L << z) && y < (1L << z);
-
-        private static ShapeFileFeatureSource Frisco(string shapefile) =>
-            new ShapeFileFeatureSource(SampleData.Path("Shapefile/" + shapefile))
-            {
-                ProjectionConverter = new ProjectionConverter(2276, 3857),
-            };
     }
 }

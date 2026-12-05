@@ -3,11 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Geometry Analysis and Measurement</title>
+    <title>Geometry Analysis</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
-    <style>
-    </style>
 </head>
 <body>
     <div class="page">
@@ -33,7 +31,7 @@
         for (const id of ['region', 'input', 'result']) map.addSource(id, { type: 'geojson', data: empty });
         map.addLayer({ id: 'region', type: 'fill', source: 'region', paint: { 'fill-color': 'rgba(0,0,255,0.12)', 'fill-outline-color': '#0000FF' } });
         map.addLayer({ id: 'input', type: 'fill', source: 'input', paint: { 'fill-color': 'rgba(255,170,60,0.45)' } });
-        map.addLayer({ id: 'result', type: 'fill', source: 'result', filter: ['!=', ['geometry-type'], 'LineString'], paint: { 'fill-color': 'rgba(0,128,0,0.3)' } });
+        map.addLayer({ id: 'result', type: 'fill', source: 'result', paint: { 'fill-color': 'rgba(0,128,0,0.3)' } });
         map.addLayer({ id: 'result-line', type: 'line', source: 'result', paint: { 'line-color': '#006400', 'line-width': 2.5 } });
         const show = (id) => document.getElementById(id);
         const feature = (geometry) => geometry ? { type: 'Feature', geometry, properties: {} } : empty;

@@ -67,21 +67,26 @@
         };
         const row = (text, small) => { const div = document.createElement('div'); div.innerHTML = `<div></div><small></small>`; div.firstChild.textContent = text; div.lastChild.textContent = small || ''; list.appendChild(div); return div; };
 
+        // Only the latest question's answer is shown; an older one arriving late is dropped.
+        let asked = 0;
         const ask = async () => {
+            const mine = ++asked;
             const m = mode();
             list.innerHTML = '';
             if ((m === 'route' || m === 'elevation') && points.length < 2) { show(null, points); tg.say(status, 'Click the map for another point.'); return; }
-            tg.say(status, 'asking ThinkGeo Cloud through the server...');
+            tg.say(status, 'Asking ThinkGeo Cloud through the server...');
             try {
                 if (m === 'geocode') {
                     const text = encodeURIComponent(document.getElementById('text').value);
                     const r = await tg.get(`samples/cloud-services/geocode?text=${text}&max=10`);
-                    show({ type: 'FeatureCollection', features: [] }, r.locations.map(l => l.point));
+                    if (mine !== asked) return;
+                    show(null, r.locations.map(l => l.point));
                     for (const l of r.locations) row(l.name, l.type).addEventListener('click', () => l.bounds ? tg.fit(map, l.bounds, 40) : map.easeTo({ center: l.point, zoom: 16 }));
                     if (r.locations.length) list.firstChild.click();
                     tg.say(status, r.locations.length ? `${r.locations.length} matches - click one.` : 'Nothing matched.');
                 } else if (m === 'route') {
                     const r = await tg.get(`samples/cloud-services/route?stops=${pairs(points)}`);
+                    if (mine !== asked) return;
                     show(r.route, points);
                     for (const s of r.segments) row(s.instruction, `${(s.meters / 1000).toFixed(2)} km`);
                     tg.say(status, `${points.length} stops, ${(r.meters / 1000).toFixed(1)} km, ${Math.round(r.seconds / 60)} minutes.`);
@@ -89,11 +94,13 @@
                 } else if (m === 'service-area') {
                     const [lng, lat] = points[0];
                     const r = await tg.get(`samples/cloud-services/service-area?lng=${lng}&lat=${lat}`);
+                    if (mine !== asked) return;
                     show(r.areas, points);
                     tg.say(status, `${r.areas.features.length} service areas.`);
                     tg.fit(map, r.bounds, 20);
                 } else {
                     const r = await tg.get(`samples/cloud-services/elevation?line=${pairs(points)}&interval=50`);
+                    if (mine !== asked) return;
                     const span = Math.max(1, r.highest - r.lowest);
                     const line = { type: 'Feature', geometry: { type: 'LineString', coordinates: points }, properties: {} };
                     show({ type: 'FeatureCollection', features: [line, ...r.samples.map(s => point(s.at, { rank: (s.feet - r.lowest) / span }))] }, []);

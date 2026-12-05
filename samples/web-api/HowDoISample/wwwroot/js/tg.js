@@ -1,6 +1,5 @@
-// What every sample page shares: a MapLibre map on a ThinkGeo Cloud basemap, the overlays the
-// server serves, and a few small tools. A page lives at samples/<name>.html; the server's
-// routes are one level up.
+// What every sample page shares: a MapLibre map, on a ThinkGeo Cloud basemap or none, and a few
+// small tools. A page lives at samples/<name>.html; the server's routes are one level up.
 
 export const root = new URL('../', location.href).href;
 export const apiKey = 'PIbGd76RyHKod99KptWTeb-Jg9JUPEPUBFD3SZJYLDE~';
@@ -12,11 +11,8 @@ export const toLngLat = (x, y) => [x / R * 180 / Math.PI, (2 * Math.atan(Math.ex
 export const toMeters = (lng, lat) => [lng * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
 /** The ThinkGeo scale ladder: zoom level 1 is the world in 512 pixels, as the default ZoomLevelSet has it, halving per level. That is MapLibre's zoom 0. */
 const scaleAtZoomZero = 295295895.35;
-/** MapLibre's zoom for a map scale, and back; and the meters one pixel covers at a scale or a zoom. */
-export const zoomForScale = (scale) => Math.log2(scaleAtZoomZero / scale);
-export const scaleForZoom = (zoom) => scaleAtZoomZero / 2 ** zoom;
-export const resolutionForScale = (scale) => scale * 0.0254 / 96;
-export const resolutionForZoom = (zoom) => resolutionForScale(scaleForZoom(zoom));
+/** The meters one pixel covers at a MapLibre zoom. */
+const resolutionForZoom = (zoom) => scaleAtZoomZero / 2 ** zoom * 0.0254 / 96;
 /** A LngLatBounds as minx,miny,maxx,maxy in degrees, the form the server's routes take. */
 export const bboxOf = (map) => { const b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => v.toFixed(6)).join(','); };
 /**
@@ -24,13 +20,13 @@ export const bboxOf = (map) => { const b = map.getBounds(); return [b.getWest(),
  * ThinkGeo zoom level.
  * The cloud's tiles are asked for with a {key} placeholder in their address; the map fills it.
  */
-export function createMap({ container = 'map', center = [-10777700, 3912400], zoom = 12, basemap = 'light', bearing = 0, pitch = 0, background = '#DDE8F0', maxZoom = 20, preserveDrawingBuffer = false } = {}) {
+export function createMap({ container = 'map', center = [-10777700, 3912400], zoom = 12, basemap = 'light', bearing = 0, pitch = 0, background = '#DDE8F0', maxZoom = 20 } = {}) {
     // The zoom is a ThinkGeo zoom level, the ladder the other galleries count on; MapLibre's is one less.
     const style = basemap
         ? `https://cdn.thinkgeo.com/worldstreets-gl-styles/1.0.0/${basemap}.json`
         : { version: 8, glyphs: 'https://cdn.thinkgeo.com/glyphs/1.0.0/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': background } }] };
     const map = new maplibregl.Map({
-        container, style, center: toLngLat(center[0], center[1]), zoom: zoom - 1, bearing, pitch, maxZoom, attributionControl: false, preserveDrawingBuffer,
+        container, style, center: toLngLat(center[0], center[1]), zoom: zoom - 1, bearing, pitch, maxZoom, attributionControl: false,
         transformRequest: (url) => ({ url: url.replace('{key}', apiKey).replace('%7Bkey%7D', apiKey) }),
     });
     map.addControl(new maplibregl.AttributionControl({ compact: true }));
@@ -75,33 +71,6 @@ export function normalizeStyle(style) {
     return style;
 }
 
-/** Features the page holds itself - results of a query, shapes it drew - as a GeoJSON source under the layers given. */
-export function geojsonOverlay(map, id, layers, data, { before } = {}) {
-    data = data || { type: 'FeatureCollection', features: [] };
-    map.addSource(id, { type: 'geojson', data });
-    let ids = [];
-    const put = (newLayers) => {
-        for (const old of ids) if (map.getLayer(old)) map.removeLayer(old);
-        ids = [];
-        newLayers.forEach((layer, i) => {
-            const copy = JSON.parse(JSON.stringify(layer));
-            copy.id = copy.id || `${id}-${i}`;
-            copy.source = id;
-            fontOf(copy);
-            map.addLayer(copy, before);
-            ids.push(copy.id);
-        });
-    };
-    put(layers);
-    const handle = {
-        data,
-        setData: (fc) => { handle.data = fc; map.getSource(id).setData(fc || { type: 'FeatureCollection', features: [] }); },
-        setLayers: put,
-        clear: () => handle.setData({ type: 'FeatureCollection', features: [] }),
-    };
-    return handle;
-}
-
 /**
  * The map's view as a north-up box of the screen's size about its centre, in degrees: what the
  * server draws an export or a print for. The map's own bounds grow when it is turned or tilted, and a
@@ -111,11 +80,6 @@ export function viewBox(map, w, h) {
     const c = map.getCenter(), [x, y] = toMeters(c.lng, c.lat), r = resolutionForZoom(map.getZoom());
     const sw = toLngLat(x - r * w / 2, y - r * h / 2), ne = toLngLat(x + r * w / 2, y + r * h / 2);
     return [sw[0], sw[1], ne[0], ne[1]].map(v => v.toFixed(6)).join(',');
-}
-
-/** A popup at a place, with HTML in it. */
-export function popup(map, lngLat, html, { offset = 12 } = {}) {
-    return new maplibregl.Popup({ offset, closeButton: true }).setLngLat(lngLat).setHTML(html).addTo(map);
 }
 
 /**

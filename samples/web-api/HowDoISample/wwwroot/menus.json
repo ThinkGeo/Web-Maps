@@ -2,7 +2,7 @@
   {
     "id": "getting-started",
     "title": "Getting Started",
-    "description": "A shapefile served as vector tiles and drawn in the browser.",
+    "description": "Four shapefiles - zoning, parks, streets and hotels - served as vector tiles with a TileJSON, and drawn in the browser.",
     "source": "ServeTiles/GettingStartedController",
     "preicon": "fas fa-file",
     "group": "Serving Tiles"
@@ -34,7 +34,7 @@
   {
     "id": "migrate-a-classic-layer",
     "title": "Migrate a Classic Layer",
-    "description": "Classic FeatureLayers drawn on the server beside the style.json the translator writes for them.",
+    "description": "Classic v14 FeatureLayers drawn on the server beside the style.json the translator writes for them: an upgrade path to vector tiles.",
     "source": "ServeTiles/MigrateAClassicLayerController",
     "preicon": "fas fa-exchange-alt",
     "group": "Serving Tiles"
@@ -42,7 +42,7 @@
   {
     "id": "vector-file-formats",
     "title": "From Files",
-    "description": "Shapefile, GeoJSON, KML, GPX, TAB and more, read on the server and served as vector tiles.",
+    "description": "Shapefile, GeoJSON, KML, GPX and MapInfo TAB files read on the server and served as vector tiles.",
     "source": "VectorTiles/VectorFileFormatsController",
     "preicon": "fas fa-file-alt",
     "group": "Your Data as Vector Tiles"
@@ -50,7 +50,7 @@
   {
     "id": "databases",
     "title": "From Databases",
-    "description": "SQLite, GeoPackage, file geodatabase, PostGIS and SQL Server tables, read on the server and served as vector tiles.",
+    "description": "SQLite, GeoPackage, file geodatabase, PostgreSQL/PostGIS and SQL Server tables read on the server and served as vector tiles.",
     "source": "VectorTiles/DatabasesController",
     "preicon": "fas fa-database",
     "group": "Your Data as Vector Tiles"
@@ -74,7 +74,7 @@
   {
     "id": "custom-data-source",
     "title": "From Your Own Data Format",
-    "description": "A FeatureSource of your own that reads a CSV, served as vector tiles.",
+    "description": "A custom FeatureSource of your own that reads a CSV, served as vector tiles.",
     "source": "VectorTiles/CustomDataSourceController",
     "preicon": "fas fa-puzzle-piece",
     "group": "Your Data as Vector Tiles"
@@ -82,7 +82,7 @@
   {
     "id": "vector-tiles-in-any-projection",
     "title": "Vector Tiles in Any Projection",
-    "description": "The world's countries projected on the server into Robinson, Mollweide or a regional projection, and sent as vector tiles on that projection's own grid, or as one GeoJSON.",
+    "description": "The world's countries projected on the server into Robinson, Mollweide or a regional projection, sent as vector tiles on that projection's own grid or as one GeoJSON, and drawn by OpenLayers.",
     "source": "VectorTiles/VectorTilesInAnyProjectionController",
     "preicon": "fas fa-globe",
     "group": "Your Data as Vector Tiles"
@@ -90,7 +90,7 @@
   {
     "id": "style-in-the-browser",
     "title": "Style It in the Browser",
-    "description": "The same Frisco data drawn plain, coloured by value and sized by class breaks - each a set of style.json layers the browser applies to the server's vector tiles.",
+    "description": "The same Frisco data drawn plain, colored by value and sized by class breaks - data-driven style.json layers the browser applies to the server's vector tiles.",
     "source": "VectorTiles/StyleInTheBrowserController",
     "preicon": "fas fa-paint-brush",
     "group": "Your Data as Vector Tiles"
@@ -98,7 +98,7 @@
   {
     "id": "raster-file-formats",
     "title": "From Raster Files",
-    "description": "GeoTIFF, MrSID, JPEG 2000 and more, read and drawn on the server as raster tiles.",
+    "description": "GeoTIFF, MrSID, JPEG 2000 (JP2) and a JPEG with a world file, read and drawn on the server as raster tiles.",
     "source": "RasterTiles/RasterFileFormatsController",
     "preicon": "fas fa-file-image",
     "group": "Your Data as Raster Tiles"
@@ -106,7 +106,7 @@
   {
     "id": "imagery-services",
     "title": "From WMS and WMTS Services",
-    "description": "A WMS or a WMTS fetched by the server and served as raster tiles; the browser never calls them.",
+    "description": "A WMS or a WMTS proxied by the server and served as raster tiles; the browser never calls them.",
     "source": "RasterTiles/ImageryServicesController",
     "preicon": "fas fa-images",
     "group": "Your Data as Raster Tiles"
@@ -114,7 +114,7 @@
   {
     "id": "raster-tiles-in-any-projection",
     "title": "Raster Tiles in Any Projection",
-    "description": "A world GeoTIFF warped on the server into Robinson, Mollweide or a regional projection, as tiles on that projection's own grid.",
+    "description": "A world GeoTIFF warped on the server into Robinson, Mollweide or a regional projection, as tiles on that projection's own grid, drawn by OpenLayers.",
     "source": "RasterTiles/RasterTilesInAnyProjectionController",
     "preicon": "fas fa-globe",
     "group": "Your Data as Raster Tiles"
@@ -130,7 +130,7 @@
   {
     "id": "tile-hooks",
     "title": "Tile Hooks",
-    "description": "Stamp each server-drawn tile from the overlay's Drawing and Drawn events, and see what a failing layer does under each DrawingExceptionMode.",
+    "description": "Stamp each server-drawn tile in the overlay's Drawn event, skip tiles away from the data in Drawing, and see what a failing layer does under each DrawingExceptionMode.",
     "source": "RasterTiles/TileHooksController",
     "preicon": "fas fa-stamp",
     "group": "Your Data as Raster Tiles"
@@ -138,7 +138,7 @@
   {
     "id": "serve-features-as-geojson",
     "title": "Serve Features as GeoJSON",
-    "description": "Features queried by the map extent, filtered, paged and simplified by zoom on the server.",
+    "description": "Features queried by the map extent, filtered, paged (paging) and simplified by zoom on the server, and sent as GeoJSON.",
     "source": "ComputedOnTheServer/ServeFeaturesAsGeoJsonController",
     "preicon": "fas fa-file-code",
     "group": "Computed on the Server"
@@ -146,7 +146,7 @@
   {
     "id": "spatial-queries",
     "title": "Identify and Query",
-    "description": "Parcels found on the server within a distance, crossing a line, intersecting an area, or by SQL; click any parcel for its record and its area on the ground.",
+    "description": "Spatial queries on the server - within a distance, crossing a line, intersecting an area - and attribute queries by SQL; click any parcel for its record and its area on the ground.",
     "source": "ComputedOnTheServer/SpatialQueriesController",
     "preicon": "fas fa-vector-square",
     "group": "Computed on the Server"
@@ -162,7 +162,7 @@
   {
     "id": "isolines",
     "title": "Isolines",
-    "description": "Scattered readings interpolated onto a grid on the server, by kriging or inverse distance weighting; the browser colours the surface and traces the contours.",
+    "description": "Scattered readings interpolated onto a grid on the server - interpolation by kriging or inverse distance weighting (IDW) - and the browser colors the surface and traces the contours.",
     "source": "ComputedOnTheServer/IsolinesController",
     "preicon": "fas fa-water",
     "group": "Computed on the Server"
@@ -170,7 +170,7 @@
   {
     "id": "vehicle-navigation",
     "title": "Vehicle Navigation",
-    "description": "A drive through Manhattan replayed by the server as GPS fixes, with the heading and the distance left worked out there; the map follows the vehicle.",
+    "description": "Live GPS tracking of one vehicle: a drive through Manhattan replayed by the server as GPS fixes, with the heading and the distance left worked out there; the map follows the vehicle.",
     "source": "ComputedOnTheServer/VehicleNavigationController",
     "preicon": "fas fa-location-arrow",
     "group": "Computed on the Server"
@@ -178,7 +178,7 @@
   {
     "id": "nautical-charts",
     "title": "Nautical Charts",
-    "description": "An S-57 chart drawn with S-52 symbology for a ship's draft, and the ship told at every step what the water holds: depth, water under the keel, hazards, aids and restricted areas.",
+    "description": "An S-57 (ENC) chart drawn with S-52 symbology for a ship's draft, and the ship told at every step what the water holds: depth, water under the keel, hazards, aids and restricted areas.",
     "source": "ComputedOnTheServer/NauticalChartsController",
     "preicon": "fas fa-anchor",
     "group": "Computed on the Server"
@@ -202,7 +202,7 @@
   {
     "id": "cloud-services",
     "title": "ThinkGeo Cloud Through Your Server",
-    "description": "Geocoding, routing, service areas and elevation from ThinkGeo Cloud, with the keys kept on the server.",
+    "description": "Geocoding, routing with turn-by-turn directions, drive-time service areas and elevation from ThinkGeo Cloud, with the client id and secret kept on the server.",
     "source": "ComputedOnTheServer/CloudServicesController",
     "preicon": "fas fa-cloud",
     "group": "Computed on the Server"

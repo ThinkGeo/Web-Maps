@@ -120,7 +120,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
             return await AnswerAsync($"elevation|{Key(vertices)}|{interval}", async () =>
             {
-                var result = await Elevation.GetElevationOfLineInDecimalDegreeAsync(shape, interval, DistanceUnit.Meter);
+                // A double interval: an int would be read as a number of segments.
+                var result = await Elevation.GetElevationOfLineInDecimalDegreeAsync(shape, (double)interval, DistanceUnit.Meter, DistanceUnit.Feet);
                 return new
                 {
                     samples = result.ElevationPoints.Select(sample => new { at = new[] { sample.Point.X, sample.Point.Y }, feet = sample.Elevation }).ToList(),

@@ -72,19 +72,18 @@
                 layers = [new ol.layer.Vector({ source, style }), new ol.layer.Vector({ source, declutter: true, style: names })];
             }
 
-            if (map) map.setTarget(null);
+            if (map) map.dispose();
             map = new ol.Map({ target: 'map', layers, view: new ol.View({ projection: view, extent: grid.extent, maxResolution: grid.resolutions[0] }) });
             map.getView().fit(grid.view, { padding: [20, 20, 20, 20] });
-            window.map = map;
         };
 
         const list = document.getElementById('choices');
         for (const { id, name } of await tg.get('samples/vector-tiles-in-any-projection/projections')) {
-            const label = document.createElement('label');
+            const choice = document.createElement('label');
             const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'projection', checked: id === projection });
             radio.addEventListener('change', () => { projection = id; show(); });
-            label.append(radio, name);
-            list.appendChild(label);
+            choice.append(radio, name);
+            list.appendChild(choice);
         }
         for (const radio of document.querySelectorAll('input[name=sent]')) radio.addEventListener('change', show);
         show();

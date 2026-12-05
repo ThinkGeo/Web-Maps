@@ -72,10 +72,14 @@
         }).observe({ type: 'resource' });
 
         // The TileJSON of each size says the tileSize the map lays its tiles out at.
+        // A size picked while another is still being asked for overtakes it.
+        let asked = 0;
         const show = async (size) => {
+            const mine = ++asked;
+            const tilejson = await tg.get(`samples/tile-size/tiles.json?size=${size}`);
+            if (mine !== asked) return;
             if (map.getLayer('frisco')) { map.removeLayer('frisco'); map.removeSource('frisco'); }
             count = bytes = 0; meter();
-            const tilejson = await tg.get(`samples/tile-size/tiles.json?size=${size}`);
             map.addSource('frisco', { type: 'raster', tiles: tilejson.tiles, tileSize: tilejson.tileSize, maxzoom: tilejson.maxzoom });
             map.addLayer({ id: 'frisco', type: 'raster', source: 'frisco' }, 'grid-lines');
             tileSize = tilejson.tileSize; maxzoom = tilejson.maxzoom;

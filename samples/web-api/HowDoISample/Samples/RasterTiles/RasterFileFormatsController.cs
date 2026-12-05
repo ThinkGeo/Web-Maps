@@ -4,7 +4,7 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// Raster files of many formats, drawn on the server into PNG tiles. Each format has a raster
+    /// Raster files of four formats, drawn on the server into PNG tiles. Each format has a raster
     /// layer of its own; the overlay that draws it and the tile route are the same for all of them.
     /// </summary>
     [ApiController]
@@ -30,8 +30,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 () => new Jpeg2000GdalRasterLayer(SampleData.Path("Jpeg2000/World.jp2"), SampleData.Path("Jpeg2000/World.j2w"))),
         };
 
-        // One overlay per format, made the first time the format is asked for and kept. The
-        // overlay draws a layer that is not safe to share one request at a time on its own.
+        // One overlay per format, made the first time the format is asked for and kept, so each
+        // file is opened once.
         private static readonly Dictionary<string, Lazy<LayerOverlay>> Overlays = Formats.ToDictionary(pair => pair.Key, pair => new Lazy<LayerOverlay>(() =>
         {
             var overlay = new LayerOverlay();

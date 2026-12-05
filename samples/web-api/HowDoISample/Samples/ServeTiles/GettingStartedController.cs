@@ -33,6 +33,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
         {
+            if (z < 0 || z > 22 || x < 0 || y < 0 || x >= 1L << z || y >= 1L << z) return BadRequest();
+
             var tile = await Frisco.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
@@ -41,8 +43,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         }
 
         // TileJSON (https://github.com/mapbox/tilejson-spec): where the tiles are and what they
-        // cover. MapLibre, OpenLayers and Leaflet all read it, so a page needs only this one
-        // address.
+        // cover. MapLibre reads it, so a page needs only this one address; a client that does not
+        // can take the tile address in it directly.
         [HttpGet("tiles.json")]
         public IActionResult GetTileJson()
         {

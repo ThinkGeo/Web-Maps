@@ -47,7 +47,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{projection}/grid.json")]
         public IActionResult GetGrid(string projection)
         {
-            if (!Grids.TryGetValue(projection, out var grid)) return NotFound();
+            if (!Grids.TryGetValue(projection, out var grid)) return BadRequest();
 
             var square = grid.Value;
             return Ok(new
@@ -64,7 +64,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{projection}/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string projection, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(projection, out var overlay)) return NotFound();
+            if (!Overlays.TryGetValue(projection, out var overlay)) return BadRequest();
             if (z < 0 || z > MaxZoom || x < 0 || y < 0 || x >= 1 << z || y >= 1 << z) return BadRequest();
 
             // The grid is not Web Mercator's, so the tile's extent is worked out on it here.
@@ -100,10 +100,15 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 
                 var converter = new GdalProjectionConverter(4326, proj4);
                 converter.Open();
-                var projected = converter.ConvertToExternalProjection(lattice)
-                    .Where(v => double.IsFinite(v.X) && double.IsFinite(v.Y))
-                    .ToList();
-                converter.Close();
+                List<Vertex> projected;
+                try
+                {
+                    projected = converter.ConvertToExternalProjection(lattice).Where(v => double.IsFinite(v.X) && double.IsFinite(v.Y)).ToList();
+                }
+                finally
+                {
+                    converter.Close();
+                }
                 world = new RectangleShape(projected.Min(v => v.X), projected.Max(v => v.Y), projected.Max(v => v.X), projected.Min(v => v.Y));
             }
 

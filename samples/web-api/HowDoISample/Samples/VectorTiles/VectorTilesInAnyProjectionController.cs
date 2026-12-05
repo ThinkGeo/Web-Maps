@@ -50,7 +50,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{projection}/grid.json")]
         public IActionResult GetGrid(string projection)
         {
-            if (!Worlds.TryGetValue(projection, out var world)) return NotFound();
+            if (!Worlds.TryGetValue(projection, out var world)) return BadRequest();
 
             var (grid, view, _, _) = world.Value;
             return Ok(new
@@ -67,7 +67,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{projection}/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(string projection, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Worlds.TryGetValue(projection, out var world)) return NotFound();
+            if (!Worlds.TryGetValue(projection, out var world)) return BadRequest();
             if (z < 0 || z > MaxZoom || x < 0 || y < 0 || x >= 1 << z || y >= 1 << z) return BadRequest();
 
             var tile = await world.Value.Tiles.GetTileAsync(z, x, y, cancellationToken);
@@ -82,7 +82,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{projection}/world.json")]
         public IActionResult GetGeoJson(string projection)
         {
-            if (!Worlds.TryGetValue(projection, out var world)) return NotFound();
+            if (!Worlds.TryGetValue(projection, out var world)) return BadRequest();
 
             Response.Headers.ContentEncoding = "gzip";
             return File(world.Value.GeoJson, "application/json");

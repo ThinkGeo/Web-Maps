@@ -19,7 +19,7 @@ dotnet run
 ```
 
 then open the address it prints. The sample data is under `Data/` and is copied next to the
-binaries on build. Some samples read online services - ThinkGeo Cloud, PDOK, IGN, NOAA,
+binaries on build. Some samples read online services - ThinkGeo Cloud, PDOK, IGN,
 mundialis, swisstopo, and the PostGIS and SQL Server demo databases at demodb.thinkgeo.com
 (ports 5432 and 1433) - and need the server to reach them.
 
@@ -34,5 +34,5 @@ The data is always read on the server. What the server answers decides the group
 | Your Data as Raster Tiles | raster tiles it draws itself, and how to size and hook them | From Raster Files, From WMS and WMTS Services, Raster Tiles in Any Projection, Tile Size and HiDPI, Tile Hooks |
 | Computed on the Server | JSON it works out, or a sheet it lays out | Serve Features as GeoJSON, Identify and Query, Geometry Analysis, Isolines, Vehicle Navigation, Nautical Charts, Edit and Save, Export and Print, ThinkGeo Cloud Through Your Server |
 
-Start with **Getting Started**: one shapefile served as vector tiles, with the tile route and
+Start with **Getting Started**: four shapefiles served as vector tiles, with the tile route and
 a TileJSON in one short controller.

@@ -57,3 +57,7 @@ a.btn { display: inline-block; text-decoration: none; color: #222; }
     .panel .list > div { padding: 8px 6px; }
     .panel input[type=text], .panel input[type=number], .panel select { padding: 6px 8px; }
 }
+
+/* A name and its value on one line, as the live panels show them. */
+.fact { display: flex; justify-content: space-between; gap: 8px; }
+.fact b { font-family: Consolas, monospace; }

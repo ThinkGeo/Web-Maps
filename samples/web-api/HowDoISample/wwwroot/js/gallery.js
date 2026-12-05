@@ -20,7 +20,7 @@
     const menuOf = (id) => menus.find(m => m.id === id) || menus[0];
     const terms = () => filter.split(' ').filter(Boolean);
     const has = (text, term) => !!text && text.toLowerCase().includes(term.toLowerCase());
-    const matches = (m) => terms().every(t => has(m.title, t) || has(m.description, t) || has(m.group, t));
+    const matches = (m) => terms().every(t => has(m.title, t) || has(m.description, t) || has(m.group, t) || has(m.id, t));
 
     function renderMenu() {
         const shownMenus = terms().length ? menus.filter(matches) : menus;

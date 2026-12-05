@@ -75,6 +75,8 @@
                 pdf.href = `${tg.root}samples/export-and-print/sheet.pdf?${q}`;
                 document.getElementById('png150').href = `${tg.root}samples/export-and-print/sheet.png?${q}&dpi=150`;
                 document.getElementById('png300').href = `${tg.root}samples/export-and-print/sheet.png?${q}&dpi=300`;
+                // At 300 dpi an ANSI D or E sheet is over the 8,000 pixels a side the server draws.
+                document.getElementById('png300').style.display = ['AnsiD', 'AnsiE'].includes(document.getElementById('paper').value) ? 'none' : '';
             }, 300);
         };
         sheet.addEventListener('load', () => tg.say(status, `The sheet as the server drew it: ${sheet.naturalWidth} by ${sheet.naturalHeight} pixels.`));

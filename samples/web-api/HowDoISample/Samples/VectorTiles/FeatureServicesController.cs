@@ -51,7 +51,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         public async Task<IActionResult> GetTile(string service, int z, int x, int y, CancellationToken cancellationToken)
         {
             if (!Overlays.TryGetValue(service, out var overlay) || !OnGrid(z, x, y)) return BadRequest();
-            if (z < Services[service].MinZoom || z > Services[service].MaxZoom) return NoContent();
+            var entry = Services[service];
+            if (z < entry.MinZoom || z > entry.MaxZoom) return NoContent();
 
             byte[] tile;
             try

@@ -110,7 +110,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         {
             if (lng < -180 || lng > 180 || lat < -85 || lat > 85 || !DraftIsValid(draft)) return BadRequest();
 
-            var here = (PointShape)ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(new PointShape(lng, lat));
+            var here = GeoJson.Point(lng, lat);
+            // The chart is read in Web Mercator meters, which this far north are a third longer than
+            // meters on the ground - 1/cos(latitude) of them to one - so distances are asked and
+            // answered through that stretch.
+            var stretch = 1 / Math.Cos(lat * Math.PI / 180);
             double? shallowest = null, deepest = null;
             var aids = new List<Nearby>();
             var hazards = new List<Nearby>();
@@ -118,7 +122,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             lock (Asking)
             {
                 var chart = Source.Value;
-                foreach (var feature in chart.GetFeaturesWithinDistanceOf(here, GeographyUnit.Meter, DistanceUnit.Meter, 800, ReturningColumnsType.AllColumns))
+                foreach (var feature in chart.GetFeaturesWithinDistanceOf(here, GeographyUnit.Meter, DistanceUnit.Meter, 800 * stretch, ReturningColumnsType.AllColumns))
                 {
                     var kind = feature.ColumnValues.TryGetValue("OBJCLS", out var acronym) ? acronym : "";
                     var shape = feature.GetShape();
@@ -134,7 +138,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                     }
                     else if (Aids.Contains(kind) || Hazards.Contains(kind))
                     {
-                        var distance = Math.Round(here.GetDistanceTo(shape, GeographyUnit.Meter, DistanceUnit.Meter));
+                        var distance = Math.Round(here.GetDistanceTo(shape, GeographyUnit.Meter, DistanceUnit.Meter) / stretch);
                         if (Aids.Contains(kind) && distance <= 800) aids.Add(new Nearby(Name(chart, feature), distance));
                         else if (Hazards.Contains(kind) && distance <= 500) hazards.Add(new Nearby(Name(chart, feature), distance));
                     }

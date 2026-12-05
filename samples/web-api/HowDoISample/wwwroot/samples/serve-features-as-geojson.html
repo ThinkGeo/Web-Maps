@@ -40,16 +40,17 @@
         let offset = 0, total = 0, asked = 0;
 
         // The map's extent and zoom go to the server; what comes back is GeoJSON, ready for the source.
+        const pageSize = () => +document.getElementById('limit').value;
         const load = async () => {
             const mine = ++asked;
-            const limit = +document.getElementById('limit').value;
+            const limit = pageSize();
             const path = `samples/serve-features-as-geojson/features?bbox=${tg.bboxOf(map)}&zoom=${map.getZoom().toFixed(2)}&zoning=${document.getElementById('zoning').value}&limit=${limit}&offset=${offset}`;
             const r = await tg.get(path);
             if (mine !== asked) return;
             map.getSource('parcels').setData(r);
             total = r.total;
             tg.say(status, r.total === 0 ? 'No parcels here.'
-                : `Parcels ${r.offset + 1} to ${Math.min(r.offset + r.limit, r.total)} of ${r.total}. ${r.verticesSent.toLocaleString()} of ${r.verticesRead.toLocaleString()} vertices sent, simplified to ${r.tolerance} m.`);
+                : `Parcels ${r.offset + 1} to ${Math.min(r.offset + r.limit, r.total)} of ${r.total}, ${r.returned} drawn - the rest are smaller than a pixel. ${r.verticesSent.toLocaleString()} of ${r.verticesRead.toLocaleString()} vertices sent, simplified to ${r.tolerance} m.`);
             document.getElementById('previous').disabled = r.offset === 0;
             document.getElementById('next').disabled = r.offset + r.limit >= r.total;
             const link = document.getElementById('request');
@@ -59,8 +60,8 @@
         map.on('moveend', fromStart);
         document.getElementById('zoning').addEventListener('change', fromStart);
         document.getElementById('limit').addEventListener('change', fromStart);
-        document.getElementById('previous').addEventListener('click', () => { offset = Math.max(0, offset - +document.getElementById('limit').value); load(); });
-        document.getElementById('next').addEventListener('click', () => { if (offset + +document.getElementById('limit').value < total) { offset += +document.getElementById('limit').value; load(); } });
+        document.getElementById('previous').addEventListener('click', () => { offset = Math.max(0, offset - pageSize()); load(); });
+        document.getElementById('next').addEventListener('click', () => { offset += pageSize(); load(); });
         load();
     </script>
 </body>

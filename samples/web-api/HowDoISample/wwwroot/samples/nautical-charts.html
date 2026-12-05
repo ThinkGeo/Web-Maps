@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
     <style>
-        .fact { display: flex; justify-content: space-between; gap: 8px; } .fact b { font-family: Consolas, monospace; }
         .pill { padding: 2px 10px; border-radius: 10px; color: #fff; font-weight: 600; background: #888; }
         ul { margin: 0; padding-left: 18px; color: #444; }
     </style>
@@ -22,7 +21,7 @@
                 <button class="btn" id="sail">Stop</button>
                 <button class="btn" id="draw">Draw a route</button>
             </div>
-            <div class="fact"><span>Status</span><span class="pill" id="pill">docked</span></div>
+            <div class="fact"><span>Status</span><span class="pill" id="pill">-</span></div>
             <div class="fact"><span>Charted depth</span><b id="depth">-</b></div>
             <div class="fact"><span>Under the keel</span><b id="under-keel">-</b></div>
             <h2>Aids to navigation nearby</h2>
@@ -31,7 +30,7 @@
             <ul id="hazards"><li>-</li></ul>
             <h2>Restricted areas here</h2>
             <ul id="restricted"><li>-</li></ul>
-            <div class="status" id="status">Draw a route: click the vertices, then click the last one again to finish; the ship sails it in a loop.</div>
+            <div class="status" id="status">The ship sails a loop off Chicago Harbor. Draw a route to give it your own: click the vertices, then the last one again.</div>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
@@ -47,7 +46,8 @@
         const chartUrl = () => `${tg.root}samples/nautical-charts/tiles.json?draft=${draftBox.value}`;
         map.addSource('chart', { type: 'raster', url: chartUrl(), tileSize: 512 });
         map.addLayer({ id: 'chart', type: 'raster', source: 'chart' });
-        draftBox.addEventListener('change', () => map.getSource('chart').setUrl(chartUrl()));
+        // A new draft colours the water and the wake anew.
+        draftBox.addEventListener('change', () => { map.getSource('chart').setUrl(chartUrl()); clearWake(); });
 
         // The route, the wake colored by what the server said at each step, and the ship.
         const colors = { ok: '#2E7D32', caution: '#E69100', danger: '#C62828', unknown: '#888888' };
@@ -70,16 +70,17 @@
         // server about the water there. One question at a time: a step whose answer is late is
         // not asked twice.
         const stepInMeters = 60;
-        let route = [], leg = 0, along = 0, last = null, asking = false, timer = null;
+        let route = [], leg = 0, along = 0, last = null, asking = false, timer = null, voyage = 0;
         const wake = [];
+        const clearWake = () => { last = null; wake.length = 0; voyage++; if (map.getSource('wake')) map.getSource('wake').setData(empty); };
         const metersBetween = (a, b) => {
             const [ax, ay] = tg.toMeters(...a), [bx, by] = tg.toMeters(...b);
             return Math.hypot(bx - ax, by - ay) * Math.cos(a[1] * Math.PI / 180);
         };
         const setRoute = (vertices) => {
-            route = vertices; leg = 0; along = 0; last = null; wake.length = 0;
+            route = vertices; leg = 0; along = 0;
             map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route }, properties: {} });
-            map.getSource('wake').setData(empty);
+            clearWake();
         };
         const tick = async () => {
             if (asking) return;
@@ -94,8 +95,11 @@
             map.getSource('ship').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: here }, properties: { heading } });
 
             asking = true;
+            const mine = voyage;
             try {
                 const r = await tg.get(`samples/nautical-charts/here?lng=${here[0]}&lat=${here[1]}&draft=${draftBox.value}`);
+                // An answer for a route or a draft since replaced leaves no wake.
+                if (mine !== voyage) return;
                 show(r);
                 wake.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [last || here, here] }, properties: { status: r.status } });
                 if (wake.length > 400) wake.shift();
@@ -103,8 +107,9 @@
                 last = here;
             } catch (error) {
                 tg.say(status, error.message, false);
+            } finally {
+                asking = false;
             }
-            asking = false;
         };
 
         // What the server said, in the panel.
@@ -123,13 +128,19 @@
 
         // Sail and stop; draw a route of your own, which the ship then sails in a loop.
         const sail = document.getElementById('sail');
-        const start = () => { timer = setInterval(tick, 250); sail.textContent = 'Stop'; };
+        let cancelDraw = null;
         const stop = () => { clearInterval(timer); timer = null; sail.textContent = 'Sail'; };
-        sail.addEventListener('click', () => timer ? stop() : start());
+        const start = () => { stop(); timer = setInterval(tick, 250); sail.textContent = 'Stop'; };
+        sail.addEventListener('click', () => {
+            if (cancelDraw) { cancelDraw(); cancelDraw = null; }
+            timer ? stop() : start();
+        });
         document.getElementById('draw').addEventListener('click', () => {
             stop();
+            if (cancelDraw) cancelDraw();
             tg.say(status, 'Click the vertices, then click the last one again to finish.');
-            tg.draw(map, 'line', (line) => {
+            cancelDraw = tg.draw(map, 'line', (line) => {
+                cancelDraw = null;
                 setRoute(line.geometry.coordinates.concat([line.geometry.coordinates[0]]));
                 tg.say(status, 'Sailing your route in a loop.');
                 start();

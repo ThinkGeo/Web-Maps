@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MBTiles and PMTiles</title>
+    <title>From Tile Archives</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
 </head>
@@ -28,9 +28,13 @@
 
         // The server's style.json already names its TileJSON as the source; the TileJSON says
         // how far the archive reaches.
+        // An archive picked while another is still opening overtakes it.
+        let asked = 0;
         const open = async (archive) => {
+            const mine = ++asked;
             const style = await tg.get(`samples/mbtiles-and-pmtiles/${archive}/style.json`);
             const tilejson = await tg.get(`samples/mbtiles-and-pmtiles/${archive}/tiles.json`);
+            if (mine !== asked) return;
             map.setStyle(tg.normalizeStyle(style));
             map.fitBounds(tilejson.bounds, { padding: 20, duration: 0 });
             tg.say(status, `${archive}: zoom ${tilejson.minzoom} to ${tilejson.maxzoom}, ${tilejson.vector_layers.length} layers.`);

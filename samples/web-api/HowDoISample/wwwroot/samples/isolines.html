@@ -12,7 +12,7 @@
         <div id="map"></div>
         <aside class="panel narrow">
             <h2>Contours of mosquito counts</h2>
-            <label>Readings <select id="points"><option value="0">16 traps</option><option value="500">500 synthetic points</option><option value="2000">2,000 synthetic points</option></select></label>
+            <label>Readings <select id="points"><option value="0">15 traps</option><option value="500">500 synthetic points</option><option value="2000">2,000 synthetic points</option></select></label>
             <label>Interpolation <select id="model"><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option></select></label>
             <label>Levels <input type="range" id="levels" min="4" max="30" value="12"> <span id="levels-value">12</span></label>
             <div class="status" id="status"></div>
@@ -111,8 +111,14 @@
         const askWhole = async () => {
             const mine = ++asked;
             pending?.abort();
-            tg.say(status, 'interpolating on the server...');
-            const r = await tg.get(`samples/isolines/grid?${query()}`);
+            tg.say(status, 'Interpolating on the server...');
+            let r;
+            try {
+                r = await tg.get(`samples/isolines/grid?${query()}`);
+            } catch (e) {
+                if (mine === asked) tg.say(status, e.message, false);
+                return;
+            }
             if (mine !== asked) return;
             whole = r;
             part = null;
@@ -143,7 +149,7 @@
             const columns = Math.round(map.getCanvas().clientWidth * 1.5 / 4);
             const mine = asked;
             pending = new AbortController();
-            tg.say(status, 'interpolating the part in view on the server...');
+            tg.say(status, 'Interpolating the part in view on the server...');
             try {
                 const response = await fetch(`${tg.root}samples/isolines/grid?${query()}&bbox=${bbox}&columns=${columns}`, { signal: pending.signal });
                 if (response.status !== 200 || mine !== asked) return;

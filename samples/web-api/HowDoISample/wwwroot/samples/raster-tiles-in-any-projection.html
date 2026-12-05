@@ -40,10 +40,9 @@
                 url: `${base}${projection}/{z}/{x}/{y}.png`, projection: view,
                 tileGrid: new ol.tilegrid.TileGrid({ extent: grid.extent, origin: [grid.extent[0], grid.extent[3]], resolutions: grid.resolutions, tileSize: grid.tileSize }),
             }) });
-            if (map) map.setTarget(null);
+            if (map) map.dispose();
             map = new ol.Map({ target: 'map', layers: [layer], view: new ol.View({ projection: view, extent: grid.extent, resolutions: grid.resolutions }) });
             map.getView().fit(grid.extent, { padding: [20, 20, 20, 20] });
-            window.map = map;
         };
 
         const list = document.getElementById('choices');

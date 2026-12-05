@@ -6,15 +6,12 @@
     <title>Vehicle Navigation</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
-    <style>
-        .fact { display: flex; justify-content: space-between; gap: 8px; } .fact b { font-family: Consolas, monospace; }
-    </style>
 </head>
 <body>
     <div class="page">
         <div id="map"></div>
         <aside class="panel narrow">
-            <p>The server replays a drive through lower Manhattan as GPS fixes, one a second, and works out the heading and the distance left. The map follows the vehicle, turned the way it drives.</p>
+            <p>The server replays a drive through Manhattan as GPS fixes, one a second, and works out the heading and the distance left. The map follows the vehicle, turned the way it drives.</p>
             <div class="row"><button class="btn" id="overview">Overview</button></div>
             <div class="fact"><span>Heading</span><b id="heading">-</b></div>
             <div class="fact"><span>Distance to go</span><b id="remaining">-</b></div>
@@ -79,9 +76,13 @@
             if (following) follow(to, toHeading, duration);
         };
 
+        // Only the latest fix asked for is shown; one arriving after it is dropped.
+        let asked = 0;
         const ask = async () => {
+            const mine = ++asked;
             try {
                 const f = await tg.get('samples/vehicle-navigation/fix');
+                if (mine !== asked) return;
                 document.getElementById('heading').textContent = `${Math.round(f.heading)}°`;
                 document.getElementById('remaining').textContent = f.remaining >= 1000 ? `${(f.remaining / 1000).toFixed(1)} km` : `${f.remaining} m`;
                 document.getElementById('fix').textContent = `${f.fix} of ${f.fixes}`;

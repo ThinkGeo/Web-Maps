@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Feature Services</title>
+    <title>From WFS and OGC API Services</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
 </head>
@@ -40,26 +40,29 @@
         const map = tg.createMap();
         await tg.ready(map);
         const status = document.getElementById('status');
-        let ids = [], tilejson = null;
+        let ids = [], tilejson = null, asked = 0, failed = false;
 
         const show = async (service) => {
+            const mine = ++asked;
+            const answer = await tg.get(`samples/feature-services/${service}/tiles.json`);
+            if (mine !== asked) return;
             for (const id of ids) map.removeLayer(id);
             if (map.getSource('service')) map.removeSource('service');
-            const url = `${tg.root}samples/feature-services/${service}/tiles.json`;
-            tilejson = await (await fetch(url)).json();
+            tilejson = answer;
+            failed = false;
             map.jumpTo({ center: tilejson.center.slice(0, 2), zoom: tilejson.center[2] });
-            map.addSource('service', { type: 'vector', url });
+            map.addSource('service', { type: 'vector', tiles: tilejson.tiles, minzoom: tilejson.minzoom, maxzoom: tilejson.maxzoom });
             ids = layers[service].map((layer, i) => { map.addLayer({ ...layer, id: `${service}-${i}`, source: 'service' }); return `${service}-${i}`; });
             tg.say(status, `Asking the service for ${tilejson.name}...`);
         };
 
         // The service can be slow; the status says when the map has what it asked for.
         map.on('idle', () => {
-            if (!tilejson) return;
+            if (!tilejson || failed) return;
             if (map.getZoom() < tilejson.minzoom) tg.say(status, `Zoom in: the tiles start at zoom ${tilejson.minzoom}.`);
             else tg.say(status, `${tilejson.name}: ${map.queryRenderedFeatures({ layers: ids }).length} features drawn.`);
         });
-        map.on('error', () => tg.say(status, 'The service did not answer the server; try again later.', false));
+        map.on('error', () => { failed = true; tg.say(status, 'The service did not answer the server; try again later.', false); });
 
         for (const radio of document.querySelectorAll('input[name=service]')) {
             radio.addEventListener('change', () => show(radio.value));

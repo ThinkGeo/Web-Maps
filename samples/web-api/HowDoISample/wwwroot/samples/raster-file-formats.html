@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Raster File Formats</title>
+    <title>From Raster Files</title>
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
 </head>
@@ -27,16 +27,19 @@
         await tg.ready(map);
         const status = document.getElementById('status');
 
+        // A format picked while another is still opening overtakes it.
+        let asked = 0;
         const show = async (format) => {
-            if (map.getLayer('raster')) map.removeLayer('raster');
-            if (map.getSource('raster')) map.removeSource('raster');
-            const url = `${tg.root}samples/raster-file-formats/${format.id}/tiles.json`;
+            const mine = ++asked;
             document.getElementById('about').innerHTML = `<code>Data/${format.file}</code><br>${format.about}`;
             tg.say(status, `Opening ${format.name} on the server...`);
-            map.addSource('raster', { type: 'raster', url, tileSize: 512 });
+            const tilejson = await tg.get(`samples/raster-file-formats/${format.id}/tiles.json`);
+            if (mine !== asked) return;
+            if (map.getLayer('raster')) map.removeLayer('raster');
+            if (map.getSource('raster')) map.removeSource('raster');
+            map.addSource('raster', { type: 'raster', tiles: tilejson.tiles, bounds: tilejson.bounds, tileSize: 512 });
             map.addLayer({ id: 'raster', type: 'raster', source: 'raster' });
-            const { bounds } = await (await fetch(url)).json();
-            map.fitBounds(bounds, { padding: 20, duration: 0 });
+            map.fitBounds(tilejson.bounds, { padding: 20, duration: 0 });
             tg.say(status, `${format.name}, drawn on the server.`);
         };
 

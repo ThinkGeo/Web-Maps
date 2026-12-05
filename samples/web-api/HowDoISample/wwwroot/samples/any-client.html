@@ -41,9 +41,9 @@
         // MapLibre.
         const maplibre = tg.createMap({ container: 'maplibre', center, zoom, basemap: null, background: '#EAE8E2' });
         await tg.ready(maplibre);
-        maplibre.addSource('streets', { type: 'raster', tiles: [streets], tileSize: 512 });
+        maplibre.addSource('streets', { type: 'raster', tiles: [streets], tileSize: 512, maxzoom: 19 });
         maplibre.addLayer({ id: 'streets', type: 'raster', source: 'streets' });
-        maplibre.addSource('parks', { type: 'vector', tiles: [parks] });
+        maplibre.addSource('parks', { type: 'vector', tiles: [parks], maxzoom: 19 });
         maplibre.addLayer({ id: 'parks', type: 'fill', source: 'parks', 'source-layer': 'parks', paint: { 'fill-color': 'rgba(76,175,80,0.6)', 'fill-outline-color': '#2E7D32' } });
 
         // Leaflet counts zoom levels in 256-pixel tiles, so 512-pixel tiles are one level up.
@@ -55,9 +55,9 @@
         new ol.Map({
             target: 'openlayers',
             layers: [
-                new ol.layer.Tile({ source: new ol.source.XYZ({ url: streets, tileSize: 512 }) }),
+                new ol.layer.Tile({ source: new ol.source.XYZ({ url: streets, tileSize: 512, maxZoom: 19 }) }),
                 new ol.layer.VectorTile({
-                    source: new ol.source.VectorTile({ format: new ol.format.MVT(), url: parks }),
+                    source: new ol.source.VectorTile({ format: new ol.format.MVT(), url: parks, maxZoom: 19 }),
                     style: new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#2E7D32', width: 1 }), fill: new ol.style.Fill({ color: 'rgba(76,175,80,0.6)' }) }),
                 }),
             ],

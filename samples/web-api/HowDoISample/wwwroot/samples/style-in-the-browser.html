@@ -76,7 +76,7 @@
             'class-breaks': {
                 note: 'A "step" on the hotels\' ROOMS: each class from its lower bound up, larger and darker as the hotel grows.',
                 polygons: [{ ...zoning, paint: { 'fill-color': '#E9E4DA' } }, parks],
-                points: [{ id: 'hotels', type: 'circle', 'source-layer': 'hotels', paint: { 'circle-radius': step(2), 'circle-color': step(1), 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 } }],
+                points: [{ ...hotels, paint: { ...hotels.paint, 'circle-radius': step(2), 'circle-color': step(1) } }],
                 legend: '<b>Hotel rooms</b>' + rooms.map(([from, color], i) => `<div><span class="swatch" style="background:${color}"></span>${i === rooms.length - 1 ? `${from} and more` : `${from} to ${rooms[i + 1][0] - 1}`}</div>`).join(''),
             },
         };

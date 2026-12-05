@@ -48,19 +48,20 @@
         });
         vector.addLayer({
             id: 'streets-casing', type: 'line', source: 'frisco', 'source-layer': 'streets',
-            paint: { 'line-color': 'dimgray', 'line-width': ['step', ['zoom'], 4, 14, 7] },
+            paint: { 'line-color': 'dimgray', 'line-width': ['step', ['zoom'], 4, 15, 7] },
         });
         vector.addLayer({
             id: 'streets', type: 'line', source: 'frisco', 'source-layer': 'streets',
-            paint: { 'line-color': 'white', 'line-width': ['step', ['zoom'], 2, 14, 5] },
+            paint: { 'line-color': 'white', 'line-width': ['step', ['zoom'], 2, 15, 5] },
         });
         vector.addLayer({
-            id: 'street-names', type: 'symbol', source: 'frisco', 'source-layer': 'streets', minzoom: 14,
+            id: 'street-names', type: 'symbol', source: 'frisco', 'source-layer': 'streets', minzoom: 15,
             layout: { 'text-field': ['get', 'FULL_NAME'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'symbol-placement': 'line' },
             paint: { 'text-color': 'black', 'text-halo-color': 'white', 'text-halo-width': 2 },
         });
 
-        // Raster: pictures the server drew; the TileJSON gives their size.
+        // Raster: pictures the server drew, 512 pixels a side. The streets widen and take their
+        // names at zoom 15 on both sides - ThinkGeo's zoom level 16.
         raster.addSource('frisco', { type: 'raster', url: `${tg.root}samples/vector-or-raster-tiles/raster/tiles.json`, tileSize: 512 });
         raster.addLayer({ id: 'frisco', type: 'raster', source: 'frisco' });
 

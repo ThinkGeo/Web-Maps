@@ -97,6 +97,8 @@
                 new TerraDrawLineStringMode({ styles: { lineStringColor: '#1565C0', lineStringWidth: 3.5 } }),
                 new TerraDrawPolygonMode({ styles: { fillColor: '#43A047', fillOpacity: 0.3, outlineColor: '#2E7D32', outlineWidth: 2 } }),
                 new TerraDrawSelectMode({
+                    // The page's Delete button deletes, so the deletion is saved; the Delete key would not be.
+                    keyEvents: { delete: null },
                     flags: {
                         point: { feature: { draggable: true } },
                         linestring: { feature: { draggable: true, coordinates: { midpoints: true, draggable: true, deletable: true } } },
@@ -148,16 +150,18 @@
             setTimeout(() => { mode('select'); draw.selectFeature(id); });
         });
 
-        // A click on a saved shape asks the server for it as stored, and hands it to Terra Draw,
-        // which takes at most nine decimals. A shape in several parts cannot be edited here.
+        // A click on a saved shape asks the server for it as stored, by the id the tile carries, and
+        // hands it to Terra Draw, which takes at most nine decimals. A shape in several parts cannot
+        // be edited here.
         const single = (g) => g.type.startsWith('Multi') && g.coordinates.length === 1 ? { type: g.type.slice(5), coordinates: g.coordinates[0] } : g;
         const round = (c) => Array.isArray(c[0]) ? c.map(round) : c.map(v => Math.round(v * 1e9) / 1e9);
         map.on('click', async (e) => {
             if (draw.getMode() !== 'select' || draw.getFeaturesAtLngLat(e.lngLat, { pointerDistance: 10 }).length) return;
             // A finger is not a pixel: a line or a point within a dozen pixels of the tap counts.
             const near = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
-            if (!map.queryRenderedFeatures(near, { layers: layers.map(l => l.id) }).length) return;
-            const response = await fetch(`${tg.root}samples/edit-and-save/at?visitor=${visitor}&lng=${e.lngLat.lng}&lat=${e.lngLat.lat}&zoom=${map.getZoom()}`);
+            const hit = map.queryRenderedFeatures(near, { layers: layers.map(l => l.id) })[0];
+            if (!hit) return;
+            const response = await fetch(`${tg.root}samples/edit-and-save/shapes/${hit.id}?visitor=${visitor}`);
             if (response.status !== 200) return;
             const shape = await response.json();
             const geometry = single(shape.geometry);
@@ -209,7 +213,11 @@
             }
         });
         document.getElementById('reset').addEventListener('click', async () => {
-            await tg.post('samples/edit-and-save/reset', { visitor });
+            try {
+                await tg.post('samples/edit-and-save/reset', { visitor });
+            } catch (e) {
+                return tg.say(status, 'Not started over: ' + e.message, false);
+            }
             refresh();
             mode('select');
             tg.say(status, 'Your database starts over from the parks and schools.');

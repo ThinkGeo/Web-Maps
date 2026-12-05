@@ -5,7 +5,7 @@ using ThinkGeo.Core;
 namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
-    /// A vehicle reporting where it is: the server replays a drive recorded in lower Manhattan as
+    /// A vehicle reporting where it is: the server replays a drive recorded in Manhattan as
     /// GPS fixes, one a second, and works out from them what a navigation screen needs - which
     /// way the vehicle is heading and how far it still has to go along its route. The browser
     /// asks for the latest fix and follows the vehicle with the map; the recording stays on the

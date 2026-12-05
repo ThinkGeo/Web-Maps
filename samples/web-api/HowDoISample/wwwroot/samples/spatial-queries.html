@@ -92,7 +92,7 @@
             show('sql-box').style.display = show('grid').style.display = name === 'sql' ? '' : 'none';
             show('hint').textContent = name === 'sql' ? 'Pick a query: the rows are the table, and their FIDs light up the parcels.'
                 : name === 'touching' ? 'Touching needs an exactly shared edge, so a drawn line rarely touches anything.'
-                : draws === 'point' ? 'Click the map to ask somewhere else.' : `Draw a ${draws} to ask somewhere else; double-click to finish.`;
+                : draws === 'point' ? 'Click the map to ask somewhere else.' : `Draw a ${draws} to ask somewhere else; click its last point again to finish.`;
             map.easeTo({ center: tg.toLngLat(center[0], center[1]), zoom: tg.zoomForScale(scale) });
             if (name === 'sql') { sql(); return; }
             if (draws !== 'point') pen(draws);

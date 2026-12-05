@@ -31,7 +31,7 @@
             <ul id="hazards"><li>-</li></ul>
             <h2>Restricted areas here</h2>
             <ul id="restricted"><li>-</li></ul>
-            <div class="status" id="status">Draw a route: click the vertices, double-click to finish; the ship sails it in a loop.</div>
+            <div class="status" id="status">Draw a route: click the vertices, then click the last one again to finish; the ship sails it in a loop.</div>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
@@ -128,7 +128,7 @@
         sail.addEventListener('click', () => timer ? stop() : start());
         document.getElementById('draw').addEventListener('click', () => {
             stop();
-            tg.say(status, 'Click the vertices, double-click to finish.');
+            tg.say(status, 'Click the vertices, then click the last one again to finish.');
             tg.draw(map, 'line', (line) => {
                 setRoute(line.geometry.coordinates.concat([line.geometry.coordinates[0]]));
                 tg.say(status, 'Sailing your route in a loop.');

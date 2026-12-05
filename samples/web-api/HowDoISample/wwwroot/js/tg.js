@@ -119,8 +119,10 @@ export function popup(map, lngLat, html, { offset = 12 } = {}) {
 }
 
 /**
- * Drawing on the map: a point is one click; a line or polygon is clicks for the vertices and a
- * double click to finish. What is being drawn shows as it goes; done(feature) gets the shape as
+ * Drawing on the map: a point is one click; a line or polygon is clicks for the vertices, and a
+ * click on the last vertex again - or on the first, closing a polygon - or a double click to
+ * finish. A tap works as a click; a touch screen sends no double click, so the last vertex is
+ * how a finger finishes. What is being drawn shows as it goes; done(feature) gets the shape as
  * GeoJSON. Returns a function that cancels.
  */
 export function draw(map, mode, done) {
@@ -140,13 +142,24 @@ export function draw(map, mode, done) {
         for (const p of vertices) features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: {} });
         map.getSource(id).setData({ type: 'FeatureCollection', features });
     };
+    let finished = false;
     const finish = () => {
+        if (finished) return;
+        finished = true;
         cancel();
         if (mode === 'point') return done({ type: 'Feature', geometry: { type: 'Point', coordinates: vertices[0] }, properties: {} });
         if (mode === 'line' && vertices.length >= 2) return done({ type: 'Feature', geometry: { type: 'LineString', coordinates: vertices }, properties: {} });
         if (mode === 'polygon' && vertices.length >= 3) return done({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [vertices.concat([vertices[0]])] }, properties: {} });
     };
-    const onClick = (e) => { vertices.push([e.lngLat.lng, e.lngLat.lat]); show(); if (mode === 'point') finish(); };
+    // Within a dozen pixels of a vertex is on it.
+    const on = (vertex, e) => { const p = map.project(vertex); return Math.hypot(p.x - e.point.x, p.y - e.point.y) <= 12; };
+    const onClick = (e) => {
+        const enough = vertices.length >= (mode === 'polygon' ? 3 : 2);
+        if (enough && (on(vertices[vertices.length - 1], e) || (mode === 'polygon' && on(vertices[0], e)))) return finish();
+        vertices.push([e.lngLat.lng, e.lngLat.lat]);
+        show();
+        if (mode === 'point') finish();
+    };
     const onMove = (e) => { if (vertices.length) show([e.lngLat.lng, e.lngLat.lat]); };
     const onDouble = (e) => { e.preventDefault(); finish(); };
     const cancel = () => {

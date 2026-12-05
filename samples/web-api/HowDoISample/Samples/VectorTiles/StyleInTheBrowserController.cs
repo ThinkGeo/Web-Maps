@@ -5,7 +5,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
 {
     /// <summary>
     /// The server cuts the data into vector tiles and does nothing else; every style - colours by
-    /// value, class breaks, hatch patterns - is a style.json layer the browser applies. A new
+    /// value, class breaks - is a style.json layer the browser applies. A new
     /// style is a change to the page, not to the server, and the same tiles serve every one of
     /// them.
     /// </summary>

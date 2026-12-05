@@ -82,7 +82,7 @@
   {
     "id": "style-in-the-browser",
     "title": "Style It in the Browser",
-    "description": "The same Frisco data drawn plain, coloured by value, sized by class breaks and hatched - each a set of style.json layers the browser applies to the server's vector tiles.",
+    "description": "The same Frisco data drawn plain, coloured by value and sized by class breaks - each a set of style.json layers the browser applies to the server's vector tiles.",
     "source": "VectorTiles/StyleInTheBrowserController",
     "preicon": "fas fa-paint-brush",
     "group": "Your Data as Vector Tiles"

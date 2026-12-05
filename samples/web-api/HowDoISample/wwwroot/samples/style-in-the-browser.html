@@ -15,7 +15,6 @@
             <label><input type="radio" name="choice" value="plain" checked> Points, lines and polygons</label>
             <label><input type="radio" name="choice" value="by-value"> By value: zoning by kind</label>
             <label><input type="radio" name="choice" value="class-breaks"> Class breaks: hotels by rooms</label>
-            <label><input type="radio" name="choice" value="hatch"> Hatch patterns</label>
             <p id="note"></p>
             <p>The server only cuts the data into vector tiles. Every style here is a style.json layer the browser applies to the same tiles, so changing one is a change to this page.</p>
         </aside>
@@ -31,18 +30,7 @@
         const legend = Object.assign(document.createElement('div'), { className: 'legend', hidden: true });
         map.getContainer().appendChild(legend);
 
-        // The hatch patterns, drawn here on a canvas: diagonal lines and a cross-hatch.
-        const pattern = (color, lines) => {
-            const s = 12, canvas = Object.assign(document.createElement('canvas'), { width: s, height: s });
-            const g = canvas.getContext('2d');
-            g.strokeStyle = color; g.lineWidth = 2;
-            for (const [x1, y1, x2, y2] of lines(s)) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
-            return g.getImageData(0, 0, s, s);
-        };
-        map.addImage('diagonal', pattern('#2E7D32', (s) => [[0, s, s, 0], [-s / 2, s / 2, s / 2, -s / 2], [s / 2, s * 1.5, s * 1.5, s / 2]]));
-        map.addImage('cross', pattern('#C0392B', (s) => [[0, s / 2, s, s / 2], [s / 2, 0, s / 2, s]]));
-
-        // The zoning codes by kind, for the value style and the hatch.
+        // The zoning codes by kind, for the value style.
         const kinds = [
             ['Residential', '#F3D98B', ['SF', 'SF-7', 'SF-8.5', 'SF-10', 'SF-16', 'SF-8.5/SF-7', 'R', 'RE', 'TH', 'PH', '2F', 'MF', 'MF-15', 'MF-19']],
             ['Commercial', '#E8857A', ['C-1', 'C-2', 'BC', 'OTC', 'C-1/O-2']],
@@ -50,7 +38,6 @@
             ['Industrial', '#B39DDB', ['I']],
             ['Agricultural', '#A5D6A7', ['AG']],
         ];
-        const commercial = ['in', ['get', 'ZONING'], ['literal', kinds[1][2]]];
 
         // The hotels' rooms, in classes from a lower bound up: the style and the legend read the same list.
         const rooms = [[0, '#FDD49E', 4], [110, '#FC8D59', 6], [150, '#E34A33', 8], [300, '#99000D', 11]];
@@ -91,17 +78,6 @@
                 polygons: [{ ...zoning, paint: { 'fill-color': '#E9E4DA' } }, parks],
                 points: [{ id: 'hotels', type: 'circle', 'source-layer': 'hotels', paint: { 'circle-radius': step(2), 'circle-color': step(1), 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 } }],
                 legend: '<b>Hotel rooms</b>' + rooms.map(([from, color], i) => `<div><span class="swatch" style="background:${color}"></span>${i === rooms.length - 1 ? `${from} and more` : `${from} to ${rooms[i + 1][0] - 1}`}</div>`).join(''),
-            },
-            hatch: {
-                note: 'A "fill-pattern": an image repeated across the polygon. The parks are hatched in green, and a second layer, filtered to the commercial zoning, cross-hatches it in red.',
-                polygons: [
-                    zoning,
-                    { id: 'commercial-hatch', type: 'fill', 'source-layer': 'zoning', filter: commercial, paint: { 'fill-pattern': 'cross' } },
-                    { id: 'parks', type: 'fill', 'source-layer': 'parks', paint: { 'fill-pattern': 'diagonal' } },
-                    { id: 'park-edges', type: 'line', 'source-layer': 'parks', paint: { 'line-color': '#2E7D32', 'line-width': 1.5 } },
-                ],
-                points: [hotels],
-                legend: null,
             },
         };
 

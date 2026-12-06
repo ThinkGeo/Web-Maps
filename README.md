@@ -23,9 +23,9 @@ We have a number of samples for both WebAPI and Blazor that show off ThinkGeo We
 - [WebAssembly Sample - Blazor](samples/blazor/WebAssemblySample): your own file read, queried and printed to PDF entirely in the browser; needs the `wasm-tools` workload
 
 ## More Resources:
-- [ThinkGeo Web Edition Online Docs](https://docs.thinkgeo.com/products/desktop-maps/quickstart/)
+- [ThinkGeo Web Edition Online Docs](https://docs.thinkgeo.com/products/web-maps/quickstart/)
     
-- [ThinkGeo Forum](https://community.thinkgeo.com/c/thinkgeo-ui-for-desktop)
+- [ThinkGeo Forum](https://community.thinkgeo.com/c/thinkgeo-ui-for-web)
         
 - [ThinkGeo Blog](https://www.thinkgeo.com/blog/) 
 

@@ -83,6 +83,10 @@ then open the address it prints.
 - It needs the .NET 10 SDK. The ThinkGeo packages themselves support .NET 8 and later.
 - The project builds against the published NuGet packages, so a clone of this repository is all
   it needs.
+- On Linux, the GDAL formats need `ThinkGeo.Gdal.Dependency.Linux`, which the project adds when
+  it is built on Linux or published for Linux (`dotnet publish -r linux-x64`). Esri File
+  Geodatabase is read on Windows only, so the Databases sample's File Geodatabase choice does not
+  work on Linux.
 - Some samples read online services - ThinkGeo Cloud, PDOK, IGN, mundialis, swisstopo, and the
   PostGIS and SQL Server demo databases at demodb.thinkgeo.com (ports 5432 and 1433) - and need the
   server to reach them.

@@ -16,6 +16,8 @@
     <PackageReference Include="ThinkGeo.Core" Version="15.1.0" />
     <PackageReference Include="ThinkGeo.UI.WebApi" Version="15.1.0" />
     <PackageReference Include="ThinkGeo.Gdal" Version="15.1.0" />
+    <!-- The Linux libraries of GDAL, for a build on Linux or one published for a Linux runtime. -->
+    <PackageReference Include="ThinkGeo.Gdal.Dependency.Linux" Version="15.1.0" Condition="'$(OS)' != 'Windows_NT' or $(RuntimeIdentifier.StartsWith('linux'))" />
     <PackageReference Include="ThinkGeo.FileGeoDatabase" Version="15.1.0" />
     <PackageReference Include="ThinkGeo.NauticalCharts" Version="15.1.0" />
     <PackageReference Include="ThinkGeo.PostgreSql" Version="15.1.0" />

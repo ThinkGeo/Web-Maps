@@ -125,16 +125,7 @@
             if (answer.Shape != null)
             {
                 // Cloud returns latitude and longitude; the map uses Spherical Mercator.
-                var converter = new ProjectionConverter(4326, 3857);
-                converter.Open();
-                try
-                {
-                    zone.InternalFeatures.Add(new Feature(converter.ConvertToExternalProjection(answer.Shape)));
-                }
-                finally
-                {
-                    converter.Close();
-                }
+                zone.InternalFeatures.Add(new Feature(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(answer.Shape)));
             }
             asked.InternalFeatures.Clear();
             asked.InternalFeatures.Add(new Feature(point));

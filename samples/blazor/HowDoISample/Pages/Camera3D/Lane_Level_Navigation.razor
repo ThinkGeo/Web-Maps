@@ -632,9 +632,7 @@
 
         private static Vertex Project(double longitude, double latitude)
         {
-            const double radius = 6378137.0;
-            var lat = Math.Max(-85.05112878, Math.Min(85.05112878, latitude));
-            return new Vertex(radius * longitude * Math.PI / 180.0, radius * Math.Log(Math.Tan(Math.PI / 4.0 + lat * Math.PI / 360.0)));
+            return ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(longitude, latitude);
         }
 
         private static PolygonShape Polygon(List<Vertex> vertices)

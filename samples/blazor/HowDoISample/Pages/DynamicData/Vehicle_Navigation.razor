@@ -209,8 +209,7 @@
     // Latitude, longitude per line, converted to the Spherical Mercator the map is in.
     private static List<Vertex> ReadGpsPoints(string path)
     {
-        var converter = new ProjectionConverter(4326, 3857);
-        converter.Open();
+        var converter = ProjectionConverter.DecimalDegreesToSphericalMercator;
         var points = new List<Vertex>();
         foreach (var line in File.ReadAllLines(path))
         {
@@ -219,7 +218,6 @@
             var longitude = double.Parse(parts[1], CultureInfo.InvariantCulture);
             points.Add(converter.ConvertToExternalProjection(longitude, latitude));
         }
-        converter.Close();
         return points;
     }
 

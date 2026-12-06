@@ -73,8 +73,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             }
 
             // A picture of the whole world reaches past the poles Web Mercator stops at.
-            const double edge = 20037508.34;
-            extent = new RectangleShape(Math.Max(extent.UpperLeftPoint.X, -edge), Math.Min(extent.UpperLeftPoint.Y, edge), Math.Min(extent.LowerRightPoint.X, edge), Math.Max(extent.LowerRightPoint.Y, -edge));
+            var world = MaxExtents.SphericalMercator;
+            extent = new RectangleShape(Math.Max(extent.MinX, world.MinX), Math.Min(extent.MaxY, world.MaxY), Math.Min(extent.MaxX, world.MaxX), Math.Max(extent.MinY, world.MinY));
             var degrees = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(extent);
             var site = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
             return Ok(new

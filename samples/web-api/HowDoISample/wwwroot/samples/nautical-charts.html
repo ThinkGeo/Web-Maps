@@ -7,95 +7,158 @@
     <link rel="stylesheet" href="../lib/maplibre-gl.css">
     <link rel="stylesheet" href="../css/samples.css">
     <style>
-        .pill { display: inline-block; padding: 2px 10px; border-radius: 10px; color: #fff; font-weight: 600; background: #888; }
-        .pill.ok { background: #2E7D32; } .pill.caution { background: #E69100; } .pill.danger { background: #C62828; }
-        .fact { display: flex; justify-content: space-between; gap: 8px; } .fact b { font-family: Consolas, monospace; }
-        #aids, #hazards { margin: 0; padding-left: 18px; color: #444; }
+        .pill { padding: 2px 10px; border-radius: 10px; color: #fff; font-weight: 600; background: #888; }
+        ul { margin: 0; padding-left: 18px; color: #444; }
     </style>
 </head>
 <body>
     <div class="page">
         <div id="map"></div>
-        <aside class="panel narrow" style="width:340px">
-            <div class="row"><label>Draft <input type="number" id="draft" min="1" max="20" step="0.5" value="6.5" style="width:60px"> m</label><button class="btn primary" id="sail">Sail</button><button class="btn" id="draw">Draw a route</button></div>
-            <div class="row"><span>Status</span><span class="pill" id="status-pill">docked</span></div>
+        <aside class="panel narrow">
+            <p>The S-57 chart is drawn on the server with S-52 symbology, its water colored for the ship's draft. At every step the ship asks the server what the chart holds where it is.</p>
+            <div class="row">
+                <label>Draft <input type="number" id="draft" min="0" max="30" step="0.5" value="6.5"> m</label>
+                <button class="btn" id="sail">Stop</button>
+                <button class="btn" id="draw">Draw a route</button>
+            </div>
+            <div class="fact"><span>Status</span><span class="pill" id="pill">-</span></div>
             <div class="fact"><span>Charted depth</span><b id="depth">-</b></div>
             <div class="fact"><span>Under the keel</span><b id="under-keel">-</b></div>
-            <div style="font-weight:600;margin-top:4px">Aids to navigation nearby</div>
+            <h2>Aids to navigation nearby</h2>
             <ul id="aids"><li>-</li></ul>
-            <div style="font-weight:600;margin-top:4px">Hazards within 500 m</div>
-            <ul id="hazards"><li>none</li></ul>
-            <div style="font-weight:600;margin-top:4px">Restricted areas here</div>
-            <div id="restricted" style="color:#444">-</div>
-            <div class="status" id="status"></div>
+            <h2>Hazards within 500 m</h2>
+            <ul id="hazards"><li>-</li></ul>
+            <h2>Restricted areas here</h2>
+            <ul id="restricted"><li>-</li></ul>
+            <div class="status" id="status">The ship sails a loop off Chicago Harbor. Draw a route to give it your own: click the vertices, then the last one again.</div>
         </aside>
     </div>
     <script src="../lib/maplibre-gl.js"></script>
     <script type="module">
         import * as tg from '../js/tg.js';
 
-        const map = tg.createMap({ center: [-9752000, 5137000], zoom: 12, basemap: null });
+        const map = tg.createMap({ center: [-9749138, 5143021], zoom: 13.5 });
         await tg.ready(map);
-        map.addSource('cloud', { type: 'raster', tiles: [`https://cloud.thinkgeo.com/api/v2/maps/raster/light/x1/3857/512/{z}/{x}/{y}.png?apikey=${tg.apiKey}`], tileSize: 512, maxzoom: 19, attribution: '© ThinkGeo' });
-        map.addLayer({ id: 'cloud', type: 'raster', source: 'cloud' });
-        tg.rasterOverlay(map, 'nautical-chart');
+        const draftBox = document.getElementById('draft');
+        const status = document.getElementById('status');
 
-        // The route, and the wake behind the ship coloured by what the chart said there.
-        let route = [[-87.597, 41.893], [-87.575, 41.897], [-87.558, 41.882], [-87.560, 41.864], [-87.586, 41.871], [-87.597, 41.893]];
-        const line = tg.geojsonOverlay(map, 'route', [{ type: 'line', paint: { 'line-color': '#1F3A93', 'line-width': 2, 'line-dasharray': [2, 2] } }]);
-        const wake = tg.geojsonOverlay(map, 'wake', [{ type: 'line', paint: { 'line-color': ['match', ['get', 'status'], 'danger', '#C62828', 'caution', '#E69100', 'ok', '#2E7D32', '#888888'], 'line-width': 4 } }]);
-        const element = document.createElement('div');
-        element.innerHTML = '<svg width="26" height="40" viewBox="0 0 26 40"><path d="M13 1 L24 24 L24 38 L2 38 L2 24 Z" fill="#1F3A93" stroke="#fff" stroke-width="2"/></svg>';
-        const ship = new maplibregl.Marker({ element, rotationAlignment: 'map' }).setLngLat(route[0]).addTo(map);
-        const showRoute = () => { line.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route }, properties: {} }); ship.setLngLat(route[0]); };
-        showRoute();
+        // The chart, drawn by the server for the draft in the box.
+        const chartUrl = () => `${tg.root}samples/nautical-charts/tiles.json?draft=${draftBox.value}`;
+        map.addSource('chart', { type: 'raster', url: chartUrl(), tileSize: 512 });
+        map.addLayer({ id: 'chart', type: 'raster', source: 'chart' });
+        // A new draft colours the water and the wake anew.
+        draftBox.addEventListener('change', () => { map.getSource('chart').setUrl(chartUrl()); clearWake(); });
 
-        // The ship moves a step along the route every tick; at each step the server is asked
-        // what the chart holds there for a ship of this draft, and the answer is shown and left
-        // in the wake. One question at a time: a step whose answer is late is not asked twice.
-        const stepMeters = 60;
-        let timer = null, at = 0, along = 0, asking = false, segments = [];
-        const bearing = (a, b) => Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
-        const metersBetween = (a, b) => { const [ax, ay] = tg.toMeters(a[0], a[1]), [bx, by] = tg.toMeters(b[0], b[1]); return Math.hypot(bx - ax, by - ay) * Math.cos(a[1] * Math.PI / 180); };
+        // The route, the wake colored by what the server said at each step, and the ship.
+        const colors = { ok: '#2E7D32', caution: '#E69100', danger: '#C62828', unknown: '#888888' };
+        const empty = { type: 'FeatureCollection', features: [] };
+        map.addSource('route', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#1F3A93', 'line-opacity': 0.55, 'line-width': 2, 'line-dasharray': [3, 2] } });
+        map.addSource('wake', { type: 'geojson', data: empty });
+        map.addLayer({
+            id: 'wake', type: 'line', source: 'wake', layout: { 'line-cap': 'round' },
+            paint: { 'line-width': 4, 'line-color': ['match', ['get', 'status'], 'ok', colors.ok, 'caution', colors.caution, 'danger', colors.danger, colors.unknown] },
+        });
+        map.addImage('ship', ship());
+        map.addSource('ship', { type: 'geojson', data: empty });
+        map.addLayer({
+            id: 'ship', type: 'symbol', source: 'ship',
+            layout: { 'icon-image': 'ship', 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true },
+        });
+
+        // The ship moves 60 m along the route every quarter second, and at each step asks the
+        // server about the water there. One question at a time: a step whose answer is late is
+        // not asked twice.
+        const stepInMeters = 60;
+        let route = [], leg = 0, along = 0, last = null, asking = false, timer = null, voyage = 0;
+        const wake = [];
+        const clearWake = () => { last = null; wake.length = 0; voyage++; if (map.getSource('wake')) map.getSource('wake').setData(empty); };
+        const metersBetween = (a, b) => {
+            const [ax, ay] = tg.toMeters(...a), [bx, by] = tg.toMeters(...b);
+            return Math.hypot(bx - ax, by - ay) * Math.cos(a[1] * Math.PI / 180);
+        };
+        const setRoute = (vertices) => {
+            route = vertices; leg = 0; along = 0;
+            map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route }, properties: {} });
+            clearWake();
+        };
         const tick = async () => {
             if (asking) return;
-            const from = route[at], to = route[(at + 1) % route.length], length = metersBetween(from, to);
-            along += stepMeters;
-            if (along >= length) { along = 0; at = (at + 1) % route.length; return; }
-            const t = along / length, here = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-            ship.setLngLat(here).setRotation(bearing(from, to));
+            const from = route[leg], to = route[(leg + 1) % route.length];
+            const length = metersBetween(from, to);
+            along += stepInMeters;
+            if (along >= length) { along = 0; leg = (leg + 1) % route.length; return; }
+
+            const t = along / length;
+            const here = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+            const heading = Math.atan2((to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180), to[1] - from[1]) * 180 / Math.PI;
+            map.getSource('ship').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: here }, properties: { heading } });
+
             asking = true;
+            const mine = voyage;
             try {
-                const r = await tg.get(`samples/nautical/helm?lng=${here[0]}&lat=${here[1]}&draft=${document.getElementById('draft').value}`);
-                tell(r);
-                segments.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [segments.length ? segments[segments.length - 1].geometry.coordinates[1] : here, here] }, properties: { status: r.status } });
-                if (segments.length > 400) segments.shift();
-                wake.setData({ type: 'FeatureCollection', features: segments });
-            } catch (e) {
-                tg.say(document.getElementById('status'), e.message, false);
+                const r = await tg.get(`samples/nautical-charts/here?lng=${here[0]}&lat=${here[1]}&draft=${draftBox.value}`);
+                // An answer for a route or a draft since replaced leaves no wake.
+                if (mine !== voyage) return;
+                show(r);
+                wake.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [last || here, here] }, properties: { status: r.status } });
+                if (wake.length > 400) wake.shift();
+                map.getSource('wake').setData({ type: 'FeatureCollection', features: wake });
+                last = here;
+            } catch (error) {
+                tg.say(status, error.message, false);
+            } finally {
+                asking = false;
             }
-            asking = false;
         };
-        const tell = (r) => {
-            const pill = document.getElementById('status-pill');
-            pill.className = 'pill ' + r.status; pill.textContent = r.status === 'ok' ? 'clear water' : r.status === 'caution' ? 'caution' : r.status === 'danger' ? 'grounding risk' : 'no depth charted';
+
+        // What the server said, in the panel.
+        const words = { ok: 'clear water', caution: 'caution', danger: 'grounding', unknown: 'no depth charted' };
+        const list = (id, items, none) => document.getElementById(id).innerHTML = (items.length ? items : [none]).map(item => `<li>${item}</li>`).join('');
+        const show = (r) => {
+            const pill = document.getElementById('pill');
+            pill.textContent = words[r.status];
+            pill.style.background = colors[r.status];
             document.getElementById('depth').textContent = r.depth ? `${r.depth.min} - ${r.depth.max} m` : '-';
             document.getElementById('under-keel').textContent = r.underKeel == null ? '-' : `${r.underKeel >= 0 ? '+' : ''}${r.underKeel} m`;
-            document.getElementById('aids').innerHTML = r.aids.length ? r.aids.map(a => `<li>${a.name} - ${a.distance} m</li>`).join('') : '<li>none within 800 m</li>';
-            document.getElementById('hazards').innerHTML = r.hazards.length ? r.hazards.map(h => `<li>${h.name} - ${h.distance} m</li>`).join('') : '<li>none</li>';
-            document.getElementById('restricted').innerHTML = r.restricted.map(z => `<div><b>${z.name}</b>${z.details ? ' - ' + z.details : ''}</div>`).join('');
+            list('aids', r.aids.map(aid => `${aid.name} - ${aid.distance} m`), 'none within 800 m');
+            list('hazards', r.hazards.map(hazard => `${hazard.name} - ${hazard.distance} m`), 'none');
+            list('restricted', r.restricted, '-');
         };
-        // She is under way as soon as the page opens; the button is there to bring her to.
+
+        // Sail and stop; draw a route of your own, which the ship then sails in a loop.
         const sail = document.getElementById('sail');
+        let cancelDraw = null;
         const stop = () => { clearInterval(timer); timer = null; sail.textContent = 'Sail'; };
-        const start = () => { if (!timer) { timer = setInterval(tick, 250); sail.textContent = 'Stop'; } };
-        sail.addEventListener('click', () => timer ? stop() : start());
-        start();
-        // A route of your own: click the vertices, double-click to finish; the ship sails it in a loop.
+        const start = () => { stop(); timer = setInterval(tick, 250); sail.textContent = 'Stop'; };
+        sail.addEventListener('click', () => {
+            if (cancelDraw) { cancelDraw(); cancelDraw = null; }
+            timer ? stop() : start();
+        });
         document.getElementById('draw').addEventListener('click', () => {
             stop();
-            tg.draw(map, 'line', (feature) => { route = feature.geometry.coordinates.concat([feature.geometry.coordinates[0]]); at = 0; along = 0; segments = []; wake.setData(null); showRoute(); start(); });
+            if (cancelDraw) cancelDraw();
+            tg.say(status, 'Click the vertices, then click the last one again to finish.');
+            cancelDraw = tg.draw(map, 'line', (line) => {
+                cancelDraw = null;
+                setRoute(line.geometry.coordinates.concat([line.geometry.coordinates[0]]));
+                tg.say(status, 'Sailing your route in a loop.');
+                start();
+            });
         });
+
+        setRoute([[-87.597, 41.893], [-87.575, 41.897], [-87.558, 41.882], [-87.560, 41.864], [-87.586, 41.871], [-87.597, 41.893]]);
+        start();
+
+        // A ship seen from above, its bow to the north: a navy triangle with a white edge.
+        function ship() {
+            const size = 26, canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const g = canvas.getContext('2d');
+            g.beginPath(); g.moveTo(size / 2, 2); g.lineTo(size - 5, size - 3); g.lineTo(5, size - 3); g.closePath();
+            g.fillStyle = '#1F3A93'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fill(); g.stroke();
+            return g.getImageData(0, 0, size, size);
+        }
     </script>
 </body>
 </html>

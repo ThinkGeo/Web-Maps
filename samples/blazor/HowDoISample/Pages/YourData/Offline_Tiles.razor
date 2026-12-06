@@ -22,10 +22,10 @@
             <MapToolsSetting>
                 <MapTools>
                     <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
-                                    CenterButtonCenter="@InitialCenter" CenterButtonZoom="12" CenterButtonBearing="0" CenterButtonPitch="0" />
+                                    CenterButtonCenter="@homeCenter" CenterButtonZoom="@homeZoom" CenterButtonBearing="0" CenterButtonPitch="0" />
                     <CompassMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="10" />
                     <HomeMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="60"
-                                 Center="@InitialCenter" Zoom="12" Bearing="0" Pitch="0" />
+                                 Center="@homeCenter" Scale="@homeScale" Bearing="0" Pitch="0" />
                 </MapTools>
             </MapToolsSetting>
         </MapView>
@@ -76,6 +76,13 @@
     private MapStyle style;
     private RasterTileSource rasterSource;
     private RectangleShape bounds;
+
+    // The view the archive on show opens at. Both home buttons go back to it, so they follow
+    // the archive as it changes.
+    private PointShape homeCenter = InitialCenter;
+    private double? homeScale;
+    private int homeZoom = 12;
+
     private int version;
     private string archive = Archives[0];
     private bool ownStyle = true;
@@ -102,7 +109,18 @@
     private async Task MapReadyAsync()
     {
         if (!disposed && bounds != null)
-            await map.ZoomToExtentAsync(bounds);
+            await ShowArchiveAsync();
+    }
+
+    private async Task ShowArchiveAsync()
+    {
+        // The home button goes back to the scale the archive fits at; the zoom bar's centre
+        // button takes a zoom level, the deepest the archive still fits in. A MapView zoom
+        // level counts from 1: zoom 1 is ZoomScales[0].
+        homeCenter = bounds.GetCenterPoint();
+        homeScale = MapUtil.GetScale(GeographyUnit.Meter, bounds, map.ActualWidth, map.ActualHeight);
+        homeZoom = MapUtil.GetFloorZoomLevelIndex(homeScale.Value, map.ZoomScales) + 1;
+        await map.ZoomToExtentAsync(bounds);
     }
 
     private static bool IsVector(string name) => name.StartsWith("Vector", StringComparison.Ordinal);
@@ -126,7 +144,7 @@
             ownStyle = useStyle;
             ok = true;
             await InvokeAsync(StateHasChanged);
-            if (bounds != null) await map.ZoomToExtentAsync(bounds);
+            if (bounds != null) await ShowArchiveAsync();
         }
         catch (Exception exception)
         {

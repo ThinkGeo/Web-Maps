@@ -1,0 +1,60 @@
+@inject MenuService menuService
+@inject NavigationManager navigationManager
+@implements IDisposable
+
+<ul id="menu-bar" class="nav nav-sidebar">
+    @if (menus != null)
+    {
+        @foreach (var menu in menus)
+        {
+            <li class="@(GetCss(menu.Id))">
+                <NavLink @key="menu" href="@menu.Href" @onclick="@(e => HandleOnMenuClick(menu))" Match="NavLinkMatch.All">@menu.Title</NavLink>
+            </li>
+        }
+
+    }
+</ul>
+
+@code {
+    private List<MenuModel> menus;
+    private MenuModel currentMenu;
+
+    [Parameter]
+    public EventCallback<MenuModel> OnMenuClick { get; set; }
+
+    async Task HandleOnMenuClick(MenuModel menu)
+    {
+        if (OnMenuClick.HasDelegate)
+        {
+            await OnMenuClick.InvokeAsync(menu);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        menus = menuService.GetMenus();
+        navigationManager.LocationChanged += LocationChanged;
+        SelectCurrentMenu();
+    }
+
+    private void SelectCurrentMenu()
+    {
+        var currentPath = navigationManager.ToBaseRelativePath(navigationManager.Uri).Split('?', '#')[0].Trim('/');
+        currentMenu = menus.FirstOrDefault(p => currentPath == p.Href.Trim('/'))
+            ?? (string.IsNullOrEmpty(currentPath) ? menus.FirstOrDefault() : null);
+
+    }
+
+    private void LocationChanged(object sender, LocationChangedEventArgs args)
+    {
+        SelectCurrentMenu();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => navigationManager.LocationChanged -= LocationChanged;
+
+    string GetCss(string menuId)
+    {
+        return currentMenu?.Id == menuId ? "active" : string.Empty;
+    }
+}

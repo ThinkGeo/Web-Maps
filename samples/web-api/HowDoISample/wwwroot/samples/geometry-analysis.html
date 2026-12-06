@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Geometry Analysis</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Operate on the city limits</h2>
+            <label><input type="radio" name="operation" value="buffer" checked> Buffer</label>
+            <label><input type="radio" name="operation" value="simplify"> Simplify</label>
+            <label><input type="radio" name="operation" value="union"> Union of both pieces</label>
+            <label><input type="radio" name="operation" value="intersection"> Intersection with the blue area</label>
+            <label id="amount-box">By <input type="number" id="amount" min="10" max="3000" step="50" value="500"> m</label>
+            <div class="status" id="operation-result"></div>
+            <p>The server runs every operation in the data's own state plane feet, where a meter is a meter on the ground.</p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10782000, 3911500], zoom: 12 });
+        await tg.ready(map);
+        const empty = { type: 'FeatureCollection', features: [] };
+        for (const id of ['region', 'input', 'result']) map.addSource(id, { type: 'geojson', data: empty });
+        map.addLayer({ id: 'region', type: 'fill', source: 'region', paint: { 'fill-color': 'rgba(0,0,255,0.12)', 'fill-outline-color': '#0000FF' } });
+        map.addLayer({ id: 'input', type: 'fill', source: 'input', paint: { 'fill-color': 'rgba(255,170,60,0.45)' } });
+        map.addLayer({ id: 'result', type: 'fill', source: 'result', paint: { 'fill-color': 'rgba(0,128,0,0.3)' } });
+        map.addLayer({ id: 'result-line', type: 'line', source: 'result', paint: { 'line-color': '#006400', 'line-width': 2.5 } });
+        const show = (id) => document.getElementById(id);
+        const feature = (geometry) => geometry ? { type: 'Feature', geometry, properties: {} } : empty;
+        let asked = 0, framed = false;
+
+        // The map opens on the first result - the buffered city limits - in the middle of it,
+        // and stays where it is after that, so the operations can be compared.
+        const frame = (geometry) => {
+            const points = JSON.stringify(geometry.coordinates).match(/-?\d+(\.\d+)?(e-?\d+)?/g).map(Number);
+            const lngs = points.filter((_, i) => i % 2 === 0), lats = points.filter((_, i) => i % 2 === 1);
+            map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 40, duration: 0 });
+        };
+
+        // Orange is the input, green what the operation made of it, blue the area it pairs with.
+        const operate = async () => {
+            const mine = ++asked;
+            const name = document.querySelector('input[name=operation]:checked').value;
+            show('amount-box').style.display = name === 'buffer' || name === 'simplify' ? '' : 'none';
+            const r = await tg.get(`samples/geometry-analysis/operation?name=${name}&amount=${show('amount').value}`);
+            if (mine !== asked) return;
+            map.getSource('input').setData(r.input);
+            map.getSource('region').setData(feature(r.region));
+            map.getSource('result').setData(feature(r.result));
+            if (!framed && r.result) { framed = true; frame(r.result); }
+            tg.say(show('operation-result'), `The input is ${r.inputArea} km²; the result is ${r.area} km².`);
+        };
+
+        for (const radio of document.querySelectorAll('input[name=operation]')) radio.addEventListener('change', operate);
+        show('amount').addEventListener('change', operate);
+        operate();
+    </script>
+</body>
+</html>

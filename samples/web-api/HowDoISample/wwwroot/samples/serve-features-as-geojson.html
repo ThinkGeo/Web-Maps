@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Serve Features as GeoJSON</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Zoning parcels in view</h2>
+            <label>Zoning <select id="zoning">
+                <option value="all">All</option>
+                <option value="residential">Residential</option>
+                <option value="commercial">Commercial</option>
+                <option value="office">Office</option>
+                <option value="industrial">Industrial</option>
+                <option value="agricultural">Agricultural</option>
+            </select></label>
+            <label>Page size <select id="limit"><option>100</option><option selected>500</option><option>1000</option></select></label>
+            <div class="row"><button class="btn" id="previous">Previous page</button><button class="btn" id="next">Next page</button></div>
+            <div class="status" id="status"></div>
+            <p>Each time the map settles, the page asks the server for the parcels in its extent. The server queries the shapefile by that box, keeps the zoning picked, sorts and pages the answer, and simplifies every outline to one pixel at the map's zoom before it sends it.</p>
+            <p style="word-break:break-all"><a id="request" target="_blank"></a></p>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10779500, 3914000], zoom: 15 });
+        await tg.ready(map);
+        map.addSource('parcels', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'parcels', type: 'fill', source: 'parcels', paint: { 'fill-color': 'rgba(147,112,219,0.35)' } });
+        map.addLayer({ id: 'outlines', type: 'line', source: 'parcels', paint: { 'line-color': '#6A4FA3', 'line-width': 1 } });
+        const status = document.getElementById('status');
+        let offset = 0, total = 0, asked = 0;
+
+        // The map's extent and zoom go to the server; what comes back is GeoJSON, ready for the source.
+        const pageSize = () => +document.getElementById('limit').value;
+        const load = async () => {
+            const mine = ++asked;
+            const limit = pageSize();
+            const path = `samples/serve-features-as-geojson/features?bbox=${tg.bboxOf(map)}&zoom=${map.getZoom().toFixed(2)}&zoning=${document.getElementById('zoning').value}&limit=${limit}&offset=${offset}`;
+            const r = await tg.get(path);
+            if (mine !== asked) return;
+            map.getSource('parcels').setData(r);
+            total = r.total;
+            tg.say(status, r.total === 0 ? 'No parcels here.'
+                : `Parcels ${r.offset + 1} to ${Math.min(r.offset + r.limit, r.total)} of ${r.total}, ${r.returned} drawn - the rest are smaller than a pixel. ${r.verticesSent.toLocaleString()} of ${r.verticesRead.toLocaleString()} vertices sent, simplified to ${r.tolerance} m.`);
+            document.getElementById('previous').disabled = r.offset === 0;
+            document.getElementById('next').disabled = r.offset + r.limit >= r.total;
+            const link = document.getElementById('request');
+            link.href = link.textContent = tg.root + path;
+        };
+        const fromStart = () => { offset = 0; load(); };
+        map.on('moveend', fromStart);
+        document.getElementById('zoning').addEventListener('change', fromStart);
+        document.getElementById('limit').addEventListener('change', fromStart);
+        document.getElementById('previous').addEventListener('click', () => { offset = Math.max(0, offset - pageSize()); load(); });
+        document.getElementById('next').addEventListener('click', () => { offset += pageSize(); load(); });
+        load();
+    </script>
+</body>
+</html>

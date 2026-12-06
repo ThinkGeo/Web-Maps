@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tile Hooks</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow">
+            <h2>Hooks</h2>
+            <label><input type="radio" name="show" value="" checked> Drawing and Drawn</label>
+            <p>Drawn stamps each tile with its border and z/x/y. Drawing cancels tiles away from the data: zoom out and they come back empty, with no stamp.</p>
+            <h2>A layer that fails, under each DrawingExceptionMode</h2>
+            <label><input type="radio" name="show" value="DrawException"> DrawException</label>
+            <label><input type="radio" name="show" value="IgnoreException"> IgnoreException</label>
+            <label><input type="radio" name="show" value="ThrowException"> ThrowException</label>
+            <label><input type="radio" name="show" value="DrawAndThrowException"> DrawAndThrowException</label>
+            <p>DrawException sends the tile marked with the overlay's error picture, a pink wash and a red cross. IgnoreException sends what drew before the failure. The other two throw to the action, which answers 500, and the map has no tile there.</p>
+            <div class="status" id="status"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const map = tg.createMap({ center: [-10779000, 3913500], zoom: 14 });
+        await tg.ready(map);
+
+        // The HTTP status of each tile since the choice was made.
+        const status = document.getElementById('status');
+        let answers = {};
+        const report = () => tg.say(status, Object.entries(answers).map(([code, n]) => `${n} tiles answered ${code}`).join(', '), !answers[500]);
+        new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                if (!entry.name.includes('/samples/tile-hooks/') || entry.name.includes('tiles.json')) continue;
+                answers[entry.responseStatus] = (answers[entry.responseStatus] || 0) + 1;
+                report();
+            }
+        }).observe({ type: 'resource' });
+        // A tile that fails is reported above; the map need not log it as well.
+        map.on('error', () => {});
+
+        const show = (mode) => {
+            if (map.getLayer('tiles')) { map.removeLayer('tiles'); map.removeSource('tiles'); }
+            answers = {}; tg.say(status, '');
+            map.addSource('tiles', { type: 'raster', url: `${tg.root}samples/tile-hooks/tiles.json${mode ? '?mode=' + mode : ''}`, tileSize: 512 });
+            map.addLayer({ id: 'tiles', type: 'raster', source: 'tiles' });
+        };
+        for (const input of document.querySelectorAll('input[name=show]')) input.addEventListener('change', () => show(input.value));
+        show('');
+    </script>
+</body>
+</html>

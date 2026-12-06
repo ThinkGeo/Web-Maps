@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ThinkGeo Cloud Through Your Server</title>
+    <link rel="stylesheet" href="../lib/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/samples.css">
+</head>
+<body>
+    <div class="page">
+        <div id="map"></div>
+        <aside class="panel narrow" style="width:340px">
+            <p>The page asks this server; the server asks ThinkGeo Cloud with its own client id and secret.</p>
+            <div class="row">
+                <label><input type="radio" name="mode" value="geocode" checked> Geocode</label>
+                <label><input type="radio" name="mode" value="route"> Route</label>
+                <label><input type="radio" name="mode" value="service-area"> Service area</label>
+                <label><input type="radio" name="mode" value="elevation"> Elevation</label>
+            </div>
+            <div class="row" id="search-box"><input type="text" id="text" value="Frisco Square" style="flex:1"><button class="btn primary" id="search">Search</button></div>
+            <p id="hint"></p>
+            <div class="row" id="reset-box"><button class="btn" id="reset">Start over</button></div>
+            <div class="status" id="status"></div>
+            <div class="list" id="list"></div>
+        </aside>
+    </div>
+    <script src="../lib/maplibre-gl.js"></script>
+    <script type="module">
+        import * as tg from '../js/tg.js';
+
+        const hints = {
+            geocode: 'Type an address or a place name.',
+            route: 'Click the map to add a stop, up to 10.',
+            'service-area': 'Click the map to start from another point. The areas are 15, 30, 45 and 60 minutes of driving.',
+            elevation: 'Click the map to add a point to the line; the heights are sampled every 50 m along it.',
+        };
+        // The points each mode starts from, given in the map's meters as the other samples do.
+        const start = {
+            route: [[-10776986.85, 3908680.24], [-10776836.12, 3912348.04], [-10778917.01, 3909965.17], [-10779631.80, 3915721.82], [-10774900.61, 3912552.36]],
+            'service-area': [[-10776836.14, 3912350.71]],
+            elevation: [[-10776298, 3912306], [-10776496, 3912399], [-10776675, 3912478], [-10776890, 3912516], [-10777189, 3912509], [-10777329, 3912442], [-10777536, 3912318]],
+        };
+
+        const map = tg.createMap({ center: [-10778000, 3912200], zoom: 12 });
+        await tg.ready(map);
+        const empty = { type: 'FeatureCollection', features: [] };
+        // What the server answered, and the points the page asked about.
+        map.addSource('answer', { type: 'geojson', data: empty });
+        map.addSource('asked', { type: 'geojson', data: empty });
+        map.addLayer({ id: 'areas', type: 'fill', source: 'answer', filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]], layout: { 'fill-sort-key': ['-', 100, ['get', 'minutes']] },
+            paint: { 'fill-color': ['match', ['get', 'minutes'], 15, '#2EA043', 30, '#F0C828', 45, '#F08C1E', '#D23228'], 'fill-opacity': 0.4, 'fill-outline-color': '#555' } });
+        map.addLayer({ id: 'lines', type: 'line', source: 'answer', filter: ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]], paint: { 'line-color': '#6A3DB8', 'line-width': 4 } });
+        map.addLayer({ id: 'samples', type: 'circle', source: 'answer', filter: ['==', ['geometry-type'], 'Point'],
+            paint: { 'circle-radius': 5, 'circle-color': ['interpolate', ['linear'], ['get', 'rank'], 0, '#2C7BB6', 0.5, '#FFFFBF', 1, '#D7191C'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } });
+        map.addLayer({ id: 'asked', type: 'circle', source: 'asked', paint: { 'circle-radius': 6, 'circle-color': '#1F3A93', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+
+        const status = document.getElementById('status'), list = document.getElementById('list');
+        const mode = () => document.querySelector('input[name=mode]:checked').value;
+        const point = (at, properties = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties });
+        const pairs = (points) => points.map(p => p.map(v => v.toFixed(5)).join(',')).join(';');
+        let points = [];
+
+        const show = (answer, asked) => {
+            map.getSource('answer').setData(answer || empty);
+            map.getSource('asked').setData({ type: 'FeatureCollection', features: asked.map(at => point(at)) });
+        };
+        const row = (text, small) => { const div = document.createElement('div'); div.innerHTML = `<div></div><small></small>`; div.firstChild.textContent = text; div.lastChild.textContent = small || ''; list.appendChild(div); return div; };
+
+        // Only the latest question's answer is shown; an older one arriving late is dropped.
+        let asked = 0;
+        const ask = async () => {
+            const mine = ++asked;
+            const m = mode();
+            list.innerHTML = '';
+            if ((m === 'route' || m === 'elevation') && points.length < 2) { show(null, points); tg.say(status, 'Click the map for another point.'); return; }
+            tg.say(status, 'Asking ThinkGeo Cloud through the server...');
+            try {
+                if (m === 'geocode') {
+                    const text = encodeURIComponent(document.getElementById('text').value);
+                    const r = await tg.get(`samples/cloud-services/geocode?text=${text}&max=10`);
+                    if (mine !== asked) return;
+                    show(null, r.locations.map(l => l.point));
+                    for (const l of r.locations) row(l.name, l.type).addEventListener('click', () => l.bounds ? tg.fit(map, l.bounds, 40) : map.easeTo({ center: l.point, zoom: 16 }));
+                    if (r.locations.length) list.firstChild.click();
+                    tg.say(status, r.locations.length ? `${r.locations.length} matches - click one.` : 'Nothing matched.');
+                } else if (m === 'route') {
+                    const r = await tg.get(`samples/cloud-services/route?stops=${pairs(points)}`);
+                    if (mine !== asked) return;
+                    show(r.route, points);
+                    for (const s of r.segments) row(s.instruction, `${(s.meters / 1000).toFixed(2)} km`);
+                    tg.say(status, `${points.length} stops, ${(r.meters / 1000).toFixed(1)} km, ${Math.round(r.seconds / 60)} minutes.`);
+                    tg.fit(map, r.bounds, 40);
+                } else if (m === 'service-area') {
+                    const [lng, lat] = points[0];
+                    const r = await tg.get(`samples/cloud-services/service-area?lng=${lng}&lat=${lat}`);
+                    if (mine !== asked) return;
+                    show(r.areas, points);
+                    tg.say(status, `${r.areas.features.length} service areas.`);
+                    tg.fit(map, r.bounds, 20);
+                } else {
+                    const r = await tg.get(`samples/cloud-services/elevation?line=${pairs(points)}&interval=50`);
+                    if (mine !== asked) return;
+                    const span = Math.max(1, r.highest - r.lowest);
+                    const line = { type: 'Feature', geometry: { type: 'LineString', coordinates: points }, properties: {} };
+                    show({ type: 'FeatureCollection', features: [line, ...r.samples.map(s => point(s.at, { rank: (s.feet - r.lowest) / span }))] }, []);
+                    tg.say(status, `${r.samples.length} samples: lowest ${r.lowest.toFixed(0)} ft, highest ${r.highest.toFixed(0)} ft, average ${r.average.toFixed(0)} ft.`);
+                }
+            } catch (e) {
+                tg.say(status, e.message, false);
+            }
+        };
+
+        const pick = () => {
+            const m = mode();
+            document.getElementById('search-box').style.display = m === 'geocode' ? '' : 'none';
+            document.getElementById('reset-box').style.display = m === 'route' || m === 'elevation' ? '' : 'none';
+            document.getElementById('hint').textContent = hints[m];
+            points = (start[m] || []).map(p => tg.toLngLat(p[0], p[1]));
+            if (m === 'elevation') map.easeTo({ center: tg.toLngLat(-10776981, 3912345), zoom: 14 });
+            ask();
+        };
+        map.on('click', (e) => {
+            const m = mode(), at = [e.lngLat.lng, e.lngLat.lat];
+            if (m === 'service-area') points = [at];
+            else if (m === 'route' && points.length < 10) points.push(at);
+            else if (m === 'elevation') points.push(at);
+            else return;
+            ask();
+        });
+        document.getElementById('reset').addEventListener('click', () => { points = []; show(null, []); list.innerHTML = ''; tg.say(status, ''); });
+        document.getElementById('search').addEventListener('click', ask);
+        document.getElementById('text').addEventListener('keyup', (e) => { if (e.key === 'Enter') ask(); });
+        for (const radio of document.querySelectorAll('input[name=mode]')) radio.addEventListener('change', pick);
+        pick();
+    </script>
+</body>
+</html>

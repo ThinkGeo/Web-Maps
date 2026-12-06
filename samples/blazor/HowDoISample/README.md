@@ -5,6 +5,8 @@ a Razor page, with its source a click away. The map is the `MapView` component: 
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.1.0**.
 
+To see the samples running without building them, open the [online gallery](https://samples.thinkgeo.com/blazor/).
+
 | 3D Terrain | Lane-Level Navigation | The Globe | Vehicle Navigation |
 |---|---|---|---|
 | <img src="Screenshots/3D-Terrain.webp" width="240" alt="3D Terrain"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="Vehicle Navigation"> |

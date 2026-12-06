@@ -6,6 +6,8 @@ analysis as JSON, reproject, export and print. The browser only shows the result
 page (Leaflet and OpenLayers where a sample says so). Built with `ThinkGeo.UI.WebApi` and
 `ThinkGeo.Core` **15.1.0**.
 
+To see the samples running without building them, open the [online gallery](https://samples.thinkgeo.com/webapi/).
+
 | Getting Started | Vehicle Navigation | Nautical Charts | Isolines |
 |---|---|---|---|
 | <img src="Screenshots/Getting-Started.webp" width="240" alt="Getting Started"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="Vehicle Navigation"> | <img src="Screenshots/Nautical-Charts.webp" width="240" alt="Nautical Charts"> | <img src="Screenshots/Isolines.webp" width="240" alt="Isolines"> |

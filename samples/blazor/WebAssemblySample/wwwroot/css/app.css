@@ -1,0 +1,41 @@
+/* Standalone WebAssembly additions to the shared server-gallery styles. */
+#app { height: 100%; }
+
+.loading { padding: 16px; color: #eee; background: #3d3d3e; }
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 16px;
+    background: lightyellow;
+    z-index: 10000;
+}
+
+@media (max-width: 767px) {
+    .navbar-text { min-width: 0; flex: 1; }
+    .navbar-text h4 { white-space: normal; }
+}
+
+/* The sample: the map, and its panel down the right. */
+.sample { display: flex; height: 100%; }
+.sample-map { flex: 1; min-width: 0; position: relative; }
+.sample-panel { flex: 0 0 280px; box-sizing: border-box; margin-left: 10px; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: auto; background: dimgray; color: whitesmoke; font: 13px system-ui; }
+.sample-panel h3 { margin: 6px 0 0; font-size: 16px; font-weight: 600; }
+.sample-panel h3 ~ h3 { border-top: 1px solid #aaa; padding-top: 10px; }
+.sample-panel p { margin: 0; line-height: 1.4; }
+.sample-panel input:not([type=file]), .sample-panel select { box-sizing: border-box; width: 100%; font: 13px system-ui; padding: 3px 6px; }
+.sample-panel button { width: 100%; border: 2px solid #8a8a8a; background: #f6f6f4; color: #222; padding: 4px 6px; cursor: pointer; font: 13px system-ui; }
+/* The file picker as a button of its own: the browser's file input stays inside it, out of sight. */
+.sample-panel .open-file { position: relative; display: block; padding: 8px; border-radius: 3px; background: #2f7bd8; color: #fff; font-weight: 600; text-align: center; cursor: pointer; }
+.sample-panel .open-file:hover { background: #2569bb; }
+.sample-panel .open-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.sample-panel .answer { padding: 4px 6px; background: rgba(255, 255, 255, .12); border-radius: 3px; overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+    .sample { flex-direction: column; }
+    .sample-map { min-height: 50vh; }
+    .sample-panel { flex: none; margin: 10px 0 0; }
+}

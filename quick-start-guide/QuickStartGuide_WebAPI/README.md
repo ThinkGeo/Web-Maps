@@ -1,28 +1,39 @@
-# Web API Quick Start
+# Quick Start: a ThinkGeo map from an ASP.NET Core Web API
 
-This sample follows the [Web Maps Quick Start](https://docs-v15.thinkgeo.com/products/web-maps/quickstart/): MapLibre draws the ThinkGeo Cloud Light vector basemap and WorldCapitals as white circles with black outlines.
+`WebApiSample` is the finished project of the WebAPI quick start: an ASP.NET Core service cuts the
+world's capitals into vector tiles, and MapLibre GL JS draws them in the browser over the ThinkGeo
+Cloud Light basemap.
 
-## Run locally
+<img src="assets/quick_start_zoom.webp" width="560" alt="The finished quick start: the world's capitals over the base map, zooming in to Europe and back out">
 
-Install the .NET 10 SDK. From this directory:
+## Run it
 
-```sh
-dotnet run --project WebApiSample/WebApiSample.csproj
+- .NET 10 SDK.
+- Open `WebApiSample.sln` in Visual Studio and press F5, or run
+  `dotnet run --project WebApiSample/WebApiSample.csproj` and open the address it prints.
+- The code is in two files: `Program.cs` serves the tiles, and `wwwroot/index.html` is the page
+  that draws them. The tiles are standard Mapbox vector tiles, so any map library that reads
+  them can use the service instead of MapLibre.
+- The sample carries a ThinkGeo Cloud key for evaluation. To use your own, sign up at
+  https://cloud.thinkgeo.com and replace the key in `wwwroot/index.html`.
+
+## Run it in Docker
+
+From this folder:
+
 ```
-
-Open the localhost URL printed in the terminal. The page is served from `WebApiSample/wwwroot/index.html`; no separate frontend server or CORS configuration is needed. The included ThinkGeo Cloud key is for testing only. Replace it with your own for production; it is separate from a ThinkGeo runtime license.
-
-## Data and tiles
-
-The five WorldCapitals files are directly inside `WebApiSample/Data`, and are copied to build and publish output. `Program.cs` reprojects the shapefile from EPSG:4326 to EPSG:3857 and keeps one `VectorTileOverlay` for tile requests. `/tiles/capitals/{z}/{x}/{y}` returns gzipped Mapbox vector tiles, or HTTP 204 for an empty tile. MapLibre styles the `WorldCapitals` source layer in the browser.
-
-## Docker
-
-Run from this directory:
-
-```sh
 docker build -f WebApiSample/Dockerfile -t thinkgeo-webapi-quickstart .
 docker run --rm -p 8080:8080 thinkgeo-webapi-quickstart
 ```
 
-Open http://localhost:8080. The image runs as the non-root `app` user. ThinkGeo license checks happen during the image build; see the documentation's license guide for container build licensing.
+then open http://localhost:8080. ThinkGeo checks its license when the image is built; see
+[Build Servers, CI and Containers](https://docs.thinkgeo.com/products/misc/license-guide-v15/#build-servers-ci-and-containers)
+for passing your key to the build, and the
+[Deployment Guide](https://docs.thinkgeo.com/products/web-maps/deployment-guide/#docker) for
+running on Linux.
+
+## Build it step by step
+
+The guide that builds this project from an empty Web API project is at
+https://docs.thinkgeo.com/products/web-maps/quickstart/ (the WebAPI tab).
+The [How Do I samples](../../samples/web-api) show what else the service can do.

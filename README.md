@@ -11,8 +11,8 @@ If you're new to ThinkGeo's Web Maps, start with our Quick-Start Guides to set u
 ## Quick Start Guide
 The Quick Start Guide introduces ThinkGeo Web Maps by guiding you through setting up a visually appealing map using WebAPI or Blazor.
 
-- [Display a map in a WebAPI project using Leaflet or OpenLayer(.NET 10)](https://gitlab.com/thinkgeo/public/thinkgeo-web-maps/-/tree/develop/quick-start-guide/QuickStartGuide_WebAPI?ref_type=heads)
-- [Display a map in a Blazor project using Blazor(.NET 10)](https://gitlab.com/thinkgeo/public/thinkgeo-web-maps/-/tree/develop/quick-start-guide/QuickStartGuide_Blazor?ref_type=heads)
+- [Display a map in a WebAPI project with MapLibre (.NET 10)](quick-start-guide/QuickStartGuide_WebAPI)
+- [Display a map in a Blazor project (.NET 10)](quick-start-guide/QuickStartGuide_Blazor)
 
 ## Samples
 
@@ -23,13 +23,8 @@ We have a number of samples for both WebAPI and Blazor that show off ThinkGeo We
 - [WebAssembly Sample - Blazor](samples/blazor/WebAssemblySample): your own file read, queried and printed to PDF entirely in the browser; needs the `wasm-tools` workload
 
 ## More Resources:
-- [ThinkGeo Web Edition Online Docs](https://docs.thinkgeo.com/products/desktop-maps/quickstart/)
+- [ThinkGeo Web Edition Online Docs](https://docs.thinkgeo.com/products/web-maps/quickstart/)
     
-- [ThinkGeo Forum](https://community.thinkgeo.com/c/thinkgeo-ui-for-desktop)
+- [ThinkGeo Forum](https://community.thinkgeo.com/c/thinkgeo-ui-for-web)
         
 - [ThinkGeo Blog](https://www.thinkgeo.com/blog/) 
-
-- ThinkGeo Web Edition Legacy Samples
-   - [ThinkGeo Version 9 WebAPI Samples](https://wiki.thinkgeo.com/wiki/thinkgeo_web_for_api)
-   - [ThinkGeo Version 9 Blazor Samples](https://wiki.thinkgeo.com/wiki/thinkgeo_web_for_blazor)
-   - [ThinkGeo Version 10 WebAPI/Blazor Samples](https://gitlab.com/thinkgeo/public/thinkgeo-web-maps/-/tree/support/v10?ref_type=heads)

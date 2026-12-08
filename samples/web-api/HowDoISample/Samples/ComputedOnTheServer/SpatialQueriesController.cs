@@ -39,7 +39,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:long}/{y:long}.mvt")]
         public async Task<IActionResult> GetTile(int z, long x, long y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y)) return BadRequest("No such tile.");
             var tile = await Tiles.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
@@ -69,7 +68,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             // covers at this zoom. The default zoom levels are on 512-pixel tiles, as MapLibre's are.
             var scale = MapUtil.GetScale(zoom, new ZoomLevelSet().GetScales());
             var tolerance = TolerancePixels * MapUtil.GetResolutionFromScale(scale, GeographyUnit.Meter);
-            var click = GeoJson.Point(lng, lat);
+            var click = (PointShape)ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(new PointShape(lng, lat));
 
             var zoning = Zoning();
             zoning.Open();
@@ -91,7 +90,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             {
                 found = true,
                 attributes = nearest.ColumnValues.Select(column => new { name = column.Key, value = column.Value.Trim() }),
-                geometry = JsonDocument.Parse(GeoJson.Geometry(parcel)).RootElement,
+                geometry = JsonDocument.Parse(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(parcel).GetGeoJson()).RootElement,
                 acres = parcel.GetArea(3857, AreaUnit.Acres),
                 squareMeters = parcel.GetArea(3857, AreaUnit.SquareMeters),
                 mercatorSquareMeters = parcel.GetArea(GeographyUnit.Meter, AreaUnit.SquareMeters),
@@ -120,7 +119,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 if (geometry.GetRawText().Length > MaxGeometryLength) return BadRequest("The shape is too large.");
                 try
                 {
-                    drawn = GeoJson.Shape(geometry);
+                    drawn = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(BaseShape.CreateShapeFromGeoJson(geometry.GetRawText()));
                 }
                 catch (Exception)
                 {
@@ -199,7 +198,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                     sql,
                     columns,
                     rows = shown,
-                    matches = JsonDocument.Parse(GeoJson.Collection(parcels)).RootElement,
+                    matches = JsonDocument.Parse(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(parcels).GetGeoJson()).RootElement,
                     result = $"{rows.Count} rows{(rows.Count > 200 ? ", the first 200 shown" : "")}, {parcels.Count} parcels",
                 });
             }
@@ -214,8 +213,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             var found = matches.ToList();
             return Ok(new
             {
-                query = JsonDocument.Parse(GeoJson.Geometry(query)).RootElement,
-                matches = JsonDocument.Parse(GeoJson.Collection(found)).RootElement,
+                query = JsonDocument.Parse(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(query).GetGeoJson()).RootElement,
+                matches = JsonDocument.Parse(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(found).GetGeoJson()).RootElement,
                 result = $"{found.Count} parcels {verb} the query shape",
             });
         }

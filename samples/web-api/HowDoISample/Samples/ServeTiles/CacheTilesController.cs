@@ -81,7 +81,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         // ("not-modified").
         private async Task<IActionResult> Serve(int z, int x, int y, string browser, Func<Task<(byte[] Tile, bool Hit)>> make, string contentType)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom) || browser == null || !BrowserCaching.TryGetValue(browser, out var cacheControl)) return BadRequest();
+            if (browser == null || !BrowserCaching.TryGetValue(browser, out var cacheControl)) return BadRequest();
 
             var watch = Stopwatch.StartNew();
             Response.Headers.CacheControl = cacheControl;

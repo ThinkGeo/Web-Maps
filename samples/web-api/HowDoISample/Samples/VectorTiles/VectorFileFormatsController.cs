@@ -40,7 +40,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{format}/tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(string format, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(format, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(format, out var overlay)) return BadRequest();
 
             var tile = await overlay.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();

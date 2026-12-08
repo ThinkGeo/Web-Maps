@@ -81,8 +81,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("zoning/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetZoningTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y)) return BadRequest();
-
             var tile = await ZoningTiles.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 

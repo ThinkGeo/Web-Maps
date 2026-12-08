@@ -66,10 +66,9 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("stamped/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetStampedTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
             TileName.Value = $"{z}/{x}/{y}";
-            return File(await Stamped.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+            var png = await Stamped.Value.GetTileImageAsync(z, x, y, cancellationToken);
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         // DrawException: the tile is marked with the overlay's error picture. IgnoreException:
@@ -80,11 +79,12 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("failing/{mode}/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetFailingTile(string mode, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom) || !Enum.TryParse<DrawingExceptionMode>(mode, out var exceptionMode) || !Failing.TryGetValue(exceptionMode, out var overlay)) return BadRequest();
+            if (!Enum.TryParse<DrawingExceptionMode>(mode, out var exceptionMode) || !Failing.TryGetValue(exceptionMode, out var overlay)) return BadRequest();
 
             try
             {
-                return File(await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+                var png = await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken);
+                return png == null ? NoContent() : File(png, "image/png");
             }
             catch (InvalidOperationException)
             {

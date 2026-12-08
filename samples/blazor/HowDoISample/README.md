@@ -3,7 +3,7 @@
 One Blazor Server app with a menu of 58 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
-`ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.1.0**.
+`ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.1.1**.
 
 To see the samples running without building them, open the [online gallery](https://samples.thinkgeo.com/blazor/).
 

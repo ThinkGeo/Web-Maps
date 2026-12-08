@@ -34,7 +34,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, string visitor, CancellationToken cancellationToken)
         {
-            if (!IsVisitor(visitor) || !TileGrid.Contains(z, x, y)) return BadRequest();
+            if (!IsVisitor(visitor)) return BadRequest();
 
             byte[] tile;
             await Gate.WaitAsync(cancellationToken);
@@ -109,7 +109,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 Gate.Release();
             }
 
-            return shape == null ? NotFound() : Content(GeoJson.One(shape), "application/json");
+            // Stored in Web Mercator meters; the browser's map takes degrees.
+            return shape == null ? NotFound() : Content(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(shape).GetGeoJson(), "application/json");
         }
 
         // Every change since the last save, written in one transaction: a shape with no id is
@@ -136,7 +137,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 BaseShape shape;
                 try
                 {
-                    shape = GeoJson.Shape(change.Geometry);
+                    shape = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(BaseShape.CreateShapeFromGeoJson(change.Geometry.GetRawText()));
                 }
                 catch (Exception)
                 {

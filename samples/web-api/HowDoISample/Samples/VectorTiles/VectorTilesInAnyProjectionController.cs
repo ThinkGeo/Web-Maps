@@ -68,8 +68,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         public async Task<IActionResult> GetTile(string projection, int z, int x, int y, CancellationToken cancellationToken)
         {
             if (!Worlds.TryGetValue(projection, out var world)) return BadRequest();
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
             var tile = await world.Value.Tiles.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 

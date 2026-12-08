@@ -47,9 +47,10 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{format}/tiles/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string format, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(format, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(format, out var overlay)) return BadRequest();
 
-            return File(await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+            var png = await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken);
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         // The TileJSON of a format: its tile address, and the ground the picture covers, so the

@@ -28,13 +28,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         });
 
         // One vector tile. The overlay hands it out gzipped, so the response says so and the
-        // browser unpacks it. A tile with nothing in it is null, answered with 204: the map
-        // takes that as an empty tile, not an error.
+        // browser unpacks it. A tile with nothing in it, or not on the grid, is null, answered
+        // with 204: the map takes that as an empty tile, not an error.
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y)) return BadRequest();
-
             var tile = await Frisco.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 

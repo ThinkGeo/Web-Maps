@@ -51,11 +51,12 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("{service}/tiles/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string service, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!Overlays.TryGetValue(service, out var overlay) || !TileGrid.Contains(z, x, y)) return BadRequest();
+            if (!Overlays.TryGetValue(service, out var overlay)) return BadRequest();
 
             try
             {
-                return File(await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+                var png = await overlay.Value.GetTileImageAsync(z, x, y, cancellationToken);
+                return png == null ? NoContent() : File(png, "image/png");
             }
             catch (Exception) when (!cancellationToken.IsCancellationRequested)
             {

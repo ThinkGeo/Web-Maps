@@ -79,7 +79,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return Ok(new
             {
                 type = "FeatureCollection",
-                features = JsonDocument.Parse(GeoJson.Collection(page)).RootElement.GetProperty("features"),
+                features = JsonDocument.Parse(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(page).GetGeoJson()).RootElement.GetProperty("features"),
                 total = matched.Count,
                 offset,
                 limit,

@@ -27,16 +27,18 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{size}/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(string size, int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
+            // A tile not on the grid is null, answered with 204.
+            byte[] png;
             switch (size)
             {
                 case "256":
-                    return File(await Tiles256.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+                    png = await Tiles256.Value.GetTileImageAsync(z, x, y, cancellationToken);
+                    break;
                 case "512":
-                    return File(await Tiles512.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+                    png = await Tiles512.Value.GetTileImageAsync(z, x, y, cancellationToken);
+                    break;
                 case "hidpi":
-                    var extent = WebApiExtentHelper.GetBoundingBoxForXyz(x, y, z, 256, 256, GeographyUnit.Meter, null, null);
+                    if (!WebApiExtentHelper.TryGetBoundingBoxForXyz(x, y, z, 256, 256, GeographyUnit.Meter, null, null, out var extent)) return NoContent();
                     using (var image = new GeoImage(512, 512))
                     {
                         // ScaleFactor has to be set before BeginDrawing. The canvas then picks
@@ -47,11 +49,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                         canvas.BeginDrawing(image, extent, GeographyUnit.Meter);
                         await Tiles256.Value.DrawAsync(canvas, cancellationToken);
                         canvas.EndDrawing();
-                        return File(image.GetImageBytes(GeoImageFormat.Png), "image/png");
+                        png = image.GetImageBytes(GeoImageFormat.Png);
                     }
+                    break;
                 default:
                     return BadRequest();
             }
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         // The TileJSON for a size, with the tileSize the map has to lay the tiles out at: the

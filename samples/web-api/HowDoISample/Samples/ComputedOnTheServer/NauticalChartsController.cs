@@ -73,9 +73,10 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken, double draft = 6.5)
         {
-            if (!TileGrid.Contains(z, x, y) || !DraftIsValid(draft)) return BadRequest();
+            if (!DraftIsValid(draft)) return BadRequest();
 
-            return File(await Chart(Math.Round(draft * 2) / 2).GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+            var png = await Chart(Math.Round(draft * 2) / 2).GetTileImageAsync(z, x, y, cancellationToken);
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         // TileJSON: the tile address for the draft given, and the waters the chart covers.
@@ -110,7 +111,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         {
             if (lng < -180 || lng > 180 || lat < -85 || lat > 85 || !DraftIsValid(draft)) return BadRequest();
 
-            var here = GeoJson.Point(lng, lat);
+            var here = (PointShape)ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(new PointShape(lng, lat));
             // The chart is read in Web Mercator meters, which this far north are a third longer than
             // meters on the ground - 1/cos(latitude) of them to one - so distances are asked and
             // answered through that stretch.

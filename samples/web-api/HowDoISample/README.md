@@ -68,7 +68,7 @@ The data is always read on the server. What the server answers decides the group
 | [`Samples`](Samples) | The controllers, one per sample, in a folder named after its group: *Computed on the Server > Isolines* is `Samples/ComputedOnTheServer/IsolinesController.cs`. |
 | [`wwwroot/samples`](wwwroot/samples) | The page of each sample, named after its id: `wwwroot/samples/isolines.html`. |
 | [`wwwroot/menus.json`](wwwroot/menus.json) | The menu: each sample's title, description, group, and the controller the code pane shows. |
-| [`Infrastructure`](Infrastructure) | What the samples share: the sample data's path and the ThinkGeo Cloud keys (`SampleData.cs`), the tile grid check, GeoJSON writing, and the gallery's code pane route. |
+| [`Infrastructure`](Infrastructure) | What the samples share: the sample data's path and the ThinkGeo Cloud keys (`SampleData.cs`) and the gallery's code pane route. |
 | [`Data`](Data) | The sample data, copied next to the binaries on build. |
 
 ## Building it

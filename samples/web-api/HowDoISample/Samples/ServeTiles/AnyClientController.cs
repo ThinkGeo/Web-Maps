@@ -13,8 +13,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
     [Route("samples/any-client")]
     public class AnyClientController : ControllerBase
     {
-        private const int MaxZoom = 19;
-
         // Zoning and streets, drawn on the server into 512-pixel PNG tiles.
         private static readonly Lazy<LayerOverlay> Streets = new Lazy<LayerOverlay>(() =>
         {
@@ -51,16 +49,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("streets/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetStreetsTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
-            return File(await Streets.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+            var png = await Streets.Value.GetTileImageAsync(z, x, y, cancellationToken);
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         [HttpGet("parks/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetParksTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
             var tile = await Parks.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
@@ -77,7 +72,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             parks.Open();
             var features = parks.GetAllFeatures(new[] { "NAME" });
             parks.Close();
-            return Content(GeoJson.Collection(features), "application/geo+json");
+            return Content(ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToInternalProjection(features).GetGeoJson(), "application/geo+json");
         }
 
         private static ShapeFileFeatureSource ParksSource() =>

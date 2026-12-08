@@ -70,8 +70,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("vector/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetVectorTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
             var tile = await Vector.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 
@@ -79,14 +77,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             return File(tile, "application/vnd.mapbox-vector-tile");
         }
 
-        // One raster tile: the layers drawn on the server into a 512-pixel PNG.
+        // One raster tile: the layers drawn on the server into a 512-pixel PNG. A tile not on
+        // the grid is null, answered with 204.
         [HttpGet("raster/{z:int}/{x:int}/{y:int}.png")]
         public async Task<IActionResult> GetRasterTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, MaxZoom)) return BadRequest();
-
             var png = await Raster.Value.GetTileImageAsync(z, x, y, cancellationToken);
-            return File(png, "image/png");
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         // A TileJSON for each kind. The raster one says its tiles are 512 pixels, which is what

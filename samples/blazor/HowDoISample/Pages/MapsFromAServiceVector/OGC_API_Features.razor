@@ -11,7 +11,7 @@
             <OverlaysSetting>
                 <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
                                                 ApiKey="@GlobalSettings.ThinkGeoApiKey" />
-                <VectorTileOverlay Id="Places" StyleJson="@applied" FeatureSources="@sources" SourceId="features" />
+                <VectorTileOverlay Id="Places" @ref="places" StyleJson="@applied" FeatureSources="@sources" SourceId="features" />
             </OverlaysSetting>
             <MapToolsSetting>
                 <MapTools>
@@ -24,7 +24,7 @@
                 </MapTools>
             </MapToolsSetting>
         </MapView>
-        <VectorSourceLoadingIndicator MapId="map" SourceId="Places::features" Label="Loading OGC API features..." />
+        <LoadingIndicator WaitUntilDrawn="@(token => places.WaitUntilDrawnAsync(token))" Label="Loading OGC API features..." />
     </div>
     <div style="width:320px;flex:0 0 320px;box-sizing:border-box;margin-left:10px;background:dimgray;color:whitesmoke;font:13px system-ui;display:flex;flex-direction:column;min-height:0">
         <div style="padding:8px 8px 4px;font-size:16px;font-weight:600">style.json - edit it; the map follows</div>
@@ -67,6 +67,7 @@
 }";
 
     private MapView map;
+    private VectorTileOverlay places;
     private GeoCollection<FeatureSource> sources;
     private string styleJson = StyleJson;
     private string applied = StyleJson;

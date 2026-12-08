@@ -53,6 +53,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
             var readings = points == 0 ? traps : Synthetic(traps, points);
             var dataExtent = new RectangleShape(traps.Keys.Min(p => p.X), traps.Keys.Max(p => p.Y), traps.Keys.Max(p => p.X), traps.Keys.Min(p => p.Y));
             var gridExtent = (RectangleShape)dataExtent.CloneDeep();
+            // Web Mercator meters here, degrees in the browser.
+            var degrees = ProjectionConverter.DecimalDegreesToSphericalMercator;
             gridExtent.ScaleUp(60);
             if (bbox != null)
             {
@@ -60,7 +62,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 RectangleShape view;
                 try
                 {
-                    view = GeoJson.Extent(bbox);
+                    var parts = bbox.Split(',').Select(part => double.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+                    view = degrees.ConvertToExternalProjection(new RectangleShape(parts[0], parts[3], parts[2], parts[1]));
                 }
                 catch (Exception)
                 {
@@ -99,6 +102,7 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 }
             }
 
+            var bounds = degrees.ConvertToInternalProjection(dataExtent);
             return Ok(new
             {
                 columns,
@@ -111,10 +115,11 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 min = readings.Values.Min(),
                 max = readings.Values.Max(),
                 // The readings go with the whole grid only; a part of it adds nothing to them.
-                points = bbox == null ? JsonDocument.Parse(GeoJson.Collection(readings.Keys.Cast<BaseShape>())).RootElement : (JsonElement?)null,
+                points = bbox == null ? JsonDocument.Parse(degrees.ConvertToInternalProjection(readings.Keys.Select(point => new Feature(point))).GetGeoJson()).RootElement : (JsonElement?)null,
                 count = readings.Count,
                 ms = watch.ElapsedMilliseconds,
-                bounds = GeoJson.Bounds(dataExtent),
+                // [minx, miny, maxx, maxy] in degrees, the way the map's fitBounds takes it.
+                bounds = new[] { bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY },
             });
         }
 

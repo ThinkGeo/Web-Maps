@@ -50,8 +50,8 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("classic/tiles/{z:int}/{x:long}/{y:long}.png")]
         public async Task<IActionResult> GetClassicTile(int z, long x, long y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, 20)) return BadRequest("No such tile.");
-            return File(await Classic.Value.GetTileImageAsync(z, x, y, cancellationToken), "image/png");
+            var png = await Classic.Value.GetTileImageAsync(z, x, y, cancellationToken);
+            return png == null ? NoContent() : File(png, "image/png");
         }
 
         [HttpGet("classic/tiles.json")]
@@ -67,7 +67,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("translated/tiles/{z:int}/{x:long}/{y:long}.mvt")]
         public async Task<IActionResult> GetTranslatedTile(int z, long x, long y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y, 20)) return BadRequest("No such tile.");
             var tile = await Translated.Value.Tiles.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 

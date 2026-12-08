@@ -64,11 +64,13 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
                 var input = name == "union" ? pieces.Select(feature => feature.GetShape()) : new[] { (BaseShape)piece };
                 var paired = name == "intersection";
                 var empty = result == null || (result is MultipolygonShape multipolygon && multipolygon.Polygons.Count == 0);
+                // State plane feet to the map's Web Mercator meters, then to the degrees the browser takes.
+                var degrees = ProjectionConverter.DecimalDegreesToSphericalMercator;
                 return Ok(new
                 {
-                    input = JsonDocument.Parse(GeoJson.Collection(input.Select(shape => converter.ConvertToExternalProjection(shape)))).RootElement,
-                    region = paired ? JsonDocument.Parse(GeoJson.Geometry(converter.ConvertToExternalProjection(region))).RootElement : (JsonElement?)null,
-                    result = empty ? (JsonElement?)null : JsonDocument.Parse(GeoJson.Geometry(converter.ConvertToExternalProjection(result))).RootElement,
+                    input = JsonDocument.Parse(degrees.ConvertToInternalProjection(input.Select(shape => new Feature(converter.ConvertToExternalProjection(shape)))).GetGeoJson()).RootElement,
+                    region = paired ? JsonDocument.Parse(degrees.ConvertToInternalProjection(converter.ConvertToExternalProjection(region)).GetGeoJson()).RootElement : (JsonElement?)null,
+                    result = empty ? (JsonElement?)null : JsonDocument.Parse(degrees.ConvertToInternalProjection(converter.ConvertToExternalProjection(result)).GetGeoJson()).RootElement,
                     area = empty ? 0 : Math.Round(result.GetArea(GeographyUnit.Feet, AreaUnit.SquareKilometers), 2),
                     inputArea = Math.Round(input.Cast<AreaBaseShape>().Sum(shape => shape.GetArea(GeographyUnit.Feet, AreaUnit.SquareKilometers)), 2),
                 });

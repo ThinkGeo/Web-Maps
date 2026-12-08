@@ -26,8 +26,6 @@ namespace ThinkGeo.UI.WebApi.HowDoI.Samples
         [HttpGet("tiles/{z:int}/{x:int}/{y:int}.mvt")]
         public async Task<IActionResult> GetTile(int z, int x, int y, CancellationToken cancellationToken)
         {
-            if (!TileGrid.Contains(z, x, y)) return BadRequest();
-
             var tile = await Route.Value.GetTileAsync(z, x, y, cancellationToken);
             if (tile == null) return NoContent();
 

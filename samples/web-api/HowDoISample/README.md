@@ -4,7 +4,7 @@ An ASP.NET Core Web API with 26 samples, each showing what the **server** does w
 vector tiles and draw raster tiles from any data source ThinkGeo reads, answer features and
 analysis as JSON, reproject, export and print. The browser only shows the result, on a MapLibre GL
 page (Leaflet and OpenLayers where a sample says so). Built with `ThinkGeo.UI.WebApi` and
-`ThinkGeo.Core` **15.1.1**.
+`ThinkGeo.Core` **15.2.0-beta008**.
 
 To see the samples running without building them, open the [online gallery](https://samples.thinkgeo.com/webapi/).
 

@@ -24,21 +24,14 @@
                 <MapTools>
                     <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true" />
                     <CompassMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="10" />
+                    <HomeMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="60"
+                                 Center="@currentFrame.Center" Scale="@currentFrame.Scale" Bearing="0" Pitch="0" />
                 </MapTools>
             </MapToolsSetting>
         </MapView>
         <button type="button" aria-label="Return to the selected lesson center" title="Return to the selected lesson center"
                 @onclick="ResetToLessonAsync" disabled="@busy"
                 style="position:absolute;top:35px;left:35px;width:8px;height:8px;padding:0;border:0;border-radius:50%;background:#0878d1;cursor:pointer;z-index:3"></button>
-        <button type="button" aria-label="Reset to Default Extent" title="Reset to Default Extent"
-                @onclick="ResetToLessonAsync" disabled="@busy"
-                style="position:absolute;top:60px;right:10px;width:40px;height:40px;padding:0;border:0;background:transparent;color:#111;cursor:pointer;z-index:3">
-            <svg viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="Globe">
-                <circle cx="20" cy="20" r="17" fill="rgba(255,255,255,.96)" stroke="currentColor" stroke-width="2.5" />
-                <ellipse cx="20" cy="20" rx="8" ry="17" fill="none" stroke="currentColor" stroke-width="2" />
-                <path d="M4 20h32M7 12h26M7 28h26" fill="none" stroke="currentColor" stroke-width="2" />
-            </svg>
-        </button>
         @if (busy)
         {
             <div role="status" aria-label="Preparing label lesson" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2">
@@ -348,13 +341,15 @@
     }
 
     // Each lesson has its own patch of ground, framed to show it whole.
-    private async Task FrameLesson()
+    private async Task FrameLesson(bool resetOrientation = false)
     {
         if (disposed) return;
         await map.WhenReady;
         var (center, scale) = FrameFor(lesson);
 
-        await map.ZoomToAsync(center, scale);
+        if (resetOrientation)
+            await map.SetPitchAsync(0);
+        await map.ZoomToAsync(center, scale, bearing: resetOrientation ? 0 : null);
     }
 
     private async Task ResetToLessonAsync()
@@ -365,7 +360,7 @@
         await Task.Yield();
         try
         {
-            await FrameLesson();
+            await FrameLesson(resetOrientation: true);
         }
         catch (Exception exception)
         {

@@ -124,6 +124,7 @@
     {
         if (changingProjection) return;
         await map.WhenReady;
+        await map.SetBearingAsync(0);
         await ZoomToDefaultViewAsync(chosen);
     }
 

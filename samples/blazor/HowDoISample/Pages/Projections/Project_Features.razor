@@ -27,7 +27,7 @@
             </MapToolsSetting>
         </MapView>
     </div>
-    <div style="width:270px;flex:0 0 270px;box-sizing:border-box;margin-left:10px;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:0;background:dimgray;color:whitesmoke;font:13px system-ui">
+    <div style="width:270px;flex:0 0 270px;box-sizing:border-box;margin-left:10px;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;background:dimgray;color:whitesmoke;font:13px system-ui">
         <div style="font-size:16px;font-weight:600">Reprojecting Features and Coordinates</div>
         <div style="font-weight:600">Who projects the features</div>
         <label><input type="radio" name="projection-mode" checked="@(mode == ProjectionMode.Source)" disabled="@busy" @onchange="@(() => ChangeModeAsync(ProjectionMode.Source))" /> The source, as it reads them</label>
@@ -45,7 +45,7 @@
         <div>Enter one WKT feature per line in longitude and latitude (EPSG:4326). Click Project and display to convert every entered feature to Web Mercator (EPSG:3857) and replace the previous map results.</div>
         <div style="font-weight:600">Input WKT — one feature per line</div>
         <textarea @bind="wkt" disabled="@busy" spellcheck="false" wrap="soft" aria-label="WKT features"
-                  style="height:180px;min-width:0;width:100%;box-sizing:border-box;background:#fff;color:#222;font:12px Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical"></textarea>
+                  style="height:180px;min-height:180px;flex-shrink:0;min-width:0;width:100%;box-sizing:border-box;background:#fff;color:#222;font:12px Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical"></textarea>
         <button type="button" style="@SidebarButtonStyle" disabled="@(busy || !ready)" @onclick="ReprojectMultipleFeatures">@(busy ? "Projecting..." : "Project and display")</button>
         <div style="font-weight:600">Projected WKT — EPSG:3857</div>
         <textarea readonly aria-label="Projected WKT output" style="flex:1;min-height:100px;width:100%;box-sizing:border-box;background:dimgray;color:white;font:12px Consolas,monospace;resize:none">@projectedWkt</textarea>

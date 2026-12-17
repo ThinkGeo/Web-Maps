@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 54 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 53 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -60,8 +60,7 @@ editable while it runs: change a color or a filter and the map follows.
 | Draw & Edit | [Edit Features](Pages/DrawAndEdit/Draw_and_Modify_Geometries.razor) | Points, lines and polygons drawn and their vertices edited | `EditOverlay` |
 | Shapes & Spatial Queries | [Get Data from Features](Pages/ShapesAndSpatialQueries/Get_Data_From_One_Feature.razor) | Click a park for every column of its record, found with a point-in-polygon query | `GetFeaturesContaining` |
 |  | [Find Features by Spatial Relation](Pages/ShapesAndSpatialQueries/Find_Features_By_Spatial_Relation.razor) | Draw a shape to find zoning parcels by spatial relation, or click a parcel for the ones topologically equal to it | `QueryTools` |
-|  | [Shape Operations](Pages/ShapesAndSpatialQueries/Shape_Operations.razor) | Buffer, union, intersection, difference, simplify, convex hull and more, animated as the parameter changes | `BaseShape` |
-|  | [Shape Measurements](Pages/ShapesAndSpatialQueries/Shape_Measurements.razor) | Area, length, perimeter, distance and the nearest point to a click, on Frisco's parks and trails | `GetLength` |
+|  | [Shape Operations](Pages/ShapesAndSpatialQueries/Shape_Operations.razor) | Animate geometry operations, measure parks and trails, and find the shortest line to the stadium | `BaseShape`, `GetArea`, `GetPerimeter`, `GetLength` |
 |  | [Validate Topology](Pages/ShapesAndSpatialQueries/Validate_Topology.razor) | Twenty-five topology rules, each checked and drawn with the shapes that break it | `TopologyValidator` |
 | Projections | [Project Features](Pages/Projections/Project_Features.razor) | Features projected through their data source, an explicit converter or the ThinkGeo Cloud, compared on the map and as WKT | `ProjectionConverter` |
 |  | [Reproject a Raster](Pages/Projections/Project_A_Raster.razor) | A WGS84 GeoTIFF warped into US National Atlas Equal Area as it is drawn | `GdalProjectionConverter` |

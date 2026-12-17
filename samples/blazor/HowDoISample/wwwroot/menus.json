@@ -365,19 +365,11 @@
   {
     "id": "shape-operations",
     "title": "Shape Operations",
-    "description": "Buffer, union, intersect, difference, simplify, convex hull and more, run on shapes drawn on the map and animated as the parameter changes.",
+    "description": "Animate geometry operations on Frisco city limits or explore shape measurements on parks and trails, including area, perimeter, length and shortest lines.",
+    "aliases": ["shape-measurements"],
     "href": "shape-operations",
     "source": "Shape_Operations",
     "preicon": "fas fa-shapes",
-    "group": "Shapes & Spatial Queries"
-  },
-  {
-    "id": "shape-measurements",
-    "title": "Shape Measurements",
-    "description": "Area, length, perimeter, distance and the point nearest to a click, measured on Frisco parks and trails in the unit you choose.",
-    "href": "shape-measurements",
-    "source": "Shape_Measurements",
-    "preicon": "fas fa-ruler",
     "group": "Shapes & Spatial Queries"
   },
   {

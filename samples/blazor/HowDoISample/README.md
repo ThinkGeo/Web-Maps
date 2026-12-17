@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 57 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 56 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -36,8 +36,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [Render Based on Rules](Pages/Styling/Render_Based_On_Rules.razor) | One dataset, four expressions - match, step, filter and case: value, class-break, filter and boolean styling as one mechanism | `VectorTileOverlay` |
 |  | [Hatch Styles](Pages/Styling/Hatch_Styles.razor) | Every GeoHatchStyle drawn from the SDK's SVG hatch into an image and tiled across the parks | `GeoHatchStyle` |
 |  | [Advanced Labels](Pages/Styling/Advanced_Labels.razor) | Seven label lessons: text along its line, anchors, priority, wrapping, icons that stay when the name cannot fit, vertical CJK, several columns in one label | `MapStyle` |
-|  | [Style Layer Toggles](Pages/Styling/Style_Layer_Toggles.razor) | Every layer of the basemap's style with a checkbox; switching one fetches no tile again | `SetLayerVisibility` |
-|  | [Insert a Layer Under the Labels](Pages/Styling/Insert_Under_Labels.razor) | A translucent wash above the streets and below the labels - a spot in the layer stack an overlay can never reach | `StyleLayerSlot.UnderLabels` |
+|  | [Customize the Basemap](Pages/Styling/Customize_The_Basemap.razor) | Toggle style layers and fade streets or aerial imagery beneath labels | `SetLayerVisibility`, `StyleLayerSlot.UnderLabels` |
 |  | [Heatmap](Pages/Styling/Heatmap.razor) | A heatmap over point sightings, with radius, intensity, opacity and the color ramp as live controls | `VectorTileOverlay` |
 |  | [Isolines](Pages/Styling/Isolines.razor) | Contours over scattered mosquito readings: point count, interpolation, color bands and labels on live controls | `GetIsolineFieldAsync` |
 |  | [Display Dot Density](Pages/Styling/Display_Dot_Density.razor) | Owner- and renter-occupied housing as dots inside each state, one per 25,000 units | `InMemoryFeatureSource` |

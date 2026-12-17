@@ -1,0 +1,172 @@
+@page "/customize-the-basemap"
+@page "/style-layer-toggles"
+@page "/insert-under-labels"
+@using System.Text.Json.Nodes
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+@using ThinkGeo.Core
+
+<div class="map-container" style="display:flex">
+    <div style="flex:1;min-width:0;position:relative">
+        <MapView Id="map" MapUnit="GeographyUnit.Meter"
+                 Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
+                 Center="@InitialCenter" Zoom="14">
+            <OverlaysSetting>
+                @if (style != null)
+                {
+                    <VectorTileOverlay Id="Basemap" @ref="overlay" Style="@style"
+                                       RasterTileSource="@(useAerial ? aerial : null)" RasterSourceId="aerial" />
+                }
+            </OverlaysSetting>
+            <MapToolsSetting>
+                <MapTools>
+                    <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
+                                    CenterButtonCenter="@InitialCenter" CenterButtonZoom="14" />
+                    <CompassMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="10" />
+                    <HomeMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="60"
+                                 Center="@InitialCenter" Zoom="14" />
+                </MapTools>
+            </MapToolsSetting>
+        </MapView>
+    </div>
+
+    <div style="width:270px;flex:0 0 270px;box-sizing:border-box;margin-left:10px;padding:8px;display:flex;flex-direction:column;background:dimgray;color:whitesmoke;font:13px system-ui;min-height:0">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px">Basemap</div>
+        <label>
+            <input type="checkbox" checked="@useAerial" disabled="@(style == null)" @onchange="ChangeBasemap" />
+            Aerial imagery with roads and labels
+        </label>
+        <label for="wash" style="margin-top:8px">White wash · @opacity%</label>
+        <input id="wash" aria-label="White wash opacity" type="range" min="0" max="90" step="5"
+               disabled="@(style == null)" @bind="opacity" @bind:after="ComposeStyle" />
+        <p style="color:#eee;line-height:1.4;margin:4px 0 12px">
+            Increase the wash to fade the map beneath the labels. Place names stay clear.
+        </p>
+        @if (style == null)
+        {
+            <div role="status">@status</div>
+        }
+        else
+        {
+            <div style="display:flex;justify-content:space-between;border-top:1px solid #999;padding-top:8px">
+                <strong>@layers.Count style layers</strong>
+                <label>
+                    <input type="checkbox" checked="@layers.All(layer => !hidden.Contains(layer.Id))"
+                           @onchange="@(e => SetAll((bool)e.Value))" />
+                    All
+                </label>
+            </div>
+            <div style="overflow:auto;flex:1;min-height:0;padding:4px 2px">
+                @foreach (var layer in layers)
+                {
+                    <label style="display:flex;align-items:center;gap:6px;padding:1px 0;cursor:pointer">
+                        <input type="checkbox" checked="@(!hidden.Contains(layer.Id))"
+                               @onchange="@(e => Toggle(layer.Id, (bool)e.Value))" />
+                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="@layer.Id">
+                            @layer.Id
+                            <span style="color:#c5c5c5">(@layer.Type)</span>
+                        </span>
+                    </label>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly PointShape InitialCenter = new PointShape(-8238310, 4970071);
+    private readonly ThinkGeoVectorTileSource vector = new ThinkGeoVectorTileSource(GlobalSettings.ThinkGeoApiKey);
+    private readonly ThinkGeoRasterTileSource aerial = new ThinkGeoRasterTileSource(
+        GlobalSettings.ThinkGeoApiKey, ThinkGeoCloudRasterMapsMapType.Aerial_V2_X1);
+    private readonly HashSet<string> hidden = new(StringComparer.Ordinal);
+    private readonly List<(string Id, string Type)> layers = new();
+    private VectorTileOverlay overlay;
+    private MapStyle style;
+    private string streets;
+    private bool useAerial;
+    private int opacity;
+    private string status = "Loading basemap layers...";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        useAerial = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/')
+            .Equals("insert-under-labels", StringComparison.OrdinalIgnoreCase);
+        opacity = useAerial ? 45 : 0;
+        try
+        {
+            // Resolve the hosted document once. Slider changes only compose local JSON.
+            await vector.OpenAsync();
+            var published = new MapStyle(ThinkGeoVectorStyles.Light, vector);
+            await published.ResolveAsync();
+            streets = published.ToJson();
+            ComposeStyle();
+        }
+        catch (Exception exception)
+        {
+            status = "Map layers unavailable: " + exception.Message.Split('\n')[0];
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ChangeBasemap(ChangeEventArgs args)
+    {
+        useAerial = (bool)args.Value;
+        ComposeStyle();
+    }
+
+    private void ComposeStyle()
+    {
+        var next = new MapStyle();
+        if (useAerial)
+        {
+            next.AddRaster(aerial, sourceId: "aerial")
+                .AddStyle(streets, vector, StyleLayerType.Line, StyleLayerType.Symbol);
+        }
+        else
+        {
+            next.AddStyle(streets, vector);
+        }
+
+        next.AddLayer(new JsonObject
+        {
+            ["id"] = "white-wash",
+            ["type"] = "background",
+            ["paint"] = new JsonObject
+            {
+                ["background-color"] = "#FFFFFF",
+                ["background-opacity"] = opacity / 100d
+            }
+        }, StyleLayerSlot.UnderLabels);
+
+        // List the browser's layers in drawing order, including the inserted wash.
+        layers.Clear();
+        foreach (var layer in JsonNode.Parse(next.ToJson())["layers"].AsArray())
+        {
+            var id = layer["id"]?.ToString();
+            if (string.IsNullOrEmpty(id)) continue;
+            layers.Add((id, layer["type"]?.ToString()));
+            if (hidden.Contains(id)) next.SetLayerVisibility(id, false);
+        }
+        style = next;
+    }
+
+    private void SetVisibility(string id, bool show)
+    {
+        if (show) hidden.Remove(id);
+        else hidden.Add(id);
+        style.SetLayerVisibility(id, show);
+    }
+
+    private Task Toggle(string id, bool show)
+    {
+        SetVisibility(id, show);
+        return overlay.RedrawAsync();
+    }
+
+    private Task SetAll(bool show)
+    {
+        foreach (var layer in layers) SetVisibility(layer.Id, show);
+        return overlay.RedrawAsync();
+    }
+}

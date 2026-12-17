@@ -144,20 +144,12 @@
     "group": "Styling"
   },
   {
-    "id": "style-layer-toggles",
-    "title": "Style Layer Toggles",
-    "description": "Every layer of the basemap's style, listed with a checkbox. SetLayerVisibility switches any of them at runtime - the document records it, the map skips that layer as it draws, and no tile is fetched again.",
-    "href": "style-layer-toggles",
-    "source": "Style_Layer_Toggles",
-    "preicon": "fas fa-layer-group",
-    "group": "Styling"
-  },
-  {
-    "id": "insert-under-labels",
-    "title": "Insert a Layer Under the Labels",
-    "description": "A translucent wash placed above the streets and below the labels with InsertLayerAt(StyleLayerSlot.UnderLabels) - a spot in the layer stack an overlay, always on top of everything, can never reach.",
-    "href": "insert-under-labels",
-    "source": "Insert_Under_Labels",
+    "id": "customize-the-basemap",
+    "title": "Customize the Basemap",
+    "description": "Use style layer toggles to show or hide streets and symbols. Insert a layer under the labels to soften roads and aerial imagery.",
+    "href": "customize-the-basemap",
+    "aliases": ["style-layer-toggles", "insert-under-labels"],
+    "source": "Customize_The_Basemap",
     "preicon": "fas fa-layer-group",
     "group": "Styling"
   },

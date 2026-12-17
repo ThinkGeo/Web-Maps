@@ -1,7 +1,10 @@
+@page "/geocoding-and-time-zones"
+@page "/timezone"
 @page "/geocoding"
 @rendermode InteractiveServer
 @using ThinkGeo.Core
 @implements IDisposable
+@inject NavigationManager NavigationManager
 
 <div class="map-container" style="display:flex">
     <div style="flex:1;min-width:0;position:relative">
@@ -11,13 +14,20 @@
             <OverlaysSetting>
                 <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
                                                 ApiKey="@GlobalSettings.ThinkGeoApiKey" />
+                <VectorTileOverlay Id="TimeZone" @ref="zoneOverlay" StyleJson="@ZoneStyle" FeatureSources="@zoneSources" SourceId="time-zone" />
                 <VectorTileOverlay Id="Marks" @ref="marks" StyleJson="@(reverseMode ? MarksStyle : ForwardStyle)" FeatureSources="@sources" SourceId="marks" />
             </OverlaysSetting>
             <PopupOverlaySetting>
                 <PopupOverlay Id="Best">
                     <PopupSetting>
                         <Popup Id="best-match" Position="@bestAt" OffsetY="-8">
-                            <div style="font:12px system-ui;max-width:240px"><b>Best Match:</b><br />@bestText</div>
+                            <div style="font:12px system-ui;max-width:240px">
+                                <b>Best Match:</b><br />@bestText
+                                @if (zoneResult != null)
+                                {
+                                    <div>@zoneResult.TimeZone · @zoneResult.CurrentLocalTime.ToString("HH:mm")</div>
+                                }
+                            </div>
                         </Popup>
                     </PopupSetting>
                 </PopupOverlay>
@@ -38,12 +48,12 @@
             <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:6px;background:rgba(30,30,30,.85);color:white;font:14px system-ui;pointer-events:none">Searching...</div>
         }
     </div>
-    <div style="position:relative;z-index:10000;width:270px;flex:0 0 270px;box-sizing:border-box;margin-left:10px;background:dimgray;color:whitesmoke;font:13px system-ui;display:flex;flex-direction:column;min-height:0">
+    <div style="position:relative;z-index:10000;width:clamp(260px,30%,330px);flex-shrink:0;overflow:auto;box-sizing:border-box;margin-left:10px;background:dimgray;color:whitesmoke;font:13px system-ui;display:flex;flex-direction:column;min-height:0">
         <div style="padding:8px;display:flex;flex-direction:column;gap:6px">
             <div style="font-size:16px;font-weight:600">Geocoding</div>
             <label><input type="radio" name="geocoding-mode" checked="@(!reverseMode)" disabled="@busy" @onchange="() => ChangeModeAsync(false)" /> Address to location</label>
-            <label><input type="radio" name="geocoding-mode" checked="@reverseMode" disabled="@busy" @onchange="() => ChangeModeAsync(true)" /> Location to address</label>
-            <div>@(reverseMode ? "Click the map or enter coordinates to find nearby addresses and places." : "Enter an address, then select a result to locate it on the map.")</div>
+            <label><input type="radio" name="geocoding-mode" checked="@reverseMode" disabled="@busy" @onchange="() => ChangeModeAsync(true)" /> Location to address and time zone</label>
+            <div>@(reverseMode ? "Click the map or enter coordinates to find nearby addresses, roads, places and local time." : "Enter an address, then select a result to locate it on the map.")</div>
         </div>
         @if (!reverseMode)
         {
@@ -80,14 +90,30 @@
             </div>
             <label for="reverse-max">Maximum Results:</label>
             <input id="reverse-max" type="number" min="1" max="100" @bind="maxResults" style="@SidebarInputStyle" />
-            <button style="grid-column:1 / -1;margin-top:4px;@SidebarButtonStyle" @onclick="SearchAsync" disabled="@busy">Search</button>
+            <button style="grid-column:1 / -1;margin-top:4px;@SidebarButtonStyle" @onclick="() => SearchAsync()" disabled="@busy">Search</button>
             <div role="status" style="grid-column:1 / -1;min-height:18px;line-height:1.3">@status</div>
             @if (!string.IsNullOrEmpty(bestText))
             {
                 <div style="grid-column:1 / -1;overflow-wrap:anywhere">Best Match: @bestText</div>
             }
         </div>
-        <div style="display:flex;flex-direction:column;flex:1;min-height:0;margin:0 8px 8px;border-top:1px solid #aaa">
+        <div style="padding:8px;margin:0 8px 6px;background:#404750;border-radius:4px;line-height:1.5" role="status">
+            @if (zoneResult != null)
+            {
+                <strong>@zoneResult.TimeZone · @zoneResult.CountryName</strong>
+                <div>Local time: @zoneResult.CurrentLocalTime.ToString("yyyy-MM-dd HH:mm")</div>
+                <div>Daylight saving: @(zoneResult.DaylightSavingsActive ? "Active" : "Inactive")</div>
+                @if (zoneBounds != null)
+                {
+                    <button style="@SidebarButtonStyle" disabled="@busy" @onclick="() => map.ZoomToExtentAsync(zoneBounds)">Show time zone boundary</button>
+                }
+            }
+            else
+            {
+                @zoneStatus
+            }
+        </div>
+        <div style="display:flex;flex-direction:column;flex:1;min-height:130px;margin:0 8px 8px;border-top:1px solid #aaa">
             <div role="tablist" aria-label="Nearby results" style="display:flex;gap:2px;padding-top:6px">
                 @foreach (var category in Categories)
                 {
@@ -114,9 +140,18 @@
 @code {
     private const string SidebarInputStyle = "box-sizing:border-box;width:100%;min-width:0;padding:2px 4px;background:#fff;color:#222;border:1px solid #999;font:13px system-ui";
     private const string SidebarButtonStyle = "border:2px solid #8a8a8a;color:#222;padding:2px 4px;cursor:pointer;font:13px system-ui";
-    private static readonly PointShape InitialCenter = new PointShape(-10778720, 3915154);
-    private const int InitialZoom = 14;
+    private PointShape InitialCenter = new PointShape(-10778720, 3915154);
+    private int InitialZoom = 14;
     private static readonly string[] Categories = { "Address", "Road", "Place" };
+
+    private const string ZoneStyle = @"{
+  ""layers"": [
+    { ""type"": ""fill"", ""source-layer"": ""zone"",
+      ""paint"": { ""fill-color"": ""rgba(147,112,219,0.12)"" } },
+    { ""type"": ""line"", ""source-layer"": ""zone"",
+      ""paint"": { ""line-color"": ""#9370DB"", ""line-width"": 2 } }
+  ]
+}";
 
     private const string MarksStyle = @"{
   ""layers"": [
@@ -146,6 +181,13 @@
 }";
     private static readonly FeatureSourceColumn[] Columns = { new FeatureSourceColumn("name") };
     private bool reverseMode;
+    private TimeZoneCloudClient zoneClient;
+    private CloudTimeZoneResult zoneResult;
+    private RectangleShape zoneBounds;
+    private string zoneStatus = "Select a location to see its time zone.";
+    private readonly InMemoryFeatureSource zone = new InMemoryFeatureSource();
+    private GeoCollection<FeatureSource> zoneSources;
+    private VectorTileOverlay zoneOverlay;
     private readonly InMemoryFeatureSource hits = new InMemoryFeatureSource(Columns, Array.Empty<Feature>());
     private readonly InMemoryFeatureSource forwardPickedMark = new InMemoryFeatureSource(Columns, Array.Empty<Feature>());
     private GeocodingCloudClient forwardClient;
@@ -175,14 +217,31 @@
 
     protected override void OnInitialized()
     {
+        var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0].Trim('/');
+        reverseMode = path.Equals("timezone", StringComparison.OrdinalIgnoreCase);
+        if (reverseMode)
+        {
+            InitialCenter = new PointShape(-10618080, 4557170);
+            InitialZoom = 4;
+        }
+        zoneSources = new GeoCollection<FeatureSource> { { "zone", zone } };
+        zoneClient = new TimeZoneCloudClient(GlobalSettings.ThinkGeoCloudClientId, GlobalSettings.ThinkGeoCloudClientSecret);
         sources = new GeoCollection<FeatureSource> { { "asked", asked }, { "picked", pickedMark }, { "center", center }, { "hits", hits }, { "forward-picked", forwardPickedMark } };
         forwardClient = new GeocodingCloudClient(GlobalSettings.ThinkGeoCloudClientId, GlobalSettings.ThinkGeoCloudClientSecret);
         client = new ReverseGeocodingCloudClient(GlobalSettings.ThinkGeoCloudClientId, GlobalSettings.ThinkGeoCloudClientSecret);
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !reverseMode) return;
+        await map.WhenReady;
+        if (!disposed && reverseMode) await SearchAsync(keepView: true);
+    }
+
     public void Dispose()
     {
         disposed = true;
+        zoneClient?.Dispose();
         client?.Dispose();
         forwardClient?.Dispose();
     }
@@ -195,7 +254,7 @@
         return AskAsync(new PointShape(args.WorldX, args.WorldY));
     }
 
-    private Task SearchAsync()
+    private Task SearchAsync(bool keepView = false)
     {
         if (busy || disposed) return Task.CompletedTask;
         var parts = coordinates.Split(',');
@@ -213,10 +272,10 @@
             status = "Enter a positive radius and a maximum result count from 1 to 100.";
             return Task.CompletedTask;
         }
-        return AskAsync(ProjectionConverter.Convert(4326, 3857, new PointShape(longitude, latitude)));
+        return AskAsync(ProjectionConverter.Convert(4326, 3857, new PointShape(longitude, latitude)), keepView);
     }
 
-    private async Task AskAsync(PointShape point)
+    private async Task AskAsync(PointShape point, bool keepView = false)
     {
         if (busy || disposed) return;
         if (radius <= 0 || maxResults < 1 || maxResults > 100)
@@ -235,6 +294,46 @@
         center.InternalFeatures.Clear();
         center.InternalFeatures.Add(new Feature(point));
         pickedMark.InternalFeatures.Clear();
+        zoneResult = null;
+        zoneBounds = null;
+        zoneStatus = "Looking up the time zone...";
+        zone.InternalFeatures.Clear();
+        try
+        {
+            await Task.WhenAll(FindNearbyAsync(point, keepView), FindZoneAsync(point));
+        }
+        finally
+        {
+            busy = false;
+            if (!disposed) await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task FindZoneAsync(PointShape point)
+    {
+        try
+        {
+            await zoneOverlay.RedrawAsync();
+            var answer = await zoneClient.GetTimeZoneByCoordinateAsync(point.X, point.Y, 3857);
+            if (disposed) return;
+            zoneResult = answer;
+            if (answer.Shape != null)
+            {
+                var boundary = ProjectionConverter.DecimalDegreesToSphericalMercator.ConvertToExternalProjection(answer.Shape);
+                zoneBounds = boundary.GetBoundingBox();
+                zone.InternalFeatures.Add(new Feature(boundary));
+                await zoneOverlay.RedrawAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            zoneStatus = "Time zone unavailable. " + exception.Message;
+        }
+        if (!disposed) await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task FindNearbyAsync(PointShape point, bool keepView)
+    {
         try
         {
             await marks.RedrawAsync();
@@ -263,6 +362,7 @@
                 nearby[category].Add(location);
             }
             status = bestAt == null ? "No address or place matches found for this location." : $"Found {nearby.Values.Sum(list => list.Count)} nearby locations.";
+            if (keepView) return;
             var searchArea = new EllipseShape(point, radius).GetBoundingBox();
             searchArea.ScaleUp(2);
             await map.ZoomToExtentAsync(searchArea);
@@ -273,7 +373,6 @@
         }
         finally
         {
-            busy = false;
             if (!disposed) await InvokeAsync(StateHasChanged);
         }
     }
@@ -309,6 +408,10 @@
     {
         if (busy || disposed || reverseMode == reverse) return;
         reverseMode = reverse;
+        zoneResult = null;
+        zoneBounds = null;
+        zoneStatus = "Select a location to see its time zone.";
+        zone.InternalFeatures.Clear();
         status = "";
         bestAt = null;
         bestText = "";
@@ -319,7 +422,7 @@
         foreach (var source in new[] { asked, center, pickedMark, hits, forwardPickedMark })
             source.InternalFeatures.Clear();
         await map.WhenReady;
-        await marks.RedrawAsync();
+        await Task.WhenAll(marks.RedrawAsync(), zoneOverlay.RedrawAsync());
     }
     private async Task ForwardSearchAsync()
     {

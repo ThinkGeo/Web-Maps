@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 55 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 54 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -68,10 +68,9 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [Any Projection, Satellite Imagery](Pages/Projections/Any_Projection_Satellite.razor) | ThinkGeo Cloud aerial imagery reprojected on the server with GDAL and shown by OpenLayers | `GdalProjectionConverter` |
 |  | [The Globe](Pages/Projections/The_Globe.razor) | The map eased between a globe, Web Mercator and a vertical perspective; no tile is fetched again | `DisplayProjection` |
 |  | [Cross the Dateline](Pages/Projections/Cross_The_Dateline.razor) | A Los Angeles to Shanghai route across the antimeridian, stored with continuous longitudes and drawn whole | `DisplayProjection.Globe` |
-| Cloud Services | [Geocoding](Pages/CloudServices/Geocoding.razor) | Find a place by its address, or click the map for the addresses, roads and places around a point | `GeocodingCloudClient` |
+| Cloud Services | [Geocoding and Time Zones](Pages/CloudServices/Geocoding_and_Time_Zones.razor) | Search an address or click for nearby features, local time and the time zone boundary | `GeocodingCloudClient`, `ReverseGeocodingCloudClient`, `TimeZoneCloudClient` |
 |  | [Routing](Pages/CloudServices/Routing.razor) | Stops visited in order, a round trip optimized, or the areas reachable in 15 to 60 minutes | `RoutingCloudClient` |
 |  | [Elevation](Pages/CloudServices/Elevation.razor) | A point, a line or an area sampled for elevation; a line draws as a profile | `ElevationCloudClient` |
-|  | [Time Zone](Pages/CloudServices/Timezone.razor) | Click the map for its time zone, local time, daylight saving and the zone's boundary | `TimeZoneCloudClient` |
 |  | [Color Utilities](Pages/CloudServices/Color_Utilities.razor) | Six coordinated colors from the cloud to classify Frisco's census block groups | `ColorCloudClient` |
 | Printing & Export | [Map Export](Pages/PrintingAndExport/Export_To_Pdf.razor) | The current map as a PNG or a PDF, or an aerial image drawn on the server at the size you choose | `ExportImageAsync` |
 | Extending the SDK | [Custom Feature Source](Pages/ExtendingTheSdk/Custom_Feature_Sources.razor) | A FeatureSource of your own: one class and one overridden method that reads a CSV, used like any shapefile | `SimpleCsvFeatureSource` |

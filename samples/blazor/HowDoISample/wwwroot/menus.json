@@ -435,11 +435,12 @@
     "group": "Projections"
   },
   {
-    "id": "geocoding",
-    "title": "Geocoding",
-    "description": "Find locations by address, or click the map to find nearby addresses, roads and places.",
-    "href": "geocoding",
-    "source": "Geocoding",
+    "id": "geocoding-and-time-zones",
+    "title": "Geocoding and Time Zones",
+    "description": "Search by address, or click the map to find nearby addresses, roads and places, local time, daylight saving status and the time zone boundary.",
+    "href": "geocoding-and-time-zones",
+    "aliases": ["geocoding", "timezone"],
+    "source": "Geocoding_and_Time_Zones",
     "preicon": "fas fa-search-location",
     "group": "Cloud Services"
   },
@@ -459,15 +460,6 @@
     "href": "elevation",
     "source": "Elevation",
     "preicon": "fas fa-mountain",
-    "group": "Cloud Services"
-  },
-  {
-    "id": "timezone",
-    "title": "Time Zone",
-    "description": "Click the map to see the time zone, current local time, daylight saving status, and time zone boundary.",
-    "href": "timezone",
-    "source": "Timezone",
-    "preicon": "far fa-clock",
     "group": "Cloud Services"
   },
   {

@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 56 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 55 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -22,8 +22,7 @@ editable while it runs: change a color or a filter and the map follows.
 |---|---|---|---|
 | Start Here | [Migrate a Classic Layer](Pages/StartHere/Migrate_A_Classic_Layer.razor) | Five classic FeatureLayers drawn on the server on one map and put through the translator on the other, with the style.json it wrote and what it could not carry | `FeatureLayerTranslator` |
 | Maps from a Service - Vector | [Vector Map Providers](Pages/MapsFromAServiceVector/Vector_Map_Providers.razor) | ThinkGeo Maps light and dark over the same tiles, OpenFreeMap, and any other server by its style URL alone | `ThinkGeoCloudVectorMapsOverlay` |
-|  | [WFS](Pages/MapsFromAServiceVector/WFS.razor) | Cadastral parcels from a WFS 2.0 service, fetched by the server as each tile needs them and drawn in the browser | `WfsV2AsyncFeatureSource` |
-|  | [OGC API - Features](Pages/MapsFromAServiceVector/OGC_API_Features.razor) | Named places from an OGC API - Features service, read in latitude and longitude and projected on the server before the tiles are cut | `OgcApiAsyncFeatureSource` |
+|  | [WFS and OGC API Features](Pages/MapsFromAServiceVector/WFS_and_OGC_API_Features.razor) | Switch between Dutch parcels and Spanish place names and edit their styles independently | `WfsV2AsyncFeatureSource`, `OgcApiAsyncFeatureSource` |
 |  | [NOAA Weather](Pages/MapsFromAServiceVector/NOAA_Weather.razor) | Live weather stations colored by temperature, or active warnings colored by severity, each style editable while the map runs | `NoaaWeatherStationFeatureSource` |
 | Maps from a Service - Raster | [Raster Map Providers](Pages/MapsFromAServiceRaster/Raster_Map_Providers.razor) | ThinkGeo Cloud light, dark, aerial and hybrid, and OpenStreetMap, as raster sources in a style document | `MapStyle.AddRasterLayer` |
 |  | [WMS](Pages/MapsFromAServiceRaster/WMS.razor) | NASA GIBS true-color imagery from two days ago beneath roads and labels on a dark basemap | `WmsRasterTileSource` |

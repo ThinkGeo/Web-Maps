@@ -18,21 +18,13 @@
     "group": "Maps from a Service - Vector"
   },
   {
-    "id": "wfs",
-    "title": "WFS",
-    "description": "Cadastral parcels from a WFS 2.0 service, fetched by the server as each tile needs them and drawn in the browser.",
-    "href": "wfs",
-    "source": "WFS",
+    "id": "wfs-and-ogc-api-features",
+    "title": "WFS and OGC API Features",
+    "description": "Switch between Dutch cadastral parcels from WFS 2.0 and Spanish place names from OGC API - Features. Edit each style independently.",
+    "href": "wfs-and-ogc-api-features",
+    "aliases": ["wfs", "ogc-api-features"],
+    "source": "WFS_and_OGC_API_Features",
     "preicon": "fas fa-server",
-    "group": "Maps from a Service - Vector"
-  },
-  {
-    "id": "ogc-api-features",
-    "title": "OGC API - Features",
-    "description": "Named places from an OGC API - Features service, read in latitude and longitude and projected on the server before the tiles are cut.",
-    "href": "ogc-api-features",
-    "source": "OGC_API_Features",
-    "preicon": "fas fa-map-marker-alt",
     "group": "Maps from a Service - Vector"
   },
   {

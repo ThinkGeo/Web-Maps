@@ -1,4 +1,6 @@
 @page "/markers"
+@page "/popups"
+@inject NavigationManager Navigation
 @rendermode InteractiveServer
 @using ThinkGeo.Core
 @implements IDisposable
@@ -6,7 +8,7 @@
 <div class="map-container">
         <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
                  Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
-                 Center="@(new PointShape(-10777290, 3908740))" Zoom="15" Pitch="@pitch"
+                 Center="@(new PointShape(-10777290, 3908740))" Zoom="@initialZoom" Pitch="@pitch"
                  OnClick="@Clicked" OnReady="@MapReadyAsync">
             <OverlaysSetting>
                 <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
@@ -15,15 +17,24 @@
             <MarkerOverlaySetting>
                 <SimpleMarkerOverlay Id="Pins" @ref="pins" OnClick="@PinClicked" />
             </MarkerOverlaySetting>
+            <PopupOverlaySetting>
+                <PopupOverlay Id="Hotels" PopupSource="@(showHotels ? hotels : Enumerable.Empty<Feature>())">
+                    <PopupSetting Context="hotel">
+                        <Popup Id="@("hotel-" + ((Feature)hotel).Id)" Position="@(((Feature)hotel).GetShape().GetCenterPoint())">
+                            <div style="font:12px system-ui;white-space:nowrap">@(((Feature)hotel).ColumnValues["NAME"])</div>
+                        </Popup>
+                    </PopupSetting>
+                </PopupOverlay>
+            </PopupOverlaySetting>
             <MapToolsSetting>
                 <MapTools>
                     <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
-                                    CenterButtonCenter="@(new PointShape(-10777290, 3908740))" CenterButtonZoom="15" />
+                                    CenterButtonCenter="@(new PointShape(-10777290, 3908740))" CenterButtonZoom="@initialZoom" />
                 </MapTools>
             </MapToolsSetting>
         </MapView>
-    <div style="position:absolute;top:12px;right:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
-        <div style="font-weight:600;margin-bottom:6px">Markers</div>
+    <div style="position:absolute;z-index:10;top:12px;right:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
+        <div style="font-weight:600;margin-bottom:6px">Markers and Popups</div>
         <div style="font-weight:600;margin-bottom:6px">Mouse</div>
         <label style="display:block"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.AddStatic)" @onchange="@(() => mode = MarkerMode.AddStatic)" /> Add a static marker</label>
         <label style="display:block;margin-top:6px"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.AddAnimated)" @onchange="@(() => mode = MarkerMode.AddAnimated)" /> Add an animated marker</label>
@@ -39,6 +50,11 @@
             <button class="btn btn-sm btn-light" @onclick="ClearAsync">Clear</button>
             <span style="color:#e5e5e5">@count markers</span>
         </div>
+        <label style="display:block;margin-top:14px"><input type="checkbox" @bind="showHotels" /> Show hotel popups</label>
+        @if (showHotels)
+        {
+            <div role="status" style="margin-top:6px">@hotels.Count hotels. Close a popup with its corner button.</div>
+        }
     </div>
 </div>
 
@@ -58,9 +74,30 @@
     private int next = 1;
     private bool disposed;
 
+    private List<Feature> hotels;
+    private bool showHotels;
+    private int initialZoom;
+
     protected override void OnInitialized()
     {
-        // The first marker is in place before the overlay reaches the browser.
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
+        showHotels = path.Equals("popups", StringComparison.OrdinalIgnoreCase);
+        initialZoom = showHotels ? 14 : 15;
+
+        var source = new ShapeFileFeatureSource("./Data/Shapefile/Hotels.shp")
+        {
+            ProjectionConverter = new ProjectionConverter(2276, 3857)
+        };
+        source.Open();
+        try
+        {
+            hotels = source.GetAllFeatures(new[] { "NAME" }).ToList();
+        }
+        finally
+        {
+            source.Close();
+        }
+
         Add(new PointShape(-10777290, 3908740));
         Add(new PointShape(-10776790, 3908990), true);
     }

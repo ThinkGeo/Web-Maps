@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 53 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 52 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -50,8 +50,7 @@ editable while it runs: change a color or a filter and the map follows.
 | Map Navigation | [Map Navigation](Pages/MapNavigation/Map_Navigation.razor) | Pan, rotate and tilt Manhattan, zoom to a scale or the Frisco boundary and read the current extent | `ZoomToAsync`, `ZoomToExtentAsync`, `GetBearingAsync` |
 |  | [Restrict Map Extent](Pages/MapNavigation/Restrict_Map_Extent.razor) | Panning kept inside a box and zooming between two scales, each limit switchable | `SetNavigationLimitsAsync` |
 |  | [Overview Map](Pages/MapNavigation/Overview_Map.razor) | A small map that shows where the big one is looking and takes it somewhere else with a click | `GetCurrentExtentAsync` |
-| Markers & Popups | [Markers](Pages/MarkersAndPopups/Markers.razor) | Markers added and removed, a pulsing SVG marker, and markers that stay on their places as the map tilts | `SimpleMarkerOverlay` |
-|  | [Popups](Pages/MarkersAndPopups/Popups.razor) | A popup per hotel from a shapefile, kept on its place by the browser | `PopupOverlay` |
+| Markers & Popups | [Markers and Popups](Pages/MarkersAndPopups/Markers.razor) | Add or remove markers, animate SVG pins, tilt the map and show hotel popups from a shapefile | `SimpleMarkerOverlay`, `PopupOverlay` |
 |  | [Cluster Points](Pages/MarkersAndPopups/Display_Cluster_Points.razor) | Sightings clustered in the browser into numbered circles that split as you zoom in | `VectorTileOverlay` |
 |  | [Mark the Places](Pages/MarkersAndPopups/Mark_the_Places.razor) | Places marked with icons that open their details | `SimpleMarkerOverlay`, `PopupOverlay` |
 | Map Tools & Adornments | [Map Tool Controls](Pages/MapToolsAndAdornments/Map_Tool_Controls.razor) | Pan and zoom, compass, home, magnetic north, logo, scale line and pointer coordinates, each switched on and off | `SetMapToolVisibilityAsync` |

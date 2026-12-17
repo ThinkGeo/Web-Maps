@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 52 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 51 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -25,8 +25,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [WFS and OGC API Features](Pages/MapsFromAServiceVector/WFS_and_OGC_API_Features.razor) | Switch between Dutch parcels and Spanish place names and edit their styles independently | `WfsV2AsyncFeatureSource`, `OgcApiAsyncFeatureSource` |
 |  | [NOAA Weather](Pages/MapsFromAServiceVector/NOAA_Weather.razor) | Live weather stations colored by temperature, or active warnings colored by severity, each style editable while the map runs | `NoaaWeatherStationFeatureSource` |
 | Maps from a Service - Raster | [Raster Map Providers](Pages/MapsFromAServiceRaster/Raster_Map_Providers.razor) | ThinkGeo Cloud light, dark, aerial and hybrid, and OpenStreetMap, as raster sources in a style document | `MapStyle.AddRasterLayer` |
-|  | [WMS](Pages/MapsFromAServiceRaster/WMS.razor) | NASA GIBS true-color imagery from two days ago beneath roads and labels on a dark basemap | `WmsRasterTileSource` |
-|  | [WMTS](Pages/MapsFromAServiceRaster/WMTS.razor) | The Swiss national map served by swisstopo over WMTS | `WmtsTileOverlay` |
+|  | [WMS and WMTS](Pages/MapsFromAServiceRaster/WMS.razor) | Switch between NASA GIBS imagery beneath roads and labels and the Swiss national map from swisstopo | `WmsRasterTileSource`, `WmtsTileOverlay` |
 | Your Data | [Vector File Formats](Pages/YourData/Vector_File_Formats.razor) | A shapefile, GeoJSON, KML, GPX, MapInfo TAB, TinyGeo, CAD (DWG), GeoPDF or S-57 chart, or features built in code, all drawn by one editable style | `VectorTileOverlay.FeatureSources` |
 |  | [Raster File Formats](Pages/YourData/Raster_File_Formats.razor) | A NAIP GeoTIFF, JPEG 2000, a plain JPEG with a world file, MrSID or another GDAL format, drawn over the same basemap | `GdalRasterLayer` |
 |  | [Databases](Pages/YourData/Databases.razor) | SQLite and GeoPackage tables, each opened by its own feature source | `SqliteFeatureSource` |

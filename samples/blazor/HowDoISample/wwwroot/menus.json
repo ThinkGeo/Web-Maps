@@ -263,19 +263,11 @@
   {
     "id": "map-navigation",
     "title": "Map Navigation",
-    "description": "Navigate midtown Manhattan with the gestures built into the map - drag to pan, the wheel to zoom, right-drag to rotate and tilt - while the center is read back in latitude and longitude.",
+    "description": "Pan, rotate and tilt Manhattan in 3D. Zoom to extents and scales, center on Frisco and edit the city boundary style.",
+    "aliases": ["zoom-to-extents"],
     "href": "map-navigation",
     "source": "Map_Navigation",
     "preicon": "fas fa-location-arrow",
-    "group": "Map Navigation"
-  },
-  {
-    "id": "zoom-to-extents",
-    "title": "Zoom to Extents and Scales",
-    "description": "Every way the map can be told where to look - a step, a scale, a layer's bounds, a point, a bearing - with what it looks at read back.",
-    "href": "zoom-to-extents",
-    "source": "Zoom_To_Extents",
-    "preicon": "fas fa-expand",
     "group": "Map Navigation"
   },
   {

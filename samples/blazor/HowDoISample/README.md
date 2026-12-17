@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 58 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 57 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -49,8 +49,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [Wind as a Vector Field](Pages/DynamicData/Wind_Field.razor) | NDFD surface wind read from two GeoTIFF bands with GDAL, drawn as arrows or as moving particles | `VectorFieldSource` |
 | 3D & Camera | [3D Terrain](Pages/Camera3D/Terrain_3D.razor) | The Grand Canyon raised from elevation tiles with aerial imagery draped over it | `MapStyle.SetTerrain` |
 |  | [Lane-Level Navigation](Pages/Camera3D/Lane_Level_Navigation.razor) | An OpenDRIVE HD map of Wolfsburg, lane by lane, with the camera following a vehicle and lane-level instructions | `InMemoryFeatureSource` |
-| Map Navigation | [Map Navigation](Pages/MapNavigation/Map_Navigation.razor) | Midtown Manhattan with the map's own gestures - pan, zoom, rotate and tilt - and the view read back | `GetBearingAsync` |
-|  | [Zoom to Extents and Scales](Pages/MapNavigation/Zoom_To_Extents.razor) | Every way to tell the map where to look - a step, a scale, a layer's bounds, a point, a bearing | `ZoomToAsync` |
+| Map Navigation | [Map Navigation](Pages/MapNavigation/Map_Navigation.razor) | Pan, rotate and tilt Manhattan, zoom to a scale or the Frisco boundary and read the current extent | `ZoomToAsync`, `ZoomToExtentAsync`, `GetBearingAsync` |
 |  | [Restrict Map Extent](Pages/MapNavigation/Restrict_Map_Extent.razor) | Panning kept inside a box and zooming between two scales, each limit switchable | `SetNavigationLimitsAsync` |
 |  | [Overview Map](Pages/MapNavigation/Overview_Map.razor) | A small map that shows where the big one is looking and takes it somewhere else with a click | `GetCurrentExtentAsync` |
 | Markers & Popups | [Markers](Pages/MarkersAndPopups/Markers.razor) | Markers added and removed, a pulsing SVG marker, and markers that stay on their places as the map tilts | `SimpleMarkerOverlay` |

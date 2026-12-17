@@ -82,7 +82,7 @@
         menus = menuService.GetMenus();
         var currentPath = navigationManager.ToBaseRelativePath(navigationManager.Uri).Split('?', '#')[0].Trim('/');
         if (string.IsNullOrEmpty(currentPath)) currentPath = "map-navigation";
-        currentMenu = menus.FirstOrDefault(p => currentPath == p.Href) ?? menus[0];
+        currentMenu = menus.FirstOrDefault(p => p.MatchesPath(currentPath)) ?? menus[0];
 
         // The group the current sample sits in starts open, so a link into a sample lands on it.
         if (!string.IsNullOrEmpty(currentMenu.Group))

@@ -9,9 +9,9 @@ To see the samples running without building them, open the [online gallery](http
 
 | Terrain and Hillshade | Lane-Level Navigation | The Globe | GPS Navigation |
 |---|---|---|---|
-| <img src="Screenshots/3D-Terrain.webp" width="240" alt="Terrain and Hillshade"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="GPS Navigation"> |
+| <img src="Screenshots/Terrain-and-Hillshade.webp" width="240" alt="Terrain and Hillshade"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/GPS-Navigation.webp" width="240" alt="GPS Navigation"> |
 | **Heatmap** | **US Demographic Map** | **Cross the Dateline** | **Cluster Markers** |
-| <img src="Screenshots/Heatmap.jpg" width="240" alt="Heatmap"> | <img src="Screenshots/US-Demographic-Map.jpg" width="240" alt="US Demographic Map"> | <img src="Screenshots/Cross-the-Dateline.jpg" width="240" alt="Cross the Dateline"> | <img src="Screenshots/Cluster-Points.jpg" width="240" alt="Cluster Markers"> |
+| <img src="Screenshots/Heatmap.jpg" width="240" alt="Heatmap"> | <img src="Screenshots/US-Demographic-Map.jpg" width="240" alt="US Demographic Map"> | <img src="Screenshots/Cross-the-Dateline.jpg" width="240" alt="Cross the Dateline"> | <img src="Screenshots/Cluster-Markers.jpg" width="240" alt="Cluster Markers"> |
 
 Many samples draw their data from a style document - a style.json - shown beside the map and
 editable while it runs: change a color or a filter and the map follows.

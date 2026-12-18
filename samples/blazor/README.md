@@ -4,9 +4,9 @@ These are the samples for ThinkGeo Web Maps for Blazor. The map is a Razor compo
 and the code that feeds it is C# in the page. Each folder is a separate application with its own
 solution.
 
-| 3D Terrain | Lane-Level Navigation | The Globe | Vehicle Navigation |
+| Terrain and Hillshade | Lane-Level Navigation | The Globe | GPS Navigation |
 |---|---|---|---|
-| <img src="HowDoISample/Screenshots/3D-Terrain.webp" width="240" alt="3D Terrain"> | <img src="HowDoISample/Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="HowDoISample/Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="HowDoISample/Screenshots/Vehicle-Navigation.webp" width="240" alt="Vehicle Navigation"> |
+| <img src="HowDoISample/Screenshots/Terrain-and-Hillshade.webp" width="240" alt="Terrain and Hillshade"> | <img src="HowDoISample/Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="HowDoISample/Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="HowDoISample/Screenshots/GPS-Navigation.webp" width="240" alt="GPS Navigation"> |
 
 | Folder | |
 |---|---|

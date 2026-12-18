@@ -9,6 +9,15 @@
     "group": "Start Here"
   },
   {
+    "id": "features-two-ways",
+    "title": "Your Features, Two Ways",
+    "description": "The same application data - drawn shapes, placed markers, labels - once the classic way with a LayerOverlay rendered on the server, and once the new way with a MapStyle drawn in the browser. Hide a shape on each and watch what it costs.",
+    "href": "features-two-ways",
+    "source": "Features_Two_Ways",
+    "preicon": "fas fa-columns",
+    "group": "Start Here"
+  },
+  {
     "id": "vector-map-providers",
     "title": "Vector Map Providers",
     "description": "The hosted vector maps, each a style: ThinkGeo Maps light and dark over the same tiles, OpenFreeMap and any other server by its style URL alone.",
@@ -18,30 +27,13 @@
     "group": "Maps from a Service - Vector"
   },
   {
-    "id": "wfs",
-    "title": "WFS",
-    "description": "Cadastral parcels from a WFS 2.0 service, fetched by the server as each tile needs them and drawn in the browser.",
-    "href": "wfs",
-    "source": "WFS",
+    "id": "wfs-and-ogc-api-features",
+    "title": "WFS and OGC API Features",
+    "description": "Switch between Dutch cadastral parcels from WFS 2.0 and Spanish place names from OGC API - Features. Edit each style independently.",
+    "href": "wfs-and-ogc-api-features",
+    "aliases": ["wfs", "ogc-api-features"],
+    "source": "WFS_and_OGC_API_Features",
     "preicon": "fas fa-server",
-    "group": "Maps from a Service - Vector"
-  },
-  {
-    "id": "ogc-api-features",
-    "title": "OGC API - Features",
-    "description": "Named places from an OGC API - Features service, read in latitude and longitude and projected on the server before the tiles are cut.",
-    "href": "ogc-api-features",
-    "source": "OGC_API_Features",
-    "preicon": "fas fa-map-marker-alt",
-    "group": "Maps from a Service - Vector"
-  },
-  {
-    "id": "noaa-weather",
-    "title": "NOAA Weather",
-    "description": "Switch between live weather stations colored by temperature and active warnings colored by severity; edit each style while the map runs.",
-    "href": "noaa-weather",
-    "source": "NOAA_Weather",
-    "preicon": "fas fa-cloud",
     "group": "Maps from a Service - Vector"
   },
   {
@@ -55,19 +47,11 @@
   },
   {
     "id": "load-wms",
-    "title": "WMS",
-    "description": "View NASA GIBS true-color imagery from two days ago beneath roads and labels on a dark basemap.",
+    "title": "WMS and WMTS",
+    "description": "Switch between NASA GIBS true-color imagery from two days ago over WMS and the Swiss national map from swisstopo over WMTS.",
     "href": "wms",
+    "aliases": ["wmts", "work-with-ogc-services"],
     "source": "WMS",
-    "preicon": "fas fa-server",
-    "group": "Maps from a Service - Raster"
-  },
-  {
-    "id": "load-wmts",
-    "title": "WMTS",
-    "description": "Explore the Swiss national map served by swisstopo over WMTS.",
-    "href": "wmts",
-    "source": "WMTS",
     "preicon": "fas fa-server",
     "group": "Maps from a Service - Raster"
   },
@@ -100,8 +84,8 @@
   },
   {
     "id": "offline-tiles",
-    "title": "Offline Tiles",
-    "description": "Open local vector MBTiles or PMTiles, raster MBTiles or PMTiles, or a QGIS folder of z/x/y image tiles.",
+    "title": "Offline Tiles (MBTiles, PMTiles)",
+    "description": "Open local MBTiles and PMTiles archives containing vector or raster tiles, or load a QGIS folder of z/x/y image tiles.",
     "href": "offline-tiles",
     "source": "Offline_Tiles",
     "preicon": "fas fa-archive",
@@ -144,20 +128,12 @@
     "group": "Styling"
   },
   {
-    "id": "style-layer-toggles",
-    "title": "Style Layer Toggles",
-    "description": "Every layer of the basemap's style, listed with a checkbox. SetLayerVisibility switches any of them at runtime - the document records it, the map skips that layer as it draws, and no tile is fetched again.",
-    "href": "style-layer-toggles",
-    "source": "Style_Layer_Toggles",
-    "preicon": "fas fa-layer-group",
-    "group": "Styling"
-  },
-  {
-    "id": "insert-under-labels",
-    "title": "Insert a Layer Under the Labels",
-    "description": "A translucent wash placed above the streets and below the labels with InsertLayerAt(StyleLayerSlot.UnderLabels) - a spot in the layer stack an overlay, always on top of everything, can never reach.",
-    "href": "insert-under-labels",
-    "source": "Insert_Under_Labels",
+    "id": "customize-the-basemap",
+    "title": "Customize the Basemap",
+    "description": "Use style layer toggles to show or hide streets and symbols. Insert a layer under the labels to soften roads and aerial imagery.",
+    "href": "customize-the-basemap",
+    "aliases": ["style-layer-toggles", "insert-under-labels"],
+    "source": "Customize_The_Basemap",
     "preicon": "fas fa-layer-group",
     "group": "Styling"
   },
@@ -198,12 +174,12 @@
     "group": "Styling"
   },
   {
-    "id": "features-two-ways",
-    "title": "Your Features, Two Ways",
-    "description": "The same application data - drawn shapes, placed markers, labels - once the classic way with a LayerOverlay rendered on the server, and once the new way with a MapStyle drawn in the browser. Hide a shape on each and watch what it costs.",
-    "href": "features-two-ways",
-    "source": "Features_Two_Ways",
-    "preicon": "fas fa-columns",
+    "id": "color-utilities",
+    "title": "Color Utilities",
+    "description": "ColorCloudClient returns a coordinated palette of six colors to classify Frisco's census block groups by housing units.",
+    "href": "color-utilities",
+    "source": "Color_Utilities",
+    "preicon": "fas fa-palette",
     "group": "Styling"
   },
   {
@@ -217,35 +193,27 @@
   },
   {
     "id": "vehicle-navigation",
-    "title": "Vehicle Navigation",
-    "description": "Follows a vehicle along a GPS route: the camera eases from point to point, turned to the heading and tilted, while the trail grows behind it. Switch to an overview, tilt the camera, or restyle the same tiles dark.",
+    "title": "GPS Navigation",
+    "description": "Follow a vehicle along a recorded GPS route. Switch between a tilted camera that follows its heading and an overview of the route.",
     "href": "vehicle-navigation",
     "source": "Vehicle_Navigation",
     "preicon": "fas fa-location-arrow",
     "group": "Dynamic Data"
   },
   {
-    "id": "nexrad-radar",
-    "title": "NEXRAD Weather Radar",
-    "description": "Live US weather radar drawn over the basemap from six georeferenced images covering the last 25 minutes, refreshed every five minutes by the Iowa Environmental Mesonet.",
-    "href": "nexrad-radar",
-    "source": "Nexrad_Radar",
+    "id": "weather-radar-grids-and-alerts",
+    "title": "Weather Radar, Grids and Alerts",
+    "description": "Animate NEXRAD weather radar, explore NDFD wind as a vector field or edit styles for NOAA weather stations and warnings.",
+    "href": "weather-radar-grids-and-alerts",
+    "aliases": ["nexrad-radar", "wind-field", "noaa-weather"],
+    "source": "Weather_Radar_Grids_and_Alerts",
     "preicon": "fas fa-cloud-showers-heavy",
     "group": "Dynamic Data"
   },
   {
-    "id": "wind-field",
-    "title": "Wind as a Vector Field",
-    "description": "NDFD surface wind read from two GeoTIFF bands with GDAL and drawn as a field of arrows, each turned where the wind goes and sized and colored by speed.",
-    "href": "wind-field",
-    "source": "Wind_Field",
-    "preicon": "fas fa-wind",
-    "group": "Dynamic Data"
-  },
-  {
     "id": "3d-terrain",
-    "title": "3D Terrain",
-    "description": "Raises the Grand Canyon from open elevation tiles and drapes aerial imagery over it, with a relief layer whose style you can edit as the map follows.",
+    "title": "Terrain and Hillshade",
+    "description": "Explore the Grand Canyon with aerial imagery over elevation tiles. Toggle 3D terrain and edit the hillshade style to compare the relief.",
     "href": "3d-terrain",
     "source": "Terrain_3D",
     "preicon": "fas fa-mountain",
@@ -263,19 +231,11 @@
   {
     "id": "map-navigation",
     "title": "Map Navigation",
-    "description": "Navigate midtown Manhattan with the gestures built into the map - drag to pan, the wheel to zoom, right-drag to rotate and tilt - while the center is read back in latitude and longitude.",
+    "description": "Pan, rotate and tilt Manhattan in 3D. Zoom to extents and scales, center on Frisco and edit the city boundary style.",
+    "aliases": ["zoom-to-extents"],
     "href": "map-navigation",
     "source": "Map_Navigation",
     "preicon": "fas fa-location-arrow",
-    "group": "Map Navigation"
-  },
-  {
-    "id": "zoom-to-extents",
-    "title": "Zoom to Extents and Scales",
-    "description": "Every way the map can be told where to look - a step, a scale, a layer's bounds, a point, a bearing - with what it looks at read back.",
-    "href": "zoom-to-extents",
-    "source": "Zoom_To_Extents",
-    "preicon": "fas fa-expand",
     "group": "Map Navigation"
   },
   {
@@ -298,38 +258,21 @@
   },
   {
     "id": "markers",
-    "title": "Markers",
-    "description": "Add and remove markers, switch a pulsing SVG marker on or off, and tilt the map to see markers stay anchored to their places.",
+    "title": "Markers and Popups",
+    "description": "Add animated markers, tilt the map and show hotel popups, or switch to Mark the Places and click a flag for country details.",
     "href": "markers",
+    "aliases": ["popups", "mark-the-places"],
     "source": "Markers",
     "preicon": "fas fa-map-marker-alt",
     "group": "Markers & Popups"
   },
   {
-    "id": "popups",
-    "title": "Popups",
-    "description": "A popup per hotel from a shapefile, each a piece of the page the browser keeps anchored to its place.",
-    "href": "popups",
-    "source": "Popups",
-    "preicon": "far fa-comment-alt",
-    "group": "Markers & Popups"
-  },
-  {
     "id": "display-cluster-points",
-    "title": "Cluster Points",
-    "description": "Simulated sightings grouped in the browser. Zoom in to split numbered cluster circles into individual points, or zoom out to merge them.",
+    "title": "Cluster Markers",
+    "description": "Zoom out to group nearby sighting points into numbered clusters. Zoom in to see individual markers.",
     "href": "display-cluster-points",
     "source": "Display_Cluster_Points",
     "preicon": "fas fa-braille",
-    "group": "Markers & Popups"
-  },
-  {
-    "id": "marker",
-    "title": "Mark the Places",
-    "description": "Shows how to mark a place with beautiful icons and detailed information.",
-    "href": "mark-the-places",
-    "source": "Mark_the_Places",
-    "preicon": "fas fa-map-marked-alt",
     "group": "Markers & Popups"
   },
   {
@@ -389,19 +332,11 @@
   {
     "id": "shape-operations",
     "title": "Shape Operations",
-    "description": "Buffer, union, intersect, difference, simplify, convex hull and more, run on shapes drawn on the map and animated as the parameter changes.",
+    "description": "Animate geometry operations on Frisco city limits or explore shape measurements on parks and trails, including area, perimeter, length and shortest lines.",
+    "aliases": ["shape-measurements"],
     "href": "shape-operations",
     "source": "Shape_Operations",
     "preicon": "fas fa-shapes",
-    "group": "Shapes & Spatial Queries"
-  },
-  {
-    "id": "shape-measurements",
-    "title": "Shape Measurements",
-    "description": "Area, length, perimeter, distance and the point nearest to a click, measured on Frisco parks and trails in the unit you choose.",
-    "href": "shape-measurements",
-    "source": "Shape_Measurements",
-    "preicon": "fas fa-ruler",
     "group": "Shapes & Spatial Queries"
   },
   {
@@ -459,18 +394,19 @@
     "group": "Projections"
   },
   {
-    "id": "geocoding",
-    "title": "Geocoding",
-    "description": "Find locations by address, or click the map to find nearby addresses, roads and places.",
-    "href": "geocoding",
-    "source": "Geocoding",
+    "id": "geocoding-and-time-zones",
+    "title": "Geocoding and Time Zones",
+    "description": "Search by address, or click the map to find nearby addresses, roads and places, local time, daylight saving status and the time zone boundary.",
+    "href": "geocoding-and-time-zones",
+    "aliases": ["geocoding", "timezone"],
+    "source": "Geocoding_and_Time_Zones",
     "preicon": "fas fa-search-location",
     "group": "Cloud Services"
   },
   {
     "id": "routing",
-    "title": "Routing",
-    "description": "Visit stops in order, optimize a round trip, or find the areas reachable within 15 to 60 minutes.",
+    "title": "Routing and Drive-Time Areas",
+    "description": "Visit stops in order, optimize a round trip, or map the areas reachable within 15 to 60 minutes of driving.",
     "href": "routing",
     "source": "Routing",
     "preicon": "fas fa-route",
@@ -483,24 +419,6 @@
     "href": "elevation",
     "source": "Elevation",
     "preicon": "fas fa-mountain",
-    "group": "Cloud Services"
-  },
-  {
-    "id": "timezone",
-    "title": "Time Zone",
-    "description": "Click the map to see the time zone, current local time, daylight saving status, and time zone boundary.",
-    "href": "timezone",
-    "source": "Timezone",
-    "preicon": "far fa-clock",
-    "group": "Cloud Services"
-  },
-  {
-    "id": "color-utilities",
-    "title": "Color Utilities",
-    "description": "ColorCloudClient returns a coordinated palette of six colors to classify Frisco's census block groups by housing units.",
-    "href": "color-utilities",
-    "source": "Color_Utilities",
-    "preicon": "fas fa-palette",
     "group": "Cloud Services"
   },
   {

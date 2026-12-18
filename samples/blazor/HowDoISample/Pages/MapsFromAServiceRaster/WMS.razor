@@ -1,14 +1,26 @@
 @page "/wms"
+@page "/wmts"
+@inject NavigationManager Navigation
 @page "/work-with-ogc-services"
 @rendermode InteractiveServer
 @using ThinkGeo.Core
 
 <div class="map-container" style="position:relative">
-    <MapView Id="map" MapUnit="GeographyUnit.Meter"
+    <MapView @key="useWmts" Id="@(useWmts ? "swissMap" : "nasaMap")" MapUnit="GeographyUnit.Meter"
              Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
              Center="@InitialCenter" Zoom="InitialZoom" Bearing="0" Pitch="0">
         <OverlaysSetting>
-            @if (style != null)
+            @if (useWmts)
+            {
+                <WmtsTileOverlay Id="WmtsOverlay"
+                                 ServerUri="@wmtsUri"
+                                 ActiveLayerName="ch.swisstopo.pixelkarte-farbe-pk25.noscale"
+                                 ActiveStyleName="ch.swisstopo.pixelkarte-farbe-pk25.noscale"
+                                 TileMatrixSetName="3857_18"
+                                 OutputFormat="image/jpeg"
+                                 TileHeight="256" TileWidth="256" />
+            }
+            else if (style != null)
             {
                 <VectorTileOverlay Id="Basemap" Style="@style" RasterTileSource="@imagery" RasterSourceId="imagery" />
             }
@@ -21,23 +33,36 @@
             </MapTools>
         </MapToolsSetting>
     </MapView>
-    @if (error != null)
-    {
-        <div role="alert" style="position:absolute;top:12px;right:12px;background:white;padding:8px">@error</div>
-    }
-
+    <div style="position:absolute;z-index:10;top:12px;right:12px;max-width:80%;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
+        <label style="display:block"><input type="radio" name="service" checked="@(!useWmts)" @onchange="@(() => useWmts = false)" /> WMS - NASA GIBS</label>
+        <label style="display:block"><input type="radio" name="service" checked="@useWmts" @onchange="@(() => useWmts = true)" /> WMTS - Swiss national map</label>
+        @if (!useWmts && style == null)
+        {
+            <div role="status">@(error ?? "Loading NASA imagery...")</div>
+        }
+    </div>
 </div>
 
 @code {
-    private static readonly PointShape InitialCenter = new(-10500000, 4500000);
-    private const int InitialZoom = 4;
+    private bool useWmts;
+    private static readonly PointShape NasaCenter = new(-10500000, 4500000);
+    private static readonly PointShape SwissCenter = new(930000, 5900000);
+    private PointShape InitialCenter => useWmts ? SwissCenter : NasaCenter;
+    private int InitialZoom => useWmts ? 11 : 4;
+    private readonly Uri wmtsUri = new Uri("https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml");
     private MapStyle style;
     private WmsRasterTileSource imagery;
     private string error;
 
+    protected override void OnInitialized()
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
+        useWmts = path.Equals("wmts", StringComparison.OrdinalIgnoreCase);
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (useWmts || imagery != null || error != null) return;
         try
         {
             imagery = new WmsRasterTileSource(new Uri("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"));

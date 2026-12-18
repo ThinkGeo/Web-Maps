@@ -1,12 +1,10 @@
-@page "/noaa-weather"
-@rendermode InteractiveServer
 @using ThinkGeo.Core
 @using System.Text.Json.Nodes
 @implements IDisposable
 
 <div class="map-container" style="display:flex">
     <div style="flex:1;min-width:0;position:relative">
-        <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
+        <MapView Id="noaaMap" @ref="map" MapUnit="GeographyUnit.Meter"
                  Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
                  Center="@InitialCenter" Zoom="InitialZoom" Bearing="0" Pitch="0">
             <OverlaysSetting>

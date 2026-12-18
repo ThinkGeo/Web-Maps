@@ -18,13 +18,13 @@ Where the data under this folder comes from.
 | `SQLite/frisco-restaurants.sqlite` | Databases | Frisco restaurants, ThinkGeo sample data |
 | `GeoPackage/mora_surficial_geology.gpkg` | Databases | Mount Rainier surficial geology, US Geological Survey / National Park Service (public domain, EPSG:26910) |
 | `Csv/Frisco_Mosquitos.csv` | Isolines, Vector File Formats | Mosquito trap counts around Frisco, Web Mercator |
-| `Csv/vehicle-route.csv` | Vehicle Navigation, Custom Feature Sources | A GPS trace through Lower Manhattan |
+| `Csv/vehicle-route.csv` | GPS Navigation, Custom Feature Sources | A GPS trace through Lower Manhattan |
 | `Ndfd/ds.wspd.tif`, `ds.wdir.tif` | Wind as a Vector Field | NOAA National Digital Forecast Database wind speed and direction, converted from GRIB (public domain) |
 | `OpenDrive/` | Lane-Level Navigation | DLR HD map of Wolfsburg, CC BY 4.0 - see `OpenDrive/README.md` |
 | `GeoTiff/World.tif` | Project a Raster, Raster File Formats | ThinkGeo sample world imagery |
 | `GeoTiff/m_3309650_*.tif`, `Jpg/m_3309650_*.jpg` | Raster File Formats | USDA National Agriculture Imagery Program aerial photo of Frisco, 2016 (public domain) |
 | `Shapefile/Frisco 2010 Census Housing Units` | Color Utilities | Frisco census block groups with 2010 housing-unit counts, City of Frisco open data (EPSG:2276) |
-| `Pmtiles/frisco.pmtiles`, `style.json` | Offline Tiles | Frisco cut from Protomaps (OpenStreetMap data, ODbL) with the Protomaps light style |
-| `Mbtiles/maplibre.mbtiles`, `style.json` | Offline Tiles | The MapLibre demo tiles of the world (Natural Earth, public domain) with the MapLibre demo style |
-| `Mbtiles/test.mbtiles`, `Pmtiles/stamen_toner.pmtiles`, `OSM_Tiles_z0-z5_Created_By_QGIS.zip` | Offline Tiles | Raster tile samples copied from WPF HowDoI v15; the latter two contain OpenStreetMap-derived cartography |
+| `Pmtiles/frisco.pmtiles`, `style.json` | Offline Tiles (MBTiles, PMTiles) | Frisco cut from Protomaps (OpenStreetMap data, ODbL) with the Protomaps light style |
+| `Mbtiles/maplibre.mbtiles`, `style.json` | Offline Tiles (MBTiles, PMTiles) | The MapLibre demo tiles of the world (Natural Earth, public domain) with the MapLibre demo style |
+| `Mbtiles/test.mbtiles`, `Pmtiles/stamen_toner.pmtiles`, `OSM_Tiles_z0-z5_Created_By_QGIS.zip` | Offline Tiles (MBTiles, PMTiles) | Raster tile samples copied from WPF HowDoI v15; the latter two contain OpenStreetMap-derived cartography |
 | `Data.xml` | Draw and Modify Geometries | Hand-drawn sample shapes |

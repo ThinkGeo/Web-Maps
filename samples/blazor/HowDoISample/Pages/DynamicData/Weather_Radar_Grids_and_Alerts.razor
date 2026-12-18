@@ -1,0 +1,44 @@
+@page "/weather-radar-grids-and-alerts"
+@page "/nexrad-radar"
+@page "/wind-field"
+@page "/noaa-weather"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+
+<div class="map-container" style="display:flex;flex-direction:column">
+    <div role="group" aria-label="Weather data" style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 10px;background:#303030;color:white;font:13px system-ui">
+        <label><input type="radio" name="weather" @onchange="() => view = View.Radar" checked="@(view == View.Radar)" /> NEXRAD radar</label>
+        <label><input type="radio" name="weather" @onchange="() => view = View.Wind" checked="@(view == View.Wind)" /> Wind grid</label>
+        <label><input type="radio" name="weather" @onchange="() => view = View.Noaa" checked="@(view == View.Noaa)" /> NOAA stations and alerts</label>
+    </div>
+    <div style="flex:1;min-height:0">
+        @switch (view)
+        {
+            case View.Radar:
+                <WeatherRadar />
+                break;
+            case View.Wind:
+                <WeatherWind />
+                break;
+            case View.Noaa:
+                <WeatherNoaa />
+                break;
+        }
+    </div>
+</div>
+
+@code {
+    private enum View { Radar, Wind, Noaa }
+    private View view;
+
+    protected override void OnInitialized()
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
+        view = path.ToLowerInvariant() switch
+        {
+            "wind-field" => View.Wind,
+            "noaa-weather" => View.Noaa,
+            _ => View.Radar
+        };
+    }
+}

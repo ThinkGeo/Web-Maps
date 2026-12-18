@@ -1,0 +1,187 @@
+@page "/wfs-and-ogc-api-features"
+@page "/ogc-api-features"
+@page "/wfs"
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+@using ThinkGeo.Core
+@using System.Text.Json.Nodes
+
+<div class="map-container" style="display:flex">
+    @* Each service owns its map lifetime so late tile responses cannot reach the next view. *@
+    <div @key="service" style="flex:1;min-width:0;position:relative">
+        <MapView Id="@service.Id" MapUnit="GeographyUnit.Meter"
+                 Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
+                 Center="@service.Center" Zoom="@service.Zoom" Bearing="0" Pitch="0">
+            <OverlaysSetting>
+                <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
+                                                ApiKey="@GlobalSettings.ThinkGeoApiKey" />
+                <VectorTileOverlay Id="Features" @ref="overlay" StyleJson="@service.Applied" FeatureSources="@sources" SourceId="features" />
+            </OverlaysSetting>
+            <MapToolsSetting>
+                <MapTools>
+                    <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
+                                    CenterButtonCenter="@service.Center" CenterButtonZoom="@service.Zoom"
+                                    CenterButtonBearing="0" CenterButtonPitch="0" />
+                    <CompassMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="10" />
+                    <HomeMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="60"
+                                 Center="@service.Center" Zoom="@service.Zoom" Bearing="0" Pitch="0" />
+                </MapTools>
+            </MapToolsSetting>
+        </MapView>
+        <LoadingIndicator WaitUntilDrawn="@(token => overlay.WaitUntilDrawnAsync(token))" Label="@(service == wfs ? "Loading WFS parcels..." : "Loading OGC API features...")" />
+    </div>
+    <div style="width:clamp(230px,28%,320px);flex-shrink:0;box-sizing:border-box;margin-left:10px;background:dimgray;color:whitesmoke;font:13px system-ui;display:flex;flex-direction:column;min-height:0">
+        <fieldset style="margin:8px">
+            <legend style="font-size:16px;font-weight:600;margin-bottom:4px">Service</legend>
+            <label style="display:block">
+                <input type="radio" name="service" checked="@(service == wfs)" @onchange="() => SelectService(wfs)" />
+                WFS 2.0 · PDOK, Netherlands
+            </label>
+            <label style="display:block">
+                <input type="radio" name="service" checked="@(service == ogc)" @onchange="() => SelectService(ogc)" />
+                OGC API - Features · IGN, Spain
+            </label>
+        </fieldset>
+        <div style="padding:0 8px 6px;line-height:1.4">
+            @if (service == wfs)
+            {
+                <p>PDOK returns cadastral parcels in Web Mercator. The server requests features for each tile and the browser draws parcel outlines and numbers.</p>
+            }
+            else
+            {
+                <p>IGN returns named places in longitude and latitude. The server projects them to Web Mercator before cutting tiles.</p>
+                <div style="font-size:11px;line-height:1.35">Data: © <a href="https://api-features.ign.es/" target="_blank" rel="noopener" style="color:#d9ecff">Instituto Geográfico Nacional (IGN)</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#d9ecff">CC BY 4.0</a>.</div>
+            }
+        </div>
+        <label for="service-style" style="padding:0 8px 4px;font-weight:600">style.json · edit the selected service</label>
+        <textarea id="service-style" @key="service" @bind="service.Draft" @bind:event="oninput" @bind:after="EditorChanged" spellcheck="false" wrap="soft"
+                  aria-label="style.json editor"
+                  style="flex:1;min-height:0;width:100%;box-sizing:border-box;background:#fff;color:#222;font:11.5px Consolas,monospace;padding:6px;border:0;border-top:1px solid #ccc;resize:none;white-space:pre-wrap;overflow-wrap:anywhere"></textarea>
+        <div style="padding:4px 8px 6px;color:@(service.Valid ? "#c9f5d2" : "#ffd0d0")" role="status">@service.Status</div>
+    </div>
+</div>
+
+@code {
+    private sealed class Service(string id, PointShape center, int zoom, string style)
+    {
+        public string Id { get; } = id;
+        public PointShape Center { get; } = center;
+        public int Zoom { get; } = zoom;
+        public string Draft { get; set; } = style;
+        public string Applied { get; set; } = style;
+        public string Status { get; set; } = "";
+        public bool Valid { get; set; } = true;
+        public int Revision { get; set; }
+    }
+
+    private readonly Service wfs = new("wfs", new PointShape(544950, 6867650), 17, ParcelStyle);
+    private readonly Service ogc = new("ogc", new PointShape(235690, 5057360), 14, PlaceStyle);
+    private Service service;
+    private VectorTileOverlay overlay;
+    private GeoCollection<FeatureSource> sources;
+
+    protected override void OnInitialized()
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
+        SelectService(path.Equals("ogc-api-features", StringComparison.OrdinalIgnoreCase) ? ogc : wfs);
+    }
+
+    private void SelectService(Service selected)
+    {
+        service = selected;
+        var tiles = new FeatureSourceVectorTileSource();
+        if (selected == wfs)
+        {
+            tiles.FeatureSources.Add("parcels", new WfsV2AsyncFeatureSource(
+                "https://service.pdok.nl/kadaster/kadastralekaart/wfs/v5_0", "kadastralekaart:Perceel")
+            {
+                TimeoutInSeconds = 120,
+                Crs = "urn:ogc:def:crs:EPSG::3857"
+            });
+        }
+        else
+        {
+            tiles.FeatureSources.Add("places", new OgcApiAsyncFeatureSource("https://api-features.ign.es", "namedplace")
+            {
+                ProjectionConverter = new ProjectionConverter(4326, 3857)
+            });
+        }
+        sources = tiles.FeatureSources;
+    }
+
+    private async Task EditorChanged()
+    {
+        // Keep drafts and the last valid style separate even if the user switches during the delay.
+        var selected = service;
+        var revision = ++selected.Revision;
+        await Task.Delay(400);
+        if (revision != selected.Revision) return;
+
+        try
+        {
+            if (JsonNode.Parse(selected.Draft) is not JsonObject json || json["layers"] is not JsonArray)
+                throw new System.Text.Json.JsonException("Expected a style with a layers array.");
+
+            selected.Applied = selected.Draft;
+            selected.Valid = true;
+            selected.Status = $"Applied at {DateTime.Now:HH:mm:ss}";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            selected.Valid = false;
+            selected.Status = "Not applied - " + exception.Message.Split('\n')[0].TrimEnd('\r');
+        }
+    }
+
+    private const string ParcelStyle = @"{
+  ""layers"": [
+    { ""type"": ""fill"",
+      ""source-layer"": ""parcels"",
+      ""paint"": { ""fill-color"": ""rgba(255,140,0,0.18)"" } },
+
+    { ""type"": ""line"",
+      ""source-layer"": ""parcels"",
+      ""paint"": {
+          ""line-color"": ""rgba(255,69,0,1)"",
+          ""line-width"": 2 }
+    },
+
+    { ""type"": ""symbol"",
+      ""source-layer"": ""parcels"",
+      ""layout"": {
+          ""text-field"": [""get"", ""perceelnummer""],
+          ""text-font"": [""Noto Sans Bold""],
+          ""text-size"": 11 },
+      ""paint"": {
+          ""text-color"": ""rgba(150,40,0,1)"",
+          ""text-halo-color"": ""rgba(255,255,255,1)"",
+          ""text-halo-width"": 1.5 }
+    }
+  ]
+}";
+
+    private const string PlaceStyle = @"{
+  ""layers"": [
+    { ""type"": ""circle"",
+      ""source-layer"": ""places"",
+      ""paint"": {
+          ""circle-radius"": 5,
+          ""circle-color"": ""rgba(139,0,0,1)"" }
+    },
+
+    { ""type"": ""symbol"",
+      ""source-layer"": ""places"",
+      ""layout"": {
+          ""text-field"": [""get"", ""etiqueta""],
+          ""text-font"": [""Noto Sans Bold""],
+          ""text-size"": 13,
+          ""text-offset"": [0, -0.9],
+          ""text-anchor"": ""bottom"" },
+      ""paint"": {
+          ""text-color"": ""rgba(139,0,0,1)"",
+          ""text-halo-color"": ""rgba(245,245,245,1)"",
+          ""text-halo-width"": 2 }
+    }
+  ]
+}";
+}

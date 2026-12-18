@@ -1,12 +1,62 @@
 @page "/markers"
+@page "/mark-the-places"
+@page "/popups"
+@inject NavigationManager Navigation
 @rendermode InteractiveServer
 @using ThinkGeo.Core
 @implements IDisposable
 
 <div class="map-container">
+    @if (showPlaces)
+    {
+        <MapView Id="placesMap" MapUnit="@ThinkGeo.Core.GeographyUnit.Meter"
+                 Width="100"
+                 Height="100"
+                 MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
+                 Center="@(new PointShape(1056665.479014, 6066042.564712))"
+                 Zoom="5">
+            <OverlaysSetting>
+                <ThinkGeoCloudRasterMapsOverlay Id="RasterOverlay"
+                                                ApiKey="@GlobalSettings.ThinkGeoApiKey"
+                                                MapType="ThinkGeoCloudRasterMapsMapType.Light_V2_X1" />
+            </OverlaysSetting>
+            <MarkerOverlaySetting>
+                <SimpleMarkerOverlay MarkerSource="@markerPlaces">
+                    <MarkersSetting>
+                        @{
+                            var ctx = context as MarkerPlaceModel;
+                            <Marker Id="@ctx.Id" Position="@ctx.Position"
+                                    Style="@ctx.Style" OnClick="SelectPlace" />
+                        }
+
+                    </MarkersSetting>
+                </SimpleMarkerOverlay>
+            </MarkerOverlaySetting>
+            <PopupOverlaySetting>
+                <PopupOverlay Id="PopupOverlay">
+                    <PopupSetting>
+                        <Popup Id="place-details" Position="@(clickedMarker?.Position)" OffsetY="-35" AutoPan="true">
+                            @if (clickedMarker != null)
+                            {
+                                <p style="margin:0;max-height:180px;overflow:auto;white-space:normal"><strong>@clickedMarker.Id</strong> @clickedMarker.Description</p>
+                            }
+                        </Popup>
+                    </PopupSetting>
+                </PopupOverlay>
+            </PopupOverlaySetting>
+            <MapToolsSetting>
+                <MapTools>
+                    <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
+                                    CenterButtonCenter="@(new PointShape(1056665.479014, 6066042.564712))" CenterButtonZoom="5" />
+                </MapTools>
+            </MapToolsSetting>
+        </MapView>
+    }
+    else
+    {
         <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
                  Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
-                 Center="@(new PointShape(-10777290, 3908740))" Zoom="15" Pitch="@pitch"
+                 Center="@(new PointShape(-10777290, 3908740))" Zoom="@initialZoom" Pitch="@pitch"
                  OnClick="@Clicked" OnReady="@MapReadyAsync">
             <OverlaysSetting>
                 <ThinkGeoCloudVectorMapsOverlay Id="Basemap" MapType="ThinkGeoCloudVectorMapsMapType.Light"
@@ -15,30 +65,56 @@
             <MarkerOverlaySetting>
                 <SimpleMarkerOverlay Id="Pins" @ref="pins" OnClick="@PinClicked" />
             </MarkerOverlaySetting>
+            <PopupOverlaySetting>
+                <PopupOverlay Id="Hotels" PopupSource="@(showHotels ? hotels : Enumerable.Empty<Feature>())">
+                    <PopupSetting Context="hotel">
+                        <Popup Id="@("hotel-" + ((Feature)hotel).Id)" Position="@(((Feature)hotel).GetShape().GetCenterPoint())">
+                            <div style="font:12px system-ui;white-space:nowrap">@(((Feature)hotel).ColumnValues["NAME"])</div>
+                        </Popup>
+                    </PopupSetting>
+                </PopupOverlay>
+            </PopupOverlaySetting>
             <MapToolsSetting>
                 <MapTools>
                     <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
-                                    CenterButtonCenter="@(new PointShape(-10777290, 3908740))" CenterButtonZoom="15" />
+                                    CenterButtonCenter="@(new PointShape(-10777290, 3908740))" CenterButtonZoom="@initialZoom" />
                 </MapTools>
             </MapToolsSetting>
         </MapView>
-    <div style="position:absolute;top:12px;right:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
-        <div style="font-weight:600;margin-bottom:6px">Markers</div>
-        <div style="font-weight:600;margin-bottom:6px">Mouse</div>
-        <label style="display:block"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.AddStatic)" @onchange="@(() => mode = MarkerMode.AddStatic)" /> Add a static marker</label>
-        <label style="display:block;margin-top:6px"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.AddAnimated)" @onchange="@(() => mode = MarkerMode.AddAnimated)" /> Add an animated marker</label>
-        <label style="display:block;margin-top:6px"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.Remove)" @onchange="@(() => mode = MarkerMode.Remove)" /> Remove a marker</label>
-        <div style="margin-top:6px;color:#e5e5e5">Click the map to add the selected type, or click a marker in remove mode.</div>
-        <label style="display:block;margin-top:14px">Tilt: @pitch.ToString("0")°
-            <input aria-label="Tilt" type="range" min="0" max="60" step="1" value="@pitch" style="width:100%" @oninput="@(e => pitch = Convert.ToDouble(e.Value))" />
-        </label>
-        <div style="font-weight:600;margin-top:14px">Animated marker</div>
-        <div style="color:#e5e5e5;line-height:1.4;margin-top:6px">The pulsing red dot uses an animated SVG image. Tilt the map to see the markers stay anchored to their places.</div>
-        <label style="display:block;margin-top:6px"><input type="checkbox" checked="@animated" @onchange="ToggleAnimationAsync" /> Animate all animated markers</label>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:9px">
-            <button class="btn btn-sm btn-light" @onclick="ClearAsync">Clear</button>
-            <span style="color:#e5e5e5">@count markers</span>
+    }
+    <div style="position:absolute;z-index:10;top:12px;right:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
+        <div style="font-weight:600;margin-bottom:6px">Markers and Popups</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+            <button class="btn btn-sm btn-light" disabled="@(!showPlaces)" @onclick="() => SwitchView(false)">Markers and hotels</button>
+            <button class="btn btn-sm btn-light" disabled="@showPlaces" @onclick="() => SwitchView(true)">Mark the Places</button>
         </div>
+        @if (showPlaces)
+        {
+            <div>Click a flag to learn about the country.</div>
+        }
+        else
+        {
+            <div style="font-weight:600;margin-bottom:6px">Mouse</div>
+            <label style="display:block"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.AddStatic)" @onchange="@(() => mode = MarkerMode.AddStatic)" /> Add a static marker</label>
+            <label style="display:block;margin-top:6px"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.AddAnimated)" @onchange="@(() => mode = MarkerMode.AddAnimated)" /> Add an animated marker</label>
+            <label style="display:block;margin-top:6px"><input type="radio" name="marker-mode" checked="@(mode == MarkerMode.Remove)" @onchange="@(() => mode = MarkerMode.Remove)" /> Remove a marker</label>
+            <div style="margin-top:6px;color:#e5e5e5">Click the map to add the selected type, or click a marker in remove mode.</div>
+            <label style="display:block;margin-top:14px">Tilt: @pitch.ToString("0")°
+                <input aria-label="Tilt" type="range" min="0" max="60" step="1" value="@pitch" style="width:100%" @oninput="@(e => pitch = Convert.ToDouble(e.Value))" />
+            </label>
+            <div style="font-weight:600;margin-top:14px">Animated marker</div>
+            <div style="color:#e5e5e5;line-height:1.4;margin-top:6px">The pulsing red dot uses an animated SVG image. Tilt the map to see the markers stay anchored to their places.</div>
+            <label style="display:block;margin-top:6px"><input type="checkbox" checked="@animated" @onchange="ToggleAnimationAsync" /> Animate all animated markers</label>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:9px">
+                <button class="btn btn-sm btn-light" @onclick="ClearAsync">Clear</button>
+                <span style="color:#e5e5e5">@count markers</span>
+            </div>
+            <label style="display:block;margin-top:14px"><input type="checkbox" @bind="showHotels" /> Show hotel popups</label>
+            @if (showHotels)
+            {
+                <div role="status" style="margin-top:6px">@hotels.Count hotels. Close a popup with its corner button.</div>
+            }
+        }
     </div>
 </div>
 
@@ -58,9 +134,54 @@
     private int next = 1;
     private bool disposed;
 
+    private List<Feature> hotels;
+    private bool showPlaces;
+    private readonly List<MarkerPlaceModel> markerPlaces = MarkerPlaceModel.GetMarkerPlaces();
+    private MarkerPlaceModel clickedMarker;
+
+    private void SelectPlace(ClickedMarkerEventArgs args)
+    {
+        clickedMarker = markerPlaces.First(place => place.Id == args.ClickedMarker.Id);
+    }
+
+    private void SwitchView(bool places)
+    {
+        if (places == showPlaces) return;
+        if (places && pins != null)
+        {
+            // Keep user pins while the country map replaces the editable map.
+            foreach (var marker in pins.Markers)
+                pending.Add(marker.Id, marker);
+            pins = null;
+        }
+        clickedMarker = null;
+        showPlaces = places;
+    }
+
+    private bool showHotels;
+    private int initialZoom;
+
     protected override void OnInitialized()
     {
-        // The first marker is in place before the overlay reaches the browser.
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
+        showPlaces = path.Equals("mark-the-places", StringComparison.OrdinalIgnoreCase);
+        showHotels = path.Equals("popups", StringComparison.OrdinalIgnoreCase);
+        initialZoom = showHotels ? 14 : 15;
+
+        var source = new ShapeFileFeatureSource("./Data/Shapefile/Hotels.shp")
+        {
+            ProjectionConverter = new ProjectionConverter(2276, 3857)
+        };
+        source.Open();
+        try
+        {
+            hotels = source.GetAllFeatures(new[] { "NAME" }).ToList();
+        }
+        finally
+        {
+            source.Close();
+        }
+
         Add(new PointShape(-10777290, 3908740));
         Add(new PointShape(-10776790, 3908990), true);
     }
@@ -82,6 +203,7 @@
 
     private async Task MapReadyAsync()
     {
+        if (disposed || showPlaces) return;
         foreach (var marker in pending)
         {
             pins.Markers.Add(marker.Id, marker);
@@ -92,15 +214,16 @@
 
     private async Task Clicked(ClickedMapViewEventArgs args)
     {
-        if (disposed || mode == MarkerMode.Remove) return;
+        if (disposed || showPlaces || mode == MarkerMode.Remove) return;
         await map.WhenReady;
+        if (disposed || showPlaces) return;
         Add(new PointShape(args.WorldX, args.WorldY), mode == MarkerMode.AddAnimated);
         await pins.RedrawAsync();
     }
 
     private async Task PinClicked(ClickedMarkerOverlayEventArgs args)
     {
-        if (disposed || mode != MarkerMode.Remove || !pins.Markers.Contains(args.ClickedMarker.Id)) return;
+        if (disposed || showPlaces || mode != MarkerMode.Remove || !pins.Markers.Contains(args.ClickedMarker.Id)) return;
         pins.Markers.Remove(args.ClickedMarker.Id);
         animatedIds.Remove(args.ClickedMarker.Id);
         count--;
@@ -112,6 +235,7 @@
         animated = (bool)args.Value;
         if (disposed) return;
         await map.WhenReady;
+        if (disposed || showPlaces) return;
         foreach (var id in animatedIds)
         {
             pins.Markers[id].Style = animated ? Pulsing : Still;
@@ -123,6 +247,7 @@
     {
         if (disposed) return;
         await map.WhenReady;
+        if (disposed || showPlaces) return;
         pins.Markers.Clear();
         animatedIds.Clear();
         count = 0;

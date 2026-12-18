@@ -20,7 +20,7 @@
             <MapToolsSetting>
                 <MapTools>
                     <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
-                                    CenterButtonCenter="@InitialCenter" CenterButtonZoom="InitialZoom"
+                                    CenterButtonCenter="@resetCenter" CenterButtonZoom="@resetZoom"
                                     CenterButtonBearing="0" CenterButtonPitch="0" />
                 </MapTools>
             </MapToolsSetting>
@@ -52,6 +52,8 @@
 @code {
     private static readonly PointShape InitialCenter = new PointShape(-10780300, 3915800);
     private const int InitialZoom = 12;
+    private PointShape resetCenter = InitialCenter;
+    private int resetZoom = InitialZoom;
 
     private const string StyleJson = @"{
   ""layers"": [
@@ -148,13 +150,18 @@
             sources = new GeoCollection<FeatureSource> { { "data", source } };
             ok = true;
             status = source.GetType().Name;
-            await InvokeAsync(StateHasChanged);
-
-            if (bounds != null && bounds.Width > 0 && bounds.Height > 0)
+            var hasExtent = bounds != null && bounds.Width > 0 && bounds.Height > 0;
+            if (hasExtent)
             {
                 bounds.ScaleUp(20);
-                await map.ZoomToExtentAsync(bounds);
+                resetCenter = bounds.GetCenterPoint();
+                var scale = MapUtil.GetScale(GeographyUnit.Meter, bounds, map.ActualWidth, map.ActualHeight);
+                resetZoom = MapUtil.GetFloorZoomLevelIndex(scale, map.ZoomScales) + 1;
             }
+            await InvokeAsync(StateHasChanged);
+
+            if (hasExtent)
+                await map.ZoomToExtentAsync(bounds);
 
             // ZoomToExtentAsync only moves the camera. The replacement overlay still has
             // server-side database queries and vector tiles to finish loading afterward.

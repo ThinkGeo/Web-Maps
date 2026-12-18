@@ -19,11 +19,11 @@
             <MapToolsSetting>
                 <MapTools>
                     <ZoomBarMapTool Location="ZoomBarLocation.UpperLeft" UseNavigationStyle="true"
-                                    CenterButtonCenter="@InitialCenter" CenterButtonZoom="InitialZoom"
+                                    CenterButtonCenter="@homeCenter" CenterButtonZoom="@homeZoom"
                                     CenterButtonBearing="0" CenterButtonPitch="0" />
                     <CompassMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="10" />
                     <HomeMapTool Location="ZoomBarLocation.UpperRight" OffsetX="10" OffsetY="60"
-                                 Center="@InitialCenter" Zoom="InitialZoom" Bearing="0" Pitch="0" />
+                                 Center="@homeCenter" Zoom="InitialZoom" Scale="@homeScale" Bearing="0" Pitch="0" />
                 </MapTools>
             </MapToolsSetting>
         </MapView>
@@ -55,6 +55,9 @@
     };
 
     private MapView map;
+    private PointShape homeCenter = InitialCenter;
+    private double? homeScale;
+    private int homeZoom = InitialZoom;
     private GeoCollection<LayerBase> layers;
     private string format = Formats[0];
     private string status = "";
@@ -118,6 +121,13 @@
             layers = new GeoCollection<LayerBase> { { "raster", layer } };
             ok = true;
             status = layer.GetType().Name;
+            if (bounds != null && bounds.Width > 0 && bounds.Height > 0)
+            {
+                // Both reset controls follow the selected raster, as in Offline Tiles.
+                homeCenter = bounds.GetCenterPoint();
+                homeScale = MapUtil.GetScale(GeographyUnit.Meter, bounds, map.ActualWidth, map.ActualHeight);
+                homeZoom = MapUtil.GetFloorZoomLevelIndex(homeScale.Value, map.ZoomScales) + 1;
+            }
             await InvokeAsync(StateHasChanged);
 
             if (bounds != null && bounds.Width > 0 && bounds.Height > 0)

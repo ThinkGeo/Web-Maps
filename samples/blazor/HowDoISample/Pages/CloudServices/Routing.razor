@@ -35,7 +35,7 @@
     </div>
     <div style="position:relative;z-index:10000;width:270px;flex:0 0 270px;box-sizing:border-box;margin-left:10px;background:dimgray;color:whitesmoke;font:13px system-ui;display:flex;flex-direction:column;min-height:0">
         <div style="padding:8px;display:flex;flex-direction:column;gap:6px">
-            <div style="font-size:17px;font-weight:600">Routing</div>
+            <div style="font-size:17px;font-weight:600">Routing and Drive-Time Areas</div>
             @foreach (var choice in Modes)
             {
                 <label><input type="radio" name="routing-mode" checked="@(mode == choice.Key)" disabled="@busy" @onchange="() => ChangeModeAsync(choice.Key)" /> @choice.Value</label>

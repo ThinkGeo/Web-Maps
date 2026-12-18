@@ -7,11 +7,11 @@ it, and the page's C# - reading data, styling it, querying it - runs on the serv
 
 To see the samples running without building them, open the [online gallery](https://samples.thinkgeo.com/blazor/).
 
-| 3D Terrain | Lane-Level Navigation | The Globe | Vehicle Navigation |
+| 3D Terrain | Lane-Level Navigation | The Globe | GPS Navigation |
 |---|---|---|---|
-| <img src="Screenshots/3D-Terrain.webp" width="240" alt="3D Terrain"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="Vehicle Navigation"> |
-| **Heatmap** | **US Demographic Map** | **Cross the Dateline** | **Cluster Points** |
-| <img src="Screenshots/Heatmap.jpg" width="240" alt="Heatmap"> | <img src="Screenshots/US-Demographic-Map.jpg" width="240" alt="US Demographic Map"> | <img src="Screenshots/Cross-the-Dateline.jpg" width="240" alt="Cross the Dateline"> | <img src="Screenshots/Cluster-Points.jpg" width="240" alt="Cluster Points"> |
+| <img src="Screenshots/3D-Terrain.webp" width="240" alt="3D Terrain"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="GPS Navigation"> |
+| **Heatmap** | **US Demographic Map** | **Cross the Dateline** | **Cluster Markers** |
+| <img src="Screenshots/Heatmap.jpg" width="240" alt="Heatmap"> | <img src="Screenshots/US-Demographic-Map.jpg" width="240" alt="US Demographic Map"> | <img src="Screenshots/Cross-the-Dateline.jpg" width="240" alt="Cross the Dateline"> | <img src="Screenshots/Cluster-Points.jpg" width="240" alt="Cluster Markers"> |
 
 Many samples draw their data from a style document - a style.json - shown beside the map and
 editable while it runs: change a color or a filter and the map follows.
@@ -28,7 +28,7 @@ editable while it runs: change a color or a filter and the map follows.
 | Your Data | [Vector File Formats](Pages/YourData/Vector_File_Formats.razor) | A shapefile, GeoJSON, KML, GPX, MapInfo TAB, TinyGeo, CAD (DWG), GeoPDF or S-57 chart, or features built in code, all drawn by one editable style | `VectorTileOverlay.FeatureSources` |
 |  | [Raster File Formats](Pages/YourData/Raster_File_Formats.razor) | A NAIP GeoTIFF, JPEG 2000, a plain JPEG with a world file, MrSID or another GDAL format, drawn over the same basemap | `GdalRasterLayer` |
 |  | [Databases](Pages/YourData/Databases.razor) | SQLite and GeoPackage tables, each opened by its own feature source | `SqliteFeatureSource` |
-|  | [Offline Tiles](Pages/YourData/Offline_Tiles.razor) | Vector or raster MBTiles and PMTiles, or a QGIS folder of z/x/y image tiles | `MbTilesVectorTileSource` |
+|  | [Offline Tiles (MBTiles, PMTiles)](Pages/YourData/Offline_Tiles.razor) | Vector or raster MBTiles and PMTiles, or a QGIS folder of z/x/y image tiles | `MbTilesVectorTileSource` |
 | Styling | [Render Points, Lines and Polygons](Pages/Styling/Render_Points_Lines_And_Polygons.razor) | Points, lines and polygons from three shapefiles, styled and labeled from the style document beside the map | `VectorTileOverlay` |
 |  | [Render Based on Rules](Pages/Styling/Render_Based_On_Rules.razor) | One dataset, four expressions - match, step, filter and case: value, class-break, filter and boolean styling as one mechanism | `VectorTileOverlay` |
 |  | [Hatch Styles](Pages/Styling/Hatch_Styles.razor) | Every GeoHatchStyle drawn from the SDK's SVG hatch into an image and tiled across the parks | `GeoHatchStyle` |
@@ -40,7 +40,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [US Demographic Map](Pages/Styling/US_Demographic.razor) | A choropleth of the 2010 US census, the breaks taken from the data, with a legend read from the same breaks | `LegendAdornmentLayer` |
 |  | [Your Features, Two Ways](Pages/Styling/Features_Two_Ways.razor) | The same shapes, markers and labels drawn the classic way on the server and the new way in the browser - and what each costs | `LayerOverlay`, `VectorTileOverlay` |
 | Dynamic Data | [Dynamic Rendering](Pages/DynamicData/Dynamic_Rendering.razor) | State populations since 1900 as circles that grow and change color with a year slider; only the style expressions change | `VectorTileOverlay` |
-|  | [Vehicle Navigation](Pages/DynamicData/Vehicle_Navigation.razor) | A vehicle along a GPS route, the camera turned to its heading and tilted, the trail growing behind it | `ZoomToAsync` |
+|  | [GPS Navigation](Pages/DynamicData/Vehicle_Navigation.razor) | A vehicle along a GPS route, the camera turned to its heading and tilted, the trail growing behind it | `ZoomToAsync` |
 |  | [Weather Radar, Grids and Alerts](Pages/DynamicData/Weather_Radar_Grids_and_Alerts.razor) | Animate NEXRAD radar, draw NDFD wind particles or arrows and style NOAA stations and warnings | `GeoImageRasterTileSource`, `VectorFieldSource`, `NoaaWeatherStationFeatureSource`, `NoaaWeatherWarningsFeatureSource` |
 | 3D & Camera | [3D Terrain](Pages/Camera3D/Terrain_3D.razor) | The Grand Canyon raised from elevation tiles with aerial imagery draped over it | `MapStyle.SetTerrain` |
 |  | [Lane-Level Navigation](Pages/Camera3D/Lane_Level_Navigation.razor) | An OpenDRIVE HD map of Wolfsburg, lane by lane, with the camera following a vehicle and lane-level instructions | `InMemoryFeatureSource` |
@@ -48,7 +48,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [Restrict Map Extent](Pages/MapNavigation/Restrict_Map_Extent.razor) | Panning kept inside a box and zooming between two scales, each limit switchable | `SetNavigationLimitsAsync` |
 |  | [Overview Map](Pages/MapNavigation/Overview_Map.razor) | A small map that shows where the big one is looking and takes it somewhere else with a click | `GetCurrentExtentAsync` |
 | Markers & Popups | [Markers and Popups](Pages/MarkersAndPopups/Markers.razor) | Add or remove markers, animate SVG pins, tilt the map and show hotel popups or click country flags for details | `SimpleMarkerOverlay`, `PopupOverlay` |
-|  | [Cluster Points](Pages/MarkersAndPopups/Display_Cluster_Points.razor) | Sightings clustered in the browser into numbered circles that split as you zoom in | `VectorTileOverlay` |
+|  | [Cluster Markers](Pages/MarkersAndPopups/Display_Cluster_Points.razor) | Sightings clustered in the browser into numbered circles that split as you zoom in | `VectorTileOverlay` |
 | Map Tools & Adornments | [Map Tool Controls](Pages/MapToolsAndAdornments/Map_Tool_Controls.razor) | Pan and zoom, compass, home, magnetic north, logo, scale line and pointer coordinates, each switched on and off | `SetMapToolVisibilityAsync` |
 |  | [Scale Line and Scale Bar](Pages/MapToolsAndAdornments/Scale_Line_And_Scale_Bar.razor) | A scale line and a scale bar that follow the zoom, in the units and text styles you pick | `ScaleBarAdornmentLayer` |
 |  | [Measure Distance and Area](Pages/MapToolsAndAdornments/Measure_Distance_Area.razor) | Distances and areas measured as you draw on the map | `MeasureMapTool` |
@@ -63,7 +63,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [The Globe](Pages/Projections/The_Globe.razor) | The map eased between a globe, Web Mercator and a vertical perspective; no tile is fetched again | `DisplayProjection` |
 |  | [Cross the Dateline](Pages/Projections/Cross_The_Dateline.razor) | A Los Angeles to Shanghai route across the antimeridian, stored with continuous longitudes and drawn whole | `DisplayProjection.Globe` |
 | Cloud Services | [Geocoding and Time Zones](Pages/CloudServices/Geocoding_and_Time_Zones.razor) | Search an address or click for nearby features, local time and the time zone boundary | `GeocodingCloudClient`, `ReverseGeocodingCloudClient`, `TimeZoneCloudClient` |
-|  | [Routing](Pages/CloudServices/Routing.razor) | Stops visited in order, a round trip optimized, or the areas reachable in 15 to 60 minutes | `RoutingCloudClient` |
+|  | [Routing and Drive-Time Areas](Pages/CloudServices/Routing.razor) | Stops visited in order, a round trip optimized, or the areas reachable in 15 to 60 minutes | `RoutingCloudClient` |
 |  | [Elevation](Pages/CloudServices/Elevation.razor) | A point, a line or an area sampled for elevation; a line draws as a profile | `ElevationCloudClient` |
 |  | [Color Utilities](Pages/CloudServices/Color_Utilities.razor) | Six coordinated colors from the cloud to classify Frisco's census block groups | `ColorCloudClient` |
 | Printing & Export | [Map Export](Pages/PrintingAndExport/Export_To_Pdf.razor) | The current map as a PNG or a PDF, or an aerial image drawn on the server at the size you choose | `ExportImageAsync` |

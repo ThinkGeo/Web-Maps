@@ -75,8 +75,8 @@
   },
   {
     "id": "offline-tiles",
-    "title": "Offline Tiles",
-    "description": "Open local vector MBTiles or PMTiles, raster MBTiles or PMTiles, or a QGIS folder of z/x/y image tiles.",
+    "title": "Offline Tiles (MBTiles, PMTiles)",
+    "description": "Open local MBTiles and PMTiles archives containing vector or raster tiles, or load a QGIS folder of z/x/y image tiles.",
     "href": "offline-tiles",
     "source": "Offline_Tiles",
     "preicon": "fas fa-archive",
@@ -184,8 +184,8 @@
   },
   {
     "id": "vehicle-navigation",
-    "title": "Vehicle Navigation",
-    "description": "Follows a vehicle along a GPS route: the camera eases from point to point, turned to the heading and tilted, while the trail grows behind it. Switch to an overview, tilt the camera, or restyle the same tiles dark.",
+    "title": "GPS Navigation",
+    "description": "Follow a vehicle along a recorded GPS route. Switch between a tilted camera that follows its heading and an overview of the route.",
     "href": "vehicle-navigation",
     "source": "Vehicle_Navigation",
     "preicon": "fas fa-location-arrow",
@@ -259,8 +259,8 @@
   },
   {
     "id": "display-cluster-points",
-    "title": "Cluster Points",
-    "description": "Simulated sightings grouped in the browser. Zoom in to split numbered cluster circles into individual points, or zoom out to merge them.",
+    "title": "Cluster Markers",
+    "description": "Zoom in to split numbered clusters into individual sighting markers. Zoom out to group them again in the browser.",
     "href": "display-cluster-points",
     "source": "Display_Cluster_Points",
     "preicon": "fas fa-braille",
@@ -396,8 +396,8 @@
   },
   {
     "id": "routing",
-    "title": "Routing",
-    "description": "Visit stops in order, optimize a round trip, or find the areas reachable within 15 to 60 minutes.",
+    "title": "Routing and Drive-Time Areas",
+    "description": "Visit stops in order, optimize a round trip, or map the areas reachable within 15 to 60 minutes of driving.",
     "href": "routing",
     "source": "Routing",
     "preicon": "fas fa-route",

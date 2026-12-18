@@ -212,8 +212,8 @@
   },
   {
     "id": "3d-terrain",
-    "title": "3D Terrain",
-    "description": "Raises the Grand Canyon from open elevation tiles and drapes aerial imagery over it, with a relief layer whose style you can edit as the map follows.",
+    "title": "Terrain and Hillshade",
+    "description": "Explore the Grand Canyon with aerial imagery over elevation tiles. Toggle 3D terrain and edit the hillshade style to compare the relief.",
     "href": "3d-terrain",
     "source": "Terrain_3D",
     "preicon": "fas fa-mountain",

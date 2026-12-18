@@ -7,9 +7,9 @@ it, and the page's C# - reading data, styling it, querying it - runs on the serv
 
 To see the samples running without building them, open the [online gallery](https://samples.thinkgeo.com/blazor/).
 
-| 3D Terrain | Lane-Level Navigation | The Globe | GPS Navigation |
+| Terrain and Hillshade | Lane-Level Navigation | The Globe | GPS Navigation |
 |---|---|---|---|
-| <img src="Screenshots/3D-Terrain.webp" width="240" alt="3D Terrain"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="GPS Navigation"> |
+| <img src="Screenshots/3D-Terrain.webp" width="240" alt="Terrain and Hillshade"> | <img src="Screenshots/Lane-Level-Navigation.webp" width="240" alt="Lane-Level Navigation"> | <img src="Screenshots/The-Globe.webp" width="240" alt="The Globe"> | <img src="Screenshots/Vehicle-Navigation.webp" width="240" alt="GPS Navigation"> |
 | **Heatmap** | **US Demographic Map** | **Cross the Dateline** | **Cluster Markers** |
 | <img src="Screenshots/Heatmap.jpg" width="240" alt="Heatmap"> | <img src="Screenshots/US-Demographic-Map.jpg" width="240" alt="US Demographic Map"> | <img src="Screenshots/Cross-the-Dateline.jpg" width="240" alt="Cross the Dateline"> | <img src="Screenshots/Cluster-Points.jpg" width="240" alt="Cluster Markers"> |
 
@@ -43,7 +43,7 @@ editable while it runs: change a color or a filter and the map follows.
 | Dynamic Data | [Dynamic Rendering](Pages/DynamicData/Dynamic_Rendering.razor) | State populations since 1900 as circles that grow and change color with a year slider; only the style expressions change | `VectorTileOverlay` |
 |  | [GPS Navigation](Pages/DynamicData/Vehicle_Navigation.razor) | A vehicle along a GPS route, the camera turned to its heading and tilted, the trail growing behind it | `ZoomToAsync` |
 |  | [Weather Radar, Grids and Alerts](Pages/DynamicData/Weather_Radar_Grids_and_Alerts.razor) | Animate NEXRAD radar, draw NDFD wind particles or arrows and style NOAA stations and warnings | `GeoImageRasterTileSource`, `VectorFieldSource`, `NoaaWeatherStationFeatureSource`, `NoaaWeatherWarningsFeatureSource` |
-| 3D & Camera | [3D Terrain](Pages/Camera3D/Terrain_3D.razor) | The Grand Canyon raised from elevation tiles with aerial imagery draped over it | `MapStyle.SetTerrain` |
+| 3D & Camera | [Terrain and Hillshade](Pages/Camera3D/Terrain_3D.razor) | Toggle 3D terrain and edit the hillshade layer over Grand Canyon aerial imagery | `MapStyle.SetTerrain` |
 |  | [Lane-Level Navigation](Pages/Camera3D/Lane_Level_Navigation.razor) | An OpenDRIVE HD map of Wolfsburg, lane by lane, with the camera following a vehicle and lane-level instructions | `InMemoryFeatureSource` |
 | Map Navigation | [Map Navigation](Pages/MapNavigation/Map_Navigation.razor) | Pan, rotate and tilt Manhattan, zoom to a scale or the Frisco boundary and read the current extent | `ZoomToAsync`, `ZoomToExtentAsync`, `GetBearingAsync` |
 |  | [Restrict Map Extent](Pages/MapNavigation/Restrict_Map_Extent.razor) | Panning kept inside a box and zooming between two scales, each limit switchable | `SetNavigationLimitsAsync` |
@@ -73,7 +73,7 @@ editable while it runs: change a color or a filter and the map follows.
 
 | | |
 |---|---|
-| [`Pages`](Pages) | The samples, one Razor page each, in a folder named after its group: *3D & Camera > 3D Terrain* is `Pages/Camera3D/Terrain_3D.razor`. |
+| [`Pages`](Pages) | The samples, one Razor page each, in a folder named after its group: *3D & Camera > Terrain and Hillshade* is `Pages/Camera3D/Terrain_3D.razor`. |
 | [`wwwroot/menus.json`](wwwroot/menus.json) | The menu: each sample's title, description, group and page. |
 | [`Shared`](Shared) | The layout and the menu, and the ThinkGeo Cloud keys in `GlobalSettings.cs`. |
 | [`Models`](Models) | The services behind the menu and the code pane. |

@@ -269,7 +269,7 @@
   {
     "id": "display-cluster-points",
     "title": "Cluster Markers",
-    "description": "Zoom in to split numbered clusters into individual sighting markers. Zoom out to group them again in the browser.",
+    "description": "Zoom out to group nearby sighting points into numbered clusters. Zoom in to see individual markers.",
     "href": "display-cluster-points",
     "source": "Display_Cluster_Points",
     "preicon": "fas fa-braille",

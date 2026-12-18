@@ -9,6 +9,15 @@
     "group": "Start Here"
   },
   {
+    "id": "features-two-ways",
+    "title": "Your Features, Two Ways",
+    "description": "The same application data - drawn shapes, placed markers, labels - once the classic way with a LayerOverlay rendered on the server, and once the new way with a MapStyle drawn in the browser. Hide a shape on each and watch what it costs.",
+    "href": "features-two-ways",
+    "source": "Features_Two_Ways",
+    "preicon": "fas fa-columns",
+    "group": "Start Here"
+  },
+  {
     "id": "vector-map-providers",
     "title": "Vector Map Providers",
     "description": "The hosted vector maps, each a style: ThinkGeo Maps light and dark over the same tiles, OpenFreeMap and any other server by its style URL alone.",
@@ -165,12 +174,12 @@
     "group": "Styling"
   },
   {
-    "id": "features-two-ways",
-    "title": "Your Features, Two Ways",
-    "description": "The same application data - drawn shapes, placed markers, labels - once the classic way with a LayerOverlay rendered on the server, and once the new way with a MapStyle drawn in the browser. Hide a shape on each and watch what it costs.",
-    "href": "features-two-ways",
-    "source": "Features_Two_Ways",
-    "preicon": "fas fa-columns",
+    "id": "color-utilities",
+    "title": "Color Utilities",
+    "description": "ColorCloudClient returns a coordinated palette of six colors to classify Frisco's census block groups by housing units.",
+    "href": "color-utilities",
+    "source": "Color_Utilities",
+    "preicon": "fas fa-palette",
     "group": "Styling"
   },
   {
@@ -410,15 +419,6 @@
     "href": "elevation",
     "source": "Elevation",
     "preicon": "fas fa-mountain",
-    "group": "Cloud Services"
-  },
-  {
-    "id": "color-utilities",
-    "title": "Color Utilities",
-    "description": "ColorCloudClient returns a coordinated palette of six colors to classify Frisco's census block groups by housing units.",
-    "href": "color-utilities",
-    "source": "Color_Utilities",
-    "preicon": "fas fa-palette",
     "group": "Cloud Services"
   },
   {

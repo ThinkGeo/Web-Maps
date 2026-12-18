@@ -21,6 +21,7 @@ editable while it runs: change a color or a filter and the map follows.
 | Group | Sample | What it shows | Where to look |
 |---|---|---|---|
 | Start Here | [Migrate a Classic Layer](Pages/StartHere/Migrate_A_Classic_Layer.razor) | Five classic FeatureLayers drawn on the server on one map and put through the translator on the other, with the style.json it wrote and what it could not carry | `FeatureLayerTranslator` |
+|  | [Your Features, Two Ways](Pages/StartHere/Features_Two_Ways.razor) | The same shapes, markers and labels drawn the classic way on the server and the new way in the browser - and what each costs | `LayerOverlay`, `VectorTileOverlay` |
 | Maps from a Service - Vector | [Vector Map Providers](Pages/MapsFromAServiceVector/Vector_Map_Providers.razor) | ThinkGeo Maps light and dark over the same tiles, OpenFreeMap, and any other server by its style URL alone | `ThinkGeoCloudVectorMapsOverlay` |
 |  | [WFS and OGC API Features](Pages/MapsFromAServiceVector/WFS_and_OGC_API_Features.razor) | Switch between Dutch parcels and Spanish place names and edit their styles independently | `WfsV2AsyncFeatureSource`, `OgcApiAsyncFeatureSource` |
 | Maps from a Service - Raster | [Raster Map Providers](Pages/MapsFromAServiceRaster/Raster_Map_Providers.razor) | ThinkGeo Cloud light, dark, aerial and hybrid, and OpenStreetMap, as raster sources in a style document | `MapStyle.AddRasterLayer` |
@@ -38,7 +39,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [Isolines](Pages/Styling/Isolines.razor) | Contours over scattered mosquito readings: point count, interpolation, color bands and labels on live controls | `GetIsolineFieldAsync` |
 |  | [Display Dot Density](Pages/Styling/Display_Dot_Density.razor) | Owner- and renter-occupied housing as dots inside each state, one per 25,000 units | `InMemoryFeatureSource` |
 |  | [US Demographic Map](Pages/Styling/US_Demographic.razor) | A choropleth of the 2010 US census, the breaks taken from the data, with a legend read from the same breaks | `LegendAdornmentLayer` |
-|  | [Your Features, Two Ways](Pages/Styling/Features_Two_Ways.razor) | The same shapes, markers and labels drawn the classic way on the server and the new way in the browser - and what each costs | `LayerOverlay`, `VectorTileOverlay` |
+|  | [Color Utilities](Pages/Styling/Color_Utilities.razor) | Six coordinated colors from the cloud to classify Frisco's census block groups | `ColorCloudClient` |
 | Dynamic Data | [Dynamic Rendering](Pages/DynamicData/Dynamic_Rendering.razor) | State populations since 1900 as circles that grow and change color with a year slider; only the style expressions change | `VectorTileOverlay` |
 |  | [GPS Navigation](Pages/DynamicData/Vehicle_Navigation.razor) | A vehicle along a GPS route, the camera turned to its heading and tilted, the trail growing behind it | `ZoomToAsync` |
 |  | [Weather Radar, Grids and Alerts](Pages/DynamicData/Weather_Radar_Grids_and_Alerts.razor) | Animate NEXRAD radar, draw NDFD wind particles or arrows and style NOAA stations and warnings | `GeoImageRasterTileSource`, `VectorFieldSource`, `NoaaWeatherStationFeatureSource`, `NoaaWeatherWarningsFeatureSource` |
@@ -65,7 +66,6 @@ editable while it runs: change a color or a filter and the map follows.
 | Cloud Services | [Geocoding and Time Zones](Pages/CloudServices/Geocoding_and_Time_Zones.razor) | Search an address or click for nearby features, local time and the time zone boundary | `GeocodingCloudClient`, `ReverseGeocodingCloudClient`, `TimeZoneCloudClient` |
 |  | [Routing and Drive-Time Areas](Pages/CloudServices/Routing.razor) | Stops visited in order, a round trip optimized, or the areas reachable in 15 to 60 minutes | `RoutingCloudClient` |
 |  | [Elevation](Pages/CloudServices/Elevation.razor) | A point, a line or an area sampled for elevation; a line draws as a profile | `ElevationCloudClient` |
-|  | [Color Utilities](Pages/CloudServices/Color_Utilities.razor) | Six coordinated colors from the cloud to classify Frisco's census block groups | `ColorCloudClient` |
 | Printing & Export | [Map Export](Pages/PrintingAndExport/Export_To_Pdf.razor) | The current map as a PNG or a PDF, or an aerial image drawn on the server at the size you choose | `ExportImageAsync` |
 | Extending the SDK | [Custom Feature Source](Pages/ExtendingTheSdk/Custom_Feature_Sources.razor) | A FeatureSource of your own: one class and one overridden method that reads a CSV, used like any shapefile | `SimpleCsvFeatureSource` |
 

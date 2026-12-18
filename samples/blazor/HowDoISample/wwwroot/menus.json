@@ -267,9 +267,9 @@
   {
     "id": "markers",
     "title": "Markers and Popups",
-    "description": "Add and remove markers, switch a pulsing SVG marker on or off, and tilt the map to see markers stay anchored to their places. Toggle hotel popups loaded from a shapefile.",
+    "description": "Add animated markers, tilt the map and show hotel popups, or switch to Mark the Places and click a flag for country details.",
     "href": "markers",
-    "aliases": ["popups"],
+    "aliases": ["popups", "mark-the-places"],
     "source": "Markers",
     "preicon": "fas fa-map-marker-alt",
     "group": "Markers & Popups"
@@ -281,15 +281,6 @@
     "href": "display-cluster-points",
     "source": "Display_Cluster_Points",
     "preicon": "fas fa-braille",
-    "group": "Markers & Popups"
-  },
-  {
-    "id": "marker",
-    "title": "Mark the Places",
-    "description": "Shows how to mark a place with beautiful icons and detailed information.",
-    "href": "mark-the-places",
-    "source": "Mark_the_Places",
-    "preicon": "fas fa-map-marked-alt",
     "group": "Markers & Popups"
   },
   {

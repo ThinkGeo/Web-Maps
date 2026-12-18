@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 51 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 50 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -49,9 +49,8 @@ editable while it runs: change a color or a filter and the map follows.
 | Map Navigation | [Map Navigation](Pages/MapNavigation/Map_Navigation.razor) | Pan, rotate and tilt Manhattan, zoom to a scale or the Frisco boundary and read the current extent | `ZoomToAsync`, `ZoomToExtentAsync`, `GetBearingAsync` |
 |  | [Restrict Map Extent](Pages/MapNavigation/Restrict_Map_Extent.razor) | Panning kept inside a box and zooming between two scales, each limit switchable | `SetNavigationLimitsAsync` |
 |  | [Overview Map](Pages/MapNavigation/Overview_Map.razor) | A small map that shows where the big one is looking and takes it somewhere else with a click | `GetCurrentExtentAsync` |
-| Markers & Popups | [Markers and Popups](Pages/MarkersAndPopups/Markers.razor) | Add or remove markers, animate SVG pins, tilt the map and show hotel popups from a shapefile | `SimpleMarkerOverlay`, `PopupOverlay` |
+| Markers & Popups | [Markers and Popups](Pages/MarkersAndPopups/Markers.razor) | Add or remove markers, animate SVG pins, tilt the map and show hotel popups or click country flags for details | `SimpleMarkerOverlay`, `PopupOverlay` |
 |  | [Cluster Points](Pages/MarkersAndPopups/Display_Cluster_Points.razor) | Sightings clustered in the browser into numbered circles that split as you zoom in | `VectorTileOverlay` |
-|  | [Mark the Places](Pages/MarkersAndPopups/Mark_the_Places.razor) | Places marked with icons that open their details | `SimpleMarkerOverlay`, `PopupOverlay` |
 | Map Tools & Adornments | [Map Tool Controls](Pages/MapToolsAndAdornments/Map_Tool_Controls.razor) | Pan and zoom, compass, home, magnetic north, logo, scale line and pointer coordinates, each switched on and off | `SetMapToolVisibilityAsync` |
 |  | [Scale Line and Scale Bar](Pages/MapToolsAndAdornments/Scale_Line_And_Scale_Bar.razor) | A scale line and a scale bar that follow the zoom, in the units and text styles you pick | `ScaleBarAdornmentLayer` |
 |  | [Measure Distance and Area](Pages/MapToolsAndAdornments/Measure_Distance_Area.razor) | Distances and areas measured as you draw on the map | `MeasureMapTool` |

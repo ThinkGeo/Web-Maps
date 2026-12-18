@@ -1,13 +1,11 @@
-﻿@page "/wind-field"
-@rendermode InteractiveServer
-@using ThinkGeo.Core
+﻿@using ThinkGeo.Core
 @using OSGeo.GDAL
 @using OSGeo.OSR
 @using System.Globalization
 @using System.Text.Json.Nodes
 
 <div class="map-container">
-    <MapView Id="map" @ref="map" MapUnit="GeographyUnit.Meter"
+    <MapView Id="windMap" @ref="map" MapUnit="GeographyUnit.Meter"
              Width="100" Height="100" MapViewSizeUnitType="MapViewSizeUnitType.Percentage"
              Center="@InitialCenter" Zoom="5">
         <OverlaysSetting>
@@ -24,7 +22,7 @@
             </MapTools>
         </MapToolsSetting>
     </MapView>
-    <div style="position:absolute;top:12px;right:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
+    <div style="position:absolute;z-index:10;top:12px;right:12px;width:280px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:rgba(30,30,30,.85);color:whitesmoke;font:13px system-ui;border-radius:4px">
         <div style="font-weight:600;margin-bottom:6px">Wind as a Vector Field</div>
         <div style="color:#e5e5e5;line-height:1.4">The same NDFD field can draw animated particles or magnitude-scaled arrows.</div>
         <label style="display:flex;align-items:center;gap:6px;margin-top:9px;cursor:pointer">

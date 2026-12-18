@@ -24,7 +24,15 @@ namespace ThinkGeo.UI.Blazor.HowDoI
                 return string.Empty;
 
             foreach (var file in Directory.EnumerateFiles(folder, sample + ".razor", SearchOption.AllDirectories))
-                return await File.ReadAllTextAsync(file);
+            {
+                var code = await File.ReadAllTextAsync(file);
+                if (sample.Equals("Weather_Radar_Grids_and_Alerts", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var component in new[] { "WeatherRadar", "WeatherWind", "WeatherNoaa" })
+                        code += $"\n@* {component}.razor *@\n" + await LoadRazorCodeAsync(component);
+                }
+                return code;
+            }
             return string.Empty;
         }
     }

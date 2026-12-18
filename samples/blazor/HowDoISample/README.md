@@ -1,6 +1,6 @@
 # The How Do I Gallery for Blazor
 
-One Blazor Server app with a menu of 50 samples, each showing one thing a ThinkGeo map can do in
+One Blazor Server app with a menu of 48 samples, each showing one thing a ThinkGeo map can do in
 a Razor page, with its source a click away. The map is the `MapView` component: the browser draws
 it, and the page's C# - reading data, styling it, querying it - runs on the server. Built with
 `ThinkGeo.UI.Blazor` and `ThinkGeo.Core` **15.2.0-beta008**.
@@ -23,7 +23,6 @@ editable while it runs: change a color or a filter and the map follows.
 | Start Here | [Migrate a Classic Layer](Pages/StartHere/Migrate_A_Classic_Layer.razor) | Five classic FeatureLayers drawn on the server on one map and put through the translator on the other, with the style.json it wrote and what it could not carry | `FeatureLayerTranslator` |
 | Maps from a Service - Vector | [Vector Map Providers](Pages/MapsFromAServiceVector/Vector_Map_Providers.razor) | ThinkGeo Maps light and dark over the same tiles, OpenFreeMap, and any other server by its style URL alone | `ThinkGeoCloudVectorMapsOverlay` |
 |  | [WFS and OGC API Features](Pages/MapsFromAServiceVector/WFS_and_OGC_API_Features.razor) | Switch between Dutch parcels and Spanish place names and edit their styles independently | `WfsV2AsyncFeatureSource`, `OgcApiAsyncFeatureSource` |
-|  | [NOAA Weather](Pages/MapsFromAServiceVector/NOAA_Weather.razor) | Live weather stations colored by temperature, or active warnings colored by severity, each style editable while the map runs | `NoaaWeatherStationFeatureSource` |
 | Maps from a Service - Raster | [Raster Map Providers](Pages/MapsFromAServiceRaster/Raster_Map_Providers.razor) | ThinkGeo Cloud light, dark, aerial and hybrid, and OpenStreetMap, as raster sources in a style document | `MapStyle.AddRasterLayer` |
 |  | [WMS and WMTS](Pages/MapsFromAServiceRaster/WMS.razor) | Switch between NASA GIBS imagery beneath roads and labels and the Swiss national map from swisstopo | `WmsRasterTileSource`, `WmtsTileOverlay` |
 | Your Data | [Vector File Formats](Pages/YourData/Vector_File_Formats.razor) | A shapefile, GeoJSON, KML, GPX, MapInfo TAB, TinyGeo, CAD (DWG), GeoPDF or S-57 chart, or features built in code, all drawn by one editable style | `VectorTileOverlay.FeatureSources` |
@@ -42,8 +41,7 @@ editable while it runs: change a color or a filter and the map follows.
 |  | [Your Features, Two Ways](Pages/Styling/Features_Two_Ways.razor) | The same shapes, markers and labels drawn the classic way on the server and the new way in the browser - and what each costs | `LayerOverlay`, `VectorTileOverlay` |
 | Dynamic Data | [Dynamic Rendering](Pages/DynamicData/Dynamic_Rendering.razor) | State populations since 1900 as circles that grow and change color with a year slider; only the style expressions change | `VectorTileOverlay` |
 |  | [Vehicle Navigation](Pages/DynamicData/Vehicle_Navigation.razor) | A vehicle along a GPS route, the camera turned to its heading and tilted, the trail growing behind it | `ZoomToAsync` |
-|  | [NEXRAD Weather Radar](Pages/DynamicData/Nexrad_Radar.razor) | Live US weather radar from the last 25 minutes, refreshed every five | `MapStyle.AddRaster` |
-|  | [Wind as a Vector Field](Pages/DynamicData/Wind_Field.razor) | NDFD surface wind read from two GeoTIFF bands with GDAL, drawn as arrows or as moving particles | `VectorFieldSource` |
+|  | [Weather Radar, Grids and Alerts](Pages/DynamicData/Weather_Radar_Grids_and_Alerts.razor) | Animate NEXRAD radar, draw NDFD wind particles or arrows and style NOAA stations and warnings | `GeoImageRasterTileSource`, `VectorFieldSource`, `NoaaWeatherStationFeatureSource`, `NoaaWeatherWarningsFeatureSource` |
 | 3D & Camera | [3D Terrain](Pages/Camera3D/Terrain_3D.razor) | The Grand Canyon raised from elevation tiles with aerial imagery draped over it | `MapStyle.SetTerrain` |
 |  | [Lane-Level Navigation](Pages/Camera3D/Lane_Level_Navigation.razor) | An OpenDRIVE HD map of Wolfsburg, lane by lane, with the camera following a vehicle and lane-level instructions | `InMemoryFeatureSource` |
 | Map Navigation | [Map Navigation](Pages/MapNavigation/Map_Navigation.razor) | Pan, rotate and tilt Manhattan, zoom to a scale or the Frisco boundary and read the current extent | `ZoomToAsync`, `ZoomToExtentAsync`, `GetBearingAsync` |

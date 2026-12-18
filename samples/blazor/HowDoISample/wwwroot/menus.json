@@ -28,15 +28,6 @@
     "group": "Maps from a Service - Vector"
   },
   {
-    "id": "noaa-weather",
-    "title": "NOAA Weather",
-    "description": "Switch between live weather stations colored by temperature and active warnings colored by severity; edit each style while the map runs.",
-    "href": "noaa-weather",
-    "source": "NOAA_Weather",
-    "preicon": "fas fa-cloud",
-    "group": "Maps from a Service - Vector"
-  },
-  {
     "id": "raster-map-providers",
     "title": "Raster Map Providers",
     "description": "The hosted raster maps: ThinkGeo Cloud light, dark, aerial and hybrid, and OpenStreetMap as a raster source in a style document.",
@@ -201,21 +192,13 @@
     "group": "Dynamic Data"
   },
   {
-    "id": "nexrad-radar",
-    "title": "NEXRAD Weather Radar",
-    "description": "Live US weather radar drawn over the basemap from six georeferenced images covering the last 25 minutes, refreshed every five minutes by the Iowa Environmental Mesonet.",
-    "href": "nexrad-radar",
-    "source": "Nexrad_Radar",
+    "id": "weather-radar-grids-and-alerts",
+    "title": "Weather Radar, Grids and Alerts",
+    "description": "Animate NEXRAD weather radar, explore NDFD wind as a vector field or edit styles for NOAA weather stations and warnings.",
+    "href": "weather-radar-grids-and-alerts",
+    "aliases": ["nexrad-radar", "wind-field", "noaa-weather"],
+    "source": "Weather_Radar_Grids_and_Alerts",
     "preicon": "fas fa-cloud-showers-heavy",
-    "group": "Dynamic Data"
-  },
-  {
-    "id": "wind-field",
-    "title": "Wind as a Vector Field",
-    "description": "NDFD surface wind read from two GeoTIFF bands with GDAL and drawn as a field of arrows, each turned where the wind goes and sized and colored by speed.",
-    "href": "wind-field",
-    "source": "Wind_Field",
-    "preicon": "fas fa-wind",
     "group": "Dynamic Data"
   },
   {

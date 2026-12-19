@@ -35,7 +35,7 @@
             <PopupOverlaySetting>
                 <PopupOverlay Id="PopupOverlay">
                     <PopupSetting>
-                        <Popup Id="place-details" Position="@(clickedMarker?.Position)" OffsetY="-35" AutoPan="true">
+                        <Popup Id="place-details" OnClose="ClearSelectedPlace" Position="@(clickedMarker?.Position)" OffsetY="-35" AutoPan="true">
                             @if (clickedMarker != null)
                             {
                                 <p style="margin:0;max-height:180px;overflow:auto;white-space:normal"><strong>@clickedMarker.Id</strong> @clickedMarker.Description</p>
@@ -142,6 +142,11 @@
     private void SelectPlace(ClickedMarkerEventArgs args)
     {
         clickedMarker = markerPlaces.First(place => place.Id == args.ClickedMarker.Id);
+    }
+
+    private void ClearSelectedPlace()
+    {
+        clickedMarker = null;
     }
 
     private void SwitchView(bool places)
